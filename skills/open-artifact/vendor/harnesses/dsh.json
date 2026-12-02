@@ -1,0 +1,28 @@
+{
+  "name": "dsh",
+  "title": "DeepSeek Harness",
+  "agentName": "Agent",
+  "level": "L3",
+  "entry": "harness-api",
+  "plugin": "dsh-open-artifact",
+  "wake": [
+    "live",
+    "inbox"
+  ],
+  "caps": {
+    "tools": "native",
+    "commands": {
+      "names": [
+        "open-artifact"
+      ]
+    },
+    "open": true,
+    "wake": {
+      "resume": true
+    },
+    "library": "own"
+  },
+  "policy": {
+    "artifacts": "workspace"
+  }
+}
