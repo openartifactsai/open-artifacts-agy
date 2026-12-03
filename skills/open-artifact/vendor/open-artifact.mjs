@@ -670,6 +670,11 @@ var init_type_server = __esm({
       /** `POST { id, at }`: the owner's view context of the artifact changed (the daemon tells adapters, throttled). */
       context: "context",
       /**
+       * `POST { id }`: the agent's work on the artifact stopped (nothing was written to it for a while). What a session
+       * took of the artifact's requests is done then, when the daemon hears no turn ends of that session.
+       */
+      quiet: "quiet",
+      /**
        * `POST` `TypeApiSampleRequest` (sample.ts, with every `sample` body): a page's `sample` call, streamed. The one Type API route whose answer is a
        * stream: NDJSON (`SAMPLE_STREAM_CONTENT_TYPE`) of `SampleStreamEvent`s, kept open until `done` or
        * `error`; aborting the request cancels the call.
@@ -767,6 +772,25 @@ function withRequestParts(request) {
   const snapshot = normalizeSelectionSnapshot(selectionSnapshot);
   return { ...rest, ...words2 ? { userText: words2 } : {}, ...snapshot ? { selectionSnapshot: snapshot } : {} };
 }
+function isRequestSettled(state) {
+  return state === "done" || state === "stopped" || state === "failed";
+}
+function wakeItemsOf(message4) {
+  const items = [];
+  const idOf = (item) => {
+    const id = item && typeof item === "object" ? item.id : null;
+    return typeof id === "string" && id.length > 0 && id.length <= 128 ? id : null;
+  };
+  for (const request of Array.isArray(message4.source?.requests) ? message4.source.requests : []) {
+    const id = idOf(request);
+    if (id) items.push({ id, kind: "request" });
+  }
+  for (const thread of Array.isArray(message4.source?.threads) ? message4.source.threads : []) {
+    const id = idOf(thread);
+    if (id) items.push({ id, kind: "thread" });
+  }
+  return items;
+}
 function lastUserMessage(thread) {
   const messages = thread.messages ?? [];
   return [...messages].reverse().find((m) => m.from === "user") ?? messages.at(-1);
@@ -808,6 +832,8 @@ function wakeHandOffLine(how, url, options = {}) {
       return `${WAKE_HANDOFF_PREFIX}The person picked this session for ${url} and it is yours now: comments on it come to this session.${adopt} It may already hold what the person wrote: read it before you change it.${sent}`;
     case "made":
       return `${WAKE_HANDOFF_PREFIX}The person made ${url} without an agent, and it is yours now: comments on it come to this session. This came while no session had it.${adopt} It may already hold what the person wrote: read it before you change it.${sent}`;
+    case "moved":
+      return `${WAKE_HANDOFF_PREFIX}This was sent to the session that had ${url}, which never took it. The artifact is yours now: comments on it come to this session.${adopt} Read the artifact before acting.${sent}`;
     default:
       return `${WAKE_HANDOFF_PREFIX}The session that made ${url} is no longer its owner; it is yours now, and this came while no session had it.${adopt} Read the artifact before acting.${sent}`;
   }
@@ -1010,6 +1036,13 @@ var init_link = __esm({
       events: "events",
       /** `POST` {@link LinkAckRequest} → `{}`. */
       ack: "ack",
+      /**
+       * `POST` {@link LinkRequestsReport} → `{}`: where requests and comment threads the host sent in `wake` events stand
+       * on the owner's computer (taken by a session, done, put back…), for the pages on the host to show. Only on a host
+       * whose `hello` says `features.requests`. Entries the host did not send, or of artifacts that are not the person's,
+       * are left alone.
+       */
+      requests: "requests",
       /**
        * `POST` {@link LinkCallRequest} → the action's result. Actions that need the host's own disk or Chrome (`upload`,
        * `snapshot`, `share`, Docs `duplicate` and `import`) are refused with 400 `unsupported`: run them on the working
@@ -4048,7 +4081,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@open-artifact/daemon",
-      version: "0.21.0",
+      version: "0.21.1",
       private: true,
       type: "module",
       description: "The Open Artifact daemon (`open-artifact`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -4060,10 +4093,10 @@ var init_package = __esm({
         "./client": "./src/client.ts"
       },
       dependencies: {
-        "@open-artifact/harness-kit": "0.21.0",
-        "@open-artifact/model-gateway": "0.21.0",
-        "@open-artifact/protocol": "0.21.0",
-        "@open-artifact/server-sdk": "0.21.0"
+        "@open-artifact/harness-kit": "0.21.1",
+        "@open-artifact/model-gateway": "0.21.1",
+        "@open-artifact/protocol": "0.21.1",
+        "@open-artifact/server-sdk": "0.21.1"
       },
       license: "Apache-2.0"
     };
@@ -4217,6 +4250,8 @@ var init_paths = __esm({
       settings: () => join5(openArtifactHome2(), "settings.json"),
       artifacts: () => join5(openArtifactHome2(), "artifacts"),
       inbox: () => join5(openArtifactHome2(), "inbox"),
+      /** The request ledger: where what pages sent to the agent stands, a file per artifact (`requests.ts`). */
+      requests: () => join5(openArtifactHome2(), "requests"),
       harnesses: () => join5(openArtifactHome2(), "harnesses"),
       sessions: () => join5(openArtifactHome2(), "sessions.json"),
       logs: () => join5(openArtifactHome2(), "logs"),
@@ -4706,7 +4741,7 @@ function addUserProfile(raw) {
     throw new OpenArtifactError("invalid_argument", '"markers" is a list of environment variable names.');
   }
   if (raw.hookDialect !== void 0 && !validHookDialect(raw.hookDialect)) {
-    throw new OpenArtifactError("invalid_argument", '"hookDialect" is claude-code, cursor, copilot, antigravity, or { events, answer }.');
+    throw new OpenArtifactError("invalid_argument", '"hookDialect" is claude-code, cursor, copilot, antigravity, grok, or { events, answer }.');
   }
   if (raw.sessionWorkspace !== void 0 && !(typeof raw.sessionWorkspace === "string" && Object.hasOwn(SESSION_WORKSPACES, raw.sessionWorkspace))) {
     throw new OpenArtifactError("invalid_argument", `"sessionWorkspace" is one of: ${Object.keys(SESSION_WORKSPACES).join(", ")}.`);
@@ -4742,7 +4777,7 @@ var init_harness_profiles = __esm({
     COMMAND_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/;
     TOOL_ALIAS = /^[A-Za-z0-9_.-]{1,64}$/;
     HOOK_EVENTS = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit", "Stop"]);
-    HOOK_DIALECTS = /* @__PURE__ */ new Set(["claude-code", "cursor", "copilot", "antigravity"]);
+    HOOK_DIALECTS = /* @__PURE__ */ new Set(["claude-code", "cursor", "copilot", "antigravity", "grok"]);
     ACTION_KINDS = /* @__PURE__ */ new Set(["read", "write", "ui", "remove", "person"]);
     NEVER_FROM_ADAPTER = /* @__PURE__ */ new Set(["nudge", "generate", "mcp", "skillsDir", "sessionWorkspace", "source", "name"]);
     LIST_MAX = 32;
@@ -5806,7 +5841,9 @@ var init_store = __esm({
           const homeProblem = homeRootProblem(patch.root);
           if (homeProblem) throw new OpenArtifactError("invalid_argument", homeProblem);
         }
-        return this.save({ ...record, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
+        const next = this.save({ ...record, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
+        if (sessionKeyOf(next.owner) !== sessionKeyOf(record.owner)) this.emit("owner", next, record.owner ?? null);
+        return next;
       }
       /** Puts back a record {@link remove} took out of the list (Undo). */
       restore(id) {
@@ -5960,8 +5997,10 @@ function sessionMayOf(value) {
   return may;
 }
 function setStatus(session, status) {
-  if (status !== "running" && session.status === "running") session.touched = void 0;
+  const ended = status !== "running" && session.status === "running";
+  if (ended) session.touched = void 0;
   session.status = status;
+  return ended;
 }
 var CALL_TIMEOUT_MS, POLL_GRACE_MS, POLL_MAX_MS, INBOX_WAIT_MAX_MS, INBOX_RETURN_MESSAGE_MAX, RECENT_SESSION_MS, DESKTOP_HARNESS, SocketConnection, PollConnection, HarnessHub;
 var init_harness2 = __esm({
@@ -6073,6 +6112,8 @@ var init_harness2 = __esm({
       /** The open poll's resolver. */
       waiter = null;
       lastSeen = Date.now();
+      /** A poll took these out of {@link queue}: only now does the session's adapter have them. */
+      took = null;
       constructor(harness, caps) {
         this.harness = harness;
         this.caps = { ...caps, wake: caps.wake ?? {} };
@@ -6085,20 +6126,25 @@ var init_harness2 = __esm({
         this.queue.push({ kind: "wake", text: wake.text, source: wake.source, artifact: wake.artifact, artifactId: wake.artifactId, at: (/* @__PURE__ */ new Date()).toISOString() });
         const open2 = !!this.waiter;
         this.flush();
-        const status = open2 ? "delivered" : "queued";
-        return { status };
+        const answer = open2 ? { status: "delivered" } : { status: "queued", pending: true };
+        return answer;
       };
+      hand() {
+        const messages = this.queue.splice(0);
+        if (messages.length) this.took?.(messages);
+        return messages;
+      }
       flush() {
         if (!this.waiter || !this.queue.length) return;
         const done = this.waiter;
         this.waiter = null;
-        done(this.queue.splice(0));
+        done(this.hand());
       }
       /** The next wakes, or `[]` after `timeoutMs`. One poll at a time: a new one ends the old with `[]`. */
       wait(timeoutMs) {
         this.lastSeen = Date.now();
         this.waiter?.([]);
-        if (this.queue.length) return Promise.resolve(this.queue.splice(0));
+        if (this.queue.length) return Promise.resolve(this.hand());
         return new Promise((resolveWait) => {
           const finish = (items) => {
             clearTimeout(timer);
@@ -6185,6 +6231,7 @@ var init_harness2 = __esm({
         let conn = this.polls.get(key);
         if (!conn) {
           conn = new PollConnection(harness, { wake: {}, ...params.agentName ? { agentName: params.agentName } : {} });
+          conn.took = (messages) => this.options.pollTook?.(key, messages);
           this.polls.set(key, conn);
           this.connections.add(conn);
           this.options.log(`adapter ${harness} polling for ${key}`);
@@ -6194,7 +6241,9 @@ var init_harness2 = __esm({
         const may = sessionMayOf(params.may);
         const role = typeof params.role === "string" && params.role ? params.role.slice(0, 64) : void 0;
         const status = params.status === "running" ? "running" : "idle";
+        const ended = this.endedByAttach(key, status);
         this.sessions.set(key, { ref, conn, status, attachedAt: (/* @__PURE__ */ new Date()).toISOString(), ...may ? { may } : {}, ...role ? { role } : {}, ...this.touchedKept(key, status) });
+        if (ended) this.options.turnEnded?.(ref);
         if (params.pid) this.registerPid(params.pid, ref);
         this.emit("changed");
         return { key, inbox: this.options.inbox.take(key) };
@@ -6217,7 +6266,7 @@ var init_harness2 = __esm({
       pollStatus(params) {
         const { key } = this.pollOf(params);
         const session = this.sessions.get(key);
-        if (session) setStatus(session, params.status === "running" ? "running" : "idle");
+        if (session && setStatus(session, params.status === "running" ? "running" : "idle")) this.options.turnEnded?.(session.ref);
         this.emit("changed");
         return { ok: true };
       }
@@ -6334,6 +6383,14 @@ var init_harness2 = __esm({
         const session = ref ? this.sessions.get(sessionKeyOf(ref) ?? "") : void 0;
         return !!session?.conn && session.status === "running" && !!session.touched?.has(artifactId);
       }
+      /** On a fresh attach: whether the session ran a turn before and attaches as no longer running (the turn ended meanwhile). */
+      endedByAttach(key, status) {
+        return status !== "running" && this.sessions.get(key)?.status === "running";
+      }
+      /** Whether the session with this key is attached through an adapter, which says when its turns start and end. */
+      attached(key) {
+        return !!this.sessions.get(key)?.conn;
+      }
       /** On a fresh attach: what the session's turn worked on, kept while it still runs (an adapter that reconnected mid-turn). */
       touchedKept(key, status) {
         const before = this.sessions.get(key);
@@ -6396,6 +6453,7 @@ var init_harness2 = __esm({
         const conn = this.connectionFor(ref);
         if (!conn?.caps.wake) return null;
         const result2 = await conn.call("wake.deliver", { session: ref.session ?? null, workspace: ref.workspace ?? null, ...payload });
+        if (!(conn instanceof PollConnection) && result2 && typeof result2 === "object") delete result2.pending;
         return result2 ?? null;
       }
       /** When a hook, call or attach last saw `ref`'s session (`sessions.json`), ms since the epoch, or `null`. */
@@ -6576,7 +6634,9 @@ var init_harness2 = __esm({
             const may = sessionMayOf(params.may);
             const role = typeof params.role === "string" && params.role ? params.role.slice(0, 64) : void 0;
             const status = params.status === "running" ? "running" : "idle";
+            const ended = this.endedByAttach(key, status);
             this.sessions.set(key, { ref, conn, status, attachedAt: (/* @__PURE__ */ new Date()).toISOString(), ...may ? { may } : {}, ...role ? { role } : {}, ...this.touchedKept(key, status) });
+            if (ended) this.options.turnEnded?.(ref);
             conn.sessions.set(key, ref);
             if (params.pid) this.registerPid(params.pid, ref);
             this.emit("changed");
@@ -6585,7 +6645,7 @@ var init_harness2 = __esm({
           case "session.status": {
             const params = raw;
             const session = this.sessions.get(sessionKeyOf({ harness, session: params.session ?? null, workspace: params.workspace ?? null }) ?? "");
-            if (session) setStatus(session, params.status === "running" ? "running" : "idle");
+            if (session && setStatus(session, params.status === "running" ? "running" : "idle")) this.options.turnEnded?.(session.ref);
             this.emit("changed");
             return { ok: true };
           }
@@ -48243,7 +48303,7 @@ var init_data_refresh = __esm({
 });
 
 // packages/daemon/src/inbox.ts
-import { appendFileSync as appendFileSync2, readFileSync as readFileSync17, renameSync as renameSync6, rmSync as rmSync8, writeFileSync as writeFileSync8 } from "node:fs";
+import { appendFileSync as appendFileSync2, readFileSync as readFileSync17, readdirSync as readdirSync13, renameSync as renameSync6, rmSync as rmSync8, writeFileSync as writeFileSync8 } from "node:fs";
 import { join as join30 } from "node:path";
 var safe, Inbox;
 var init_inbox = __esm({
@@ -48276,13 +48336,27 @@ var init_inbox = __esm({
         ensureDir(files.inbox());
         appendFileSync2(this.fileOf(key), `${JSON.stringify(entry2)}
 `);
+        this.report("queued", key, [entry2]);
         return { taken: false };
+      }
+      /** Every waiting message of every key (after a restart: what the ledger checks itself against). */
+      all() {
+        let names;
+        try {
+          names = readdirSync13(files.inbox()).filter((name) => name.endsWith(".jsonl"));
+        } catch {
+          return [];
+        }
+        return names.flatMap((name) => this.read(join30(files.inbox(), name)));
       }
       /** The waiting messages, left in place. */
       peek(key) {
+        return this.read(this.fileOf(key));
+      }
+      read(file) {
         let text3;
         try {
-          text3 = readFileSync17(this.fileOf(key), "utf8");
+          text3 = readFileSync17(file, "utf8");
         } catch {
           return [];
         }
@@ -48388,6 +48462,234 @@ var init_inbox = __esm({
       /** True while a wait for this key is open. */
       waiting(key) {
         return (this.waiters.get(key)?.size ?? 0) > 0;
+      }
+    };
+  }
+});
+
+// packages/daemon/src/requests.ts
+import { readdirSync as readdirSync14, rmSync as rmSync9 } from "node:fs";
+import { join as join31 } from "node:path";
+var KEEP_MS, GONE_MS, MAX_ENTRIES2, keyOf4, RequestLedger;
+var init_requests = __esm({
+  "packages/daemon/src/requests.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    KEEP_MS = 10 * 6e4;
+    GONE_MS = 2 * 60 * 6e4;
+    MAX_ENTRIES2 = 200;
+    keyOf4 = (item) => `${item.kind}:${item.id}`;
+    RequestLedger = class {
+      options;
+      /** Entries by artifact id, then by kind and id. */
+      entries = /* @__PURE__ */ new Map();
+      /** Where items not yet heard of come from ({@link from}), by artifact id and key; read when their entry is made. */
+      origins = /* @__PURE__ */ new Map();
+      constructor(options = {}) {
+        this.options = options;
+        ensureDir(files.requests());
+        let names = [];
+        try {
+          names = readdirSync14(files.requests()).filter((name) => name.endsWith(".json"));
+        } catch {
+        }
+        for (const name of names) {
+          const artifactId = name.slice(0, -".json".length);
+          if (!ARTIFACT_ID.test(artifactId)) continue;
+          const kept = readJson(join31(files.requests(), name), {});
+          const list = (Array.isArray(kept.entries) ? kept.entries : []).filter((e) => e && typeof e.id === "string" && typeof e.state === "string");
+          if (list.length) this.entries.set(artifactId, new Map(list.map((entry2) => [keyOf4(entry2), entry2])));
+        }
+      }
+      get now() {
+        return this.options.now?.() ?? Date.now();
+      }
+      get goneMs() {
+        return this.options.goneMs?.() ?? GONE_MS;
+      }
+      /**
+       * The items of `source` come from the remote `origin` (a site sent them here): their entries carry it, so whoever
+       * listens to `changed` can tell that site where they stand. Called before the items are routed.
+       */
+      from(artifactId, source, origin) {
+        const entries = this.entries.get(artifactId);
+        let changed = false;
+        for (const item of wakeItemsOf({ source })) {
+          const known = entries?.get(keyOf4(item));
+          if (!known) {
+            this.origins.set(`${artifactId}|${keyOf4(item)}`, origin);
+            if (this.origins.size > MAX_ENTRIES2) this.origins.delete(this.origins.keys().next().value);
+          } else if (known.origin !== origin) {
+            known.origin = origin;
+            changed = true;
+          }
+        }
+        if (changed) this.save(artifactId);
+      }
+      /** The messages wait in an inbox (again, when they were put back): their items are `waiting`. */
+      waiting(messages) {
+        this.move(messages, "waiting");
+      }
+      /** The session `by` has the messages: it took them from its inbox, or its adapter took them live. */
+      taken(messages, by) {
+        this.move(messages, "taken", by);
+      }
+      /** The messages went nowhere (their artifact is gone, or routing them threw): nobody will take them. */
+      failed(messages) {
+        this.move(messages, "failed");
+      }
+      /** The messages were put in the agent's conversation for the person to send there. */
+      drafted(messages) {
+        this.move(messages, "drafted");
+      }
+      /** A turn of the session with one of `keys` ended: what it took is done. */
+      turnEnded(keys) {
+        const mine = new Set(keys.filter((key) => !!key));
+        if (!mine.size) return;
+        for (const [artifactId, entries] of this.entries) {
+          let changed = false;
+          for (const entry2 of entries.values()) {
+            if (entry2.state !== "taken" || !entry2.takenBy || !mine.has(entry2.takenBy)) continue;
+            this.set(artifactId, entry2, "done");
+            changed = true;
+          }
+          if (changed) this.save(artifactId);
+        }
+      }
+      /**
+       * The agent stopped working on artifact `artifactId`: what a session took of it is done, unless the daemon `hears`
+       * that session's turns end (then that settles it, {@link turnEnded}). For sessions known by their tool calls only.
+       */
+      quiet(artifactId, hears) {
+        const entries = this.entries.get(artifactId);
+        if (!entries) return;
+        let changed = false;
+        for (const entry2 of entries.values()) {
+          if (entry2.state !== "taken" || entry2.takenBy && hears(entry2.takenBy)) continue;
+          this.set(artifactId, entry2, "done");
+          changed = true;
+        }
+        if (changed) this.save(artifactId);
+      }
+      /**
+       * After a restart: an entry that says `waiting` while no inbox holds its message went nowhere (the process ended
+       * between taking it out and handing it on). It `failed`, so its page stops saying it waits.
+       */
+      reconcile(inInbox) {
+        const there = /* @__PURE__ */ new Set();
+        for (const message4 of inInbox) if (message4.artifactId) for (const item of wakeItemsOf(message4)) there.add(`${message4.artifactId}|${keyOf4(item)}`);
+        for (const [artifactId, entries] of this.entries) {
+          let changed = false;
+          for (const entry2 of entries.values()) {
+            if (entry2.state !== "waiting" || there.has(`${artifactId}|${keyOf4(entry2)}`)) continue;
+            this.set(artifactId, entry2, "failed");
+            changed = true;
+          }
+          if (changed) this.save(artifactId);
+        }
+      }
+      /** Where the artifact's requests and threads stand: those not settled, and those settled a moment ago; oldest first. */
+      of(artifactId) {
+        const entries = this.entries.get(artifactId);
+        if (!entries) return [];
+        if (this.age(artifactId, entries)) this.save(artifactId);
+        return [...entries.values()].sort((a, b) => a.at.localeCompare(b.at)).map(({ id, kind, state, at }) => ({ id, kind, state, at }));
+      }
+      /** Every entry the remote `origin` sent, as it stands now: what that site is told again after it was out of reach. */
+      sentFrom(origin) {
+        const found2 = [];
+        for (const [artifactId, entries] of this.entries) for (const entry2 of entries.values()) if (entry2.origin === origin) found2.push({ artifactId, id: entry2.id, kind: entry2.kind, state: entry2.state });
+        return found2;
+      }
+      /** Whether anything is kept for the artifact (not aged: a cheap check before {@link of}). */
+      has(artifactId) {
+        return this.entries.has(artifactId);
+      }
+      /** How many of the artifact's requests and threads wait for a session to take them. */
+      waitingCount(artifactId) {
+        let count3 = 0;
+        for (const entry2 of this.entries.get(artifactId)?.values() ?? []) if (entry2.state === "waiting") count3 += 1;
+        return count3;
+      }
+      /** The artifact is gone: so is what was sent from it. */
+      forget(artifactId) {
+        if (!this.entries.delete(artifactId)) return;
+        rmSync9(this.fileOf(artifactId), { force: true });
+      }
+      fileOf(artifactId) {
+        return join31(files.requests(), `${artifactId}.json`);
+      }
+      move(messages, state, by) {
+        const touched = /* @__PURE__ */ new Set();
+        for (const message4 of messages) {
+          const artifactId = message4.artifactId;
+          if (!artifactId || !ARTIFACT_ID.test(artifactId)) continue;
+          const items = wakeItemsOf(message4);
+          if (!items.length) continue;
+          let entries = this.entries.get(artifactId);
+          if (!entries) this.entries.set(artifactId, entries = /* @__PURE__ */ new Map());
+          for (const item of items) {
+            const known = entries.get(keyOf4(item));
+            const entry2 = known ?? { ...item, state, at: message4.at ?? new Date(this.now).toISOString(), stateAt: "" };
+            if (known && known.state === state && known.takenBy === by) continue;
+            if (!known) {
+              entries.set(keyOf4(item), entry2);
+              const origin = this.origins.get(`${artifactId}|${keyOf4(item)}`);
+              if (origin) {
+                entry2.origin = origin;
+                this.origins.delete(`${artifactId}|${keyOf4(item)}`);
+              }
+            }
+            this.set(artifactId, entry2, state, by);
+            touched.add(artifactId);
+          }
+        }
+        for (const artifactId of touched) this.save(artifactId);
+      }
+      set(artifactId, entry2, state, by) {
+        entry2.state = state;
+        entry2.stateAt = new Date(this.now).toISOString();
+        if (state === "taken" && by) entry2.takenBy = by;
+        else delete entry2.takenBy;
+        try {
+          this.options.changed?.(artifactId, { ...entry2 });
+        } catch {
+        }
+      }
+      /** Ages an artifact's entries: a session not heard of stops what it took; old settled and drafted ones go. True when any changed. */
+      age(artifactId, entries) {
+        const now2 = this.now;
+        const keepMs = this.options.keepMs ?? KEEP_MS;
+        let changed = false;
+        for (const [key, entry2] of entries) {
+          const since = now2 - Date.parse(entry2.stateAt);
+          if (entry2.state === "taken" && since > this.goneMs) {
+            this.set(artifactId, entry2, "stopped");
+            changed = true;
+          } else if (isRequestSettled(entry2.state) && since > keepMs || entry2.state === "drafted" && since > this.goneMs) {
+            entries.delete(key);
+            changed = true;
+          }
+        }
+        if (entries.size > MAX_ENTRIES2) {
+          const oldest = [...entries.entries()].sort((a, b) => Number(isRequestSettled(b[1].state)) - Number(isRequestSettled(a[1].state)) || a[1].stateAt.localeCompare(b[1].stateAt));
+          for (const [key] of oldest.slice(0, entries.size - MAX_ENTRIES2)) entries.delete(key);
+          changed = true;
+        }
+        return changed;
+      }
+      save(artifactId) {
+        const entries = this.entries.get(artifactId);
+        if (!entries) return;
+        this.age(artifactId, entries);
+        if (!entries.size) {
+          this.entries.delete(artifactId);
+          rmSync9(this.fileOf(artifactId), { force: true });
+          return;
+        }
+        ensureDir(files.requests());
+        writeJson(this.fileOf(artifactId), { entries: [...entries.values()] });
       }
     };
   }
@@ -48911,8 +49213,13 @@ var init_remote = __esm({
         if (!response.ok || !response.body) throw await hostError(response, `${this.name} events`);
         return response;
       }
-      async ack(ids) {
-        await this.json(LINK_ROUTES.ack, { method: "POST", json: { ids } });
+      /** `link.ack`. `follows`: this daemon goes on to say where the requests of these events stand ({@link requests}). */
+      async ack(ids, follows = false) {
+        await this.json(LINK_ROUTES.ack, { method: "POST", json: { ids, ...follows ? { follows: true } : {} } });
+      }
+      /** `link.requests`: where requests the host sent stand here, on a host whose `hello` says `features.requests`. */
+      async requests(states) {
+        await this.json(LINK_ROUTES.requests, { method: "POST", json: { states } });
       }
       call(id, action, args) {
         return this.json(LINK_ROUTES.call, { method: "POST", json: { id, action, args }, timeoutMs: 12e4 });
@@ -49024,6 +49331,7 @@ var init_ownership = __esm({
           const next = { harness: writer.harness, session: writer.session, workspace: writerWorkspace };
           this.options.store.update(id, { owner: next });
           this.options.log(`owner of ${id}: ${sessionKeyOf(owner)} -> ${writerKey} (its session is gone; another one of ${writer.harness} wrote it)`);
+          this.options.claimed?.(id, next, seen);
           return { moved: true, note: `Its earlier session is gone, so ${artifactUrl(id)} is yours now: comments on it come to this session.` };
         }
         const toldKey = `${id}|${writerKey}`;
@@ -49059,13 +49367,14 @@ var init_ownership = __esm({
 });
 
 // packages/daemon/src/wake.ts
+import { randomBytes as randomBytes11 } from "node:crypto";
 function deliverAnswer(answer) {
   const raw = typeof answer === "string" ? { status: answer } : answer && typeof answer === "object" ? answer : null;
   if (!raw || !STATUSES.has(raw.status)) return null;
   const session = typeof raw.session === "string" && raw.session.length > 0 && raw.session.length <= 256 && !/[\x00-\x1f]/.test(raw.session) ? raw.session : null;
-  return { status: raw.status, ...session ? { session } : {} };
+  return { status: raw.status, ...session ? { session } : {}, ...raw.pending === true ? { pending: true } : {} };
 }
-var UNOWNED_KEY, NUDGE_REPEAT_MS, HELD, STATUSES, WakeRouter;
+var UNOWNED_KEY, NUDGE_REPEAT_MS, HELD, STATUSES, forOwner, WakeRouter;
 var init_wake2 = __esm({
   "packages/daemon/src/wake.ts"() {
     "use strict";
@@ -49076,6 +49385,7 @@ var init_wake2 = __esm({
     NUDGE_REPEAT_MS = 5 * 6e4;
     HELD = Symbol("held");
     STATUSES = /* @__PURE__ */ new Set(["delivered", "resumed", "queued", "drafted", "held", "failed"]);
+    forOwner = (message4) => message4.kind === "wake" && !message4.source?.task;
     WakeRouter = class {
       options;
       pending = /* @__PURE__ */ new Map();
@@ -49085,6 +49395,7 @@ var init_wake2 = __esm({
       nudged = /* @__PURE__ */ new Map();
       constructor(options) {
         this.options = options;
+        options.store.on("owner", (record, from) => this.ownerChanged(record.id, from, record.owner ?? null));
       }
       get mergeMs() {
         if (this.options.mergeMs !== void 0) return this.options.mergeMs;
@@ -49093,9 +49404,9 @@ var init_wake2 = __esm({
       }
       /** The person asked from the Shell or the home page. */
       ask(id, text3, label) {
-        const request = { id: `ask_${Date.now().toString(36)}`, text: text3, userText: text3, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
+        const request = { id: `ask_${randomBytes11(6).toString("hex")}`, text: text3, userText: text3, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
         if (label) request.label = label;
-        return this.queue(id, { request });
+        return this.queue(id, { request }).then((result2) => ({ ...result2, id: request.id }));
       }
       /** Queues a thread or request; resolves once the merged wake was routed. Throws `rate_limited`. */
       queue(id, item) {
@@ -49107,11 +49418,24 @@ var init_wake2 = __esm({
         if (!pending) this.pending.set(id, pending = { threads: /* @__PURE__ */ new Map(), requests: [], timer: void 0, waiters: [] });
         if ("thread" in item) pending.threads.set(item.thread.id, item.thread);
         else pending.requests.push(withRequestParts(item.request));
+        this.options.requests?.waiting([{ artifactId: id, source: "thread" in item ? { threads: [item.thread] } : { requests: [item.request] } }]);
         clearTimeout(pending.timer);
         pending.timer = setTimeout(() => void this.flush(id), this.mergeMs);
         pending.timer.unref?.();
         const waiters = pending.waiters;
         return new Promise((resolveQueue) => waiters.push(resolveQueue));
+      }
+      /**
+       * A request a page sent without the person's click behind it: it waits in the owner's inbox (the unowned inbox when
+       * the artifact has no owner) for the session's next turn. No adapter is asked to take it now, and nothing nudges the
+       * session. Before this such a request was written into the artifact's folder, where no session of a harness looks.
+       */
+      stage(id, request) {
+        const record = this.options.store.get(id);
+        if (!record) return { via: "dropped" };
+        const message4 = wakeMessage(record, [], [withRequestParts(request)], { viewUrl: this.options.viewUrl(id) });
+        const payload = { artifact: artifactUrl(id), artifactId: id, text: message4.text, source: message4.source };
+        return this.inboxed(sessionKeyOf(record.owner) ? record.owner : null, { kind: "wake", ...payload }, payload, { nudge: false });
       }
       async flush(id) {
         const pending = this.pending.get(id);
@@ -49126,6 +49450,9 @@ var init_wake2 = __esm({
         } catch (error) {
           this.options.log(`wake ${id} failed: ${error?.stack ?? error}`);
           result2 = { via: "failed" };
+        }
+        if (result2.via === "failed" || result2.via === "dropped") {
+          this.options.requests?.failed([{ artifactId: id, source: { threads: [...pending.threads.values()], requests: pending.requests } }]);
         }
         for (const done of pending.waiters) done(result2);
       }
@@ -49173,8 +49500,11 @@ var init_wake2 = __esm({
         if (!status || status === "failed") return null;
         const session = answer.session && answer.session !== target.session ? answer.session : void 0;
         log(`wake ${id} -> ${sessionKeyOf(target)} (${status}${session ? `, taken by ${session}` : ""})`);
+        const taker = session ? { ...target, session } : target;
+        if (status === "drafted") this.options.requests?.drafted([payload]);
+        else if (!answer.pending) this.options.requests?.taken([payload], sessionKeyOf(taker) ?? sessionKeyOf(target));
         emit?.({ type: "wake/state", artifactId: id, via: "live", status });
-        if (id) this.options.delivered?.(session ? { ...target, session } : target, id);
+        if (id) this.options.delivered?.(taker, id);
         return { via: "live", status, ...session ? { session } : {} };
       }
       /**
@@ -49230,6 +49560,54 @@ var init_wake2 = __esm({
         return moved;
       }
       /**
+       * The owner of artifact `id` changed from the session `from` to `to` (`null`: no session owns it now): the artifact's
+       * wakes that still wait in `from`'s inbox move to `to`'s (the unowned inbox when `to` is `null`), each with a first
+       * line that says why this session has it. Before this they stayed in the inbox of a session that no longer had the
+       * artifact, and its new owner never got them. What a session started itself (the end of a long action) stays with
+       * it. From no owner to one is {@link handOff}'s, which knows how the session came to own it.
+       *
+       * As {@link handOff}: written to the new inbox first and taken out of the old one after, in one synchronous step. An
+       * open wait of the new owner takes what comes at once (the inbox says so: `wake/state` `taken`).
+       */
+      ownerChanged(id, from, to) {
+        const fromKey = sessionKeyOf(from);
+        if (!fromKey || fromKey === UNOWNED_KEY) return [];
+        return this.moveWaiting(id, fromKey, to);
+      }
+      /**
+       * Messages came to wait in the inbox `key` (appended, or put back by an adapter): those about an artifact another
+       * session owns by now go on to that session's inbox. The owner may have changed while the message was on its way (a
+       * session took it, the artifact moved, the session's adapter gave it back; or a live delivery was awaited meanwhile).
+       * The inbox calls this for everything that comes to wait, so no way in leaves a message with a session that does not
+       * have the artifact: with no owner by now it waits in the unowned inbox, for whoever takes the artifact next. One of
+       * an artifact that is gone stays where it is.
+       */
+      follow(key, messages) {
+        const ids = new Set(messages.filter((m) => forOwner(m) && m.artifactId).map((m) => m.artifactId));
+        for (const id of ids) {
+          const record = this.options.store.get(id);
+          if (!record) continue;
+          const owner = sessionKeyOf(record.owner) ? record.owner : null;
+          if (key === UNOWNED_KEY || (sessionKeyOf(owner) ?? UNOWNED_KEY) === key) continue;
+          this.moveWaiting(id, key, owner);
+        }
+      }
+      moveWaiting(id, fromKey, to) {
+        const { inbox, log, emit } = this.options;
+        const toKey = sessionKeyOf(to) || UNOWNED_KEY;
+        if (toKey === fromKey) return [];
+        const mine = (message4) => forOwner(message4) && message4.artifactId === id;
+        const waiting = inbox.peek(fromKey).filter(mine);
+        if (!waiting.length) return [];
+        const now2 = Date.now();
+        const moved = to ? waiting.map((message4) => ({ ...message4, text: withHandOffLine(message4.text, wakeHandOffLine("moved", artifactUrl(id), { sentAt: message4.at, now: now2 })) })) : waiting;
+        const waited = moved.filter((message4) => !inbox.append(toKey, message4).taken).length;
+        inbox.takeWhere(fromKey, mine);
+        log(`wake ${id}: ${moved.length} waiting message(s) follow the artifact, ${fromKey} -> ${toKey}`);
+        if (waited) emit?.({ type: "wake/state", artifactId: id, via: "inbox" });
+        return moved;
+      }
+      /**
        * Delivers the wakes of artifact `id` waiting in `owner`'s inbox now, as a new wake would go (live, else they stay in
        * the inbox and the session is nudged): after the person assigned the artifact, or after an adapter saw the session
        * write it. One per `wake.deliver`, however many waited: the per-minute limit and the merge window are on what the
@@ -49270,9 +49648,13 @@ var init_wake2 = __esm({
 });
 
 // packages/daemon/src/link.ts
-import { createHash as createHash8, randomBytes as randomBytes11 } from "node:crypto";
-import { existsSync as existsSync18, mkdirSync as mkdirSync7, readFileSync as readFileSync18, readdirSync as readdirSync13, rmSync as rmSync9, statSync as statSync13, watch as watch2 } from "node:fs";
-import { dirname as dirname14, extname as extname3, join as join31, sep as sep11 } from "node:path";
+import { createHash as createHash8, randomBytes as randomBytes12 } from "node:crypto";
+import { existsSync as existsSync18, mkdirSync as mkdirSync7, readFileSync as readFileSync18, readdirSync as readdirSync15, rmSync as rmSync10, statSync as statSync13, watch as watch2 } from "node:fs";
+import { dirname as dirname14, extname as extname3, join as join32, sep as sep11 } from "node:path";
+function wakeIdsOf(event) {
+  const withId = (list) => Array.isArray(list) ? list.filter((item) => !!item && typeof item === "object" && typeof item.id === "string") : [];
+  return { requests: withId(event.requests), threads: withId(event.threads) };
+}
 function wakeSenderOf(value) {
   if (!value || typeof value !== "object") return void 0;
   const { name, role } = value;
@@ -49344,7 +49726,7 @@ function sameOrigin(host, origin) {
     return false;
   }
 }
-var LOCAL_ACTIONS, LOCAL_RENDERS, FORWARDED_ACTIONS, SERVER_STORES, ARM_SYNC_MS, PUSH_BATCH_BYTES, HANDLED_KEEP, AGENT_PATH_MS, AGENT_CALL_MS, NOT_AN_EDIT, envMs, sha2562, message3, TYPES_NO_SITE, siteTypesMs, SITE_TYPES_MAX, plainText, AUTO_FIRST_MS, LinkHub;
+var LOCAL_ACTIONS, LOCAL_RENDERS, FORWARDED_ACTIONS, SERVER_STORES, ARM_SYNC_MS, PUSH_BATCH_BYTES, HANDLED_KEEP, REPORT_DELAY_MS, REPORT_BATCH, REPORTS_KEEP, REPORT_TRIES, FOLLOWS_KEEP_MS, AGENT_PATH_MS, AGENT_CALL_MS, NOT_AN_EDIT, envMs, sha2562, message3, TYPES_NO_SITE, siteTypesMs, SITE_TYPES_MAX, plainText, AUTO_FIRST_MS, LinkHub;
 var init_link2 = __esm({
   "packages/daemon/src/link.ts"() {
     "use strict";
@@ -49363,6 +49745,11 @@ var init_link2 = __esm({
     ARM_SYNC_MS = [300, 1500];
     PUSH_BATCH_BYTES = 4 << 20;
     HANDLED_KEEP = 2e3;
+    REPORT_DELAY_MS = 150;
+    REPORT_BATCH = 200;
+    REPORTS_KEEP = 1e3;
+    REPORT_TRIES = 8;
+    FOLLOWS_KEEP_MS = 10 * 6e4;
     AGENT_PATH_MS = 6e4;
     AGENT_CALL_MS = 3e3;
     NOT_AN_EDIT = /* @__PURE__ */ new Set(["comments.json"]);
@@ -49394,6 +49781,13 @@ var init_link2 = __esm({
       presetProblem = null;
       presetRetry;
       closed = false;
+      /** Where requests stand that a site is yet to be told, by remote, then by artifact and item: the latest of each. */
+      reports = /* @__PURE__ */ new Map();
+      reportTimers = /* @__PURE__ */ new Map();
+      reporting = /* @__PURE__ */ new Set();
+      reportTries = /* @__PURE__ */ new Map();
+      /** Whether a remote takes `link.requests` (its `hello`), and until when that answer is kept. */
+      follows = /* @__PURE__ */ new Map();
       constructor(options) {
         this.o = options;
       }
@@ -49430,6 +49824,72 @@ var init_link2 = __esm({
         for (const id of [...this.syncs.keys()]) this.untrack(id);
         for (const state of this.autos.values()) clearTimeout(state.timer);
         this.autos.clear();
+        for (const timer of this.reportTimers.values()) clearTimeout(timer);
+        this.reportTimers.clear();
+      }
+      // ---- where requests from a site stand ------------------------------------------------------------------------------
+      /** Whether the remote keeps where requests stand (`hello.features.requests`); asked once in ten minutes. */
+      async followsRequests(name) {
+        const known = this.follows.get(name);
+        if (known && known.until > Date.now()) return known.yes;
+        const yes2 = (await this.client(name).hello()).features?.requests === 1;
+        this.follows.set(name, { yes: yes2, until: Date.now() + FOLLOWS_KEEP_MS });
+        return yes2;
+      }
+      /**
+       * A request or comment thread the remote `name` sent here changed state: the site is told, so its pages show it.
+       * The latest state of each is kept until the site has it; a site that cannot be reached is tried again, a few
+       * times, and a site that keeps no such record is told nothing.
+       */
+      requestState(name, artifactId, item) {
+        if (this.closed || !this.remotes.get(name)) return;
+        let pending = this.reports.get(name);
+        if (!pending) this.reports.set(name, pending = /* @__PURE__ */ new Map());
+        const key = `${artifactId}|${item.kind}:${item.id}`;
+        pending.delete(key);
+        pending.set(key, { artifact: artifactId, id: item.id, kind: item.kind, state: item.state });
+        if (pending.size > REPORTS_KEEP) pending.delete(pending.keys().next().value);
+        this.reportSoon(name, REPORT_DELAY_MS);
+      }
+      reportSoon(name, ms) {
+        if (this.closed || this.reportTimers.has(name)) return;
+        const timer = setTimeout(() => {
+          this.reportTimers.delete(name);
+          void this.report(name);
+        }, ms);
+        timer.unref?.();
+        this.reportTimers.set(name, timer);
+      }
+      /** Sends what {@link requestState} kept for the remote, one call at a time so the states arrive in order. */
+      async report(name) {
+        const pending = this.reports.get(name);
+        if (!pending?.size || this.closed) return;
+        if (this.reporting.has(name)) return this.reportSoon(name, REPORT_DELAY_MS);
+        this.reporting.add(name);
+        const batch = [...pending.entries()].slice(0, REPORT_BATCH);
+        try {
+          if (!this.remotes.get(name) || !await this.followsRequests(name)) {
+            pending.clear();
+            return;
+          }
+          await this.client(name).requests(batch.map(([, state]) => state));
+          for (const [key, state] of batch) if (pending.get(key) === state) pending.delete(key);
+          this.reportTries.delete(name);
+        } catch (error) {
+          const tries = (this.reportTries.get(name) ?? 0) + 1;
+          if (tries > REPORT_TRIES) {
+            this.o.log(`link: ${name}: could not say where ${pending.size} request(s) stand: ${message3(error)}`);
+            pending.clear();
+            this.reportTries.delete(name);
+            return;
+          }
+          this.reportTries.set(name, tries);
+          this.reporting.delete(name);
+          return this.reportSoon(name, this.backoff(tries));
+        } finally {
+          this.reporting.delete(name);
+        }
+        if (pending.size) this.reportSoon(name, 0);
       }
       // ---- the default remote and presets --------------------------------------------------------------------------------
       /** The remote used when none is named: `settings.cloud.default` while it exists, else the only remote, else `null`. */
@@ -50262,14 +50722,14 @@ var init_link2 = __esm({
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync13(dir, { withFileTypes: true });
+            entries = readdirSync15(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!linkSynced(path4)) continue;
-            const file = join31(dir, entry2.name);
+            const file = join32(dir, entry2.name);
             if (entry2.isDirectory()) walk3(file, path4);
             else if (entry2.isFile()) {
               try {
@@ -50381,7 +50841,7 @@ var init_link2 = __esm({
             writeFileAtomic(file, got.bytes);
             setBase(path4, sha2562(got.bytes));
           } else {
-            rmSync9(file, { force: true });
+            rmSync10(file, { force: true });
             setBase(path4, null);
           }
           state.hashes.delete(path4);
@@ -50477,6 +50937,8 @@ var init_link2 = __esm({
               break;
             }
             const response = await client.events(this.remotes.get(name)?.lastEventId ?? null, signal);
+            this.follows.delete(name);
+            for (const item of this.o.sentFrom?.(name) ?? []) this.requestState(name, item.artifactId, item);
             stream2.connected = true;
             stream2.attempt = 0;
             stream2.lastError = null;
@@ -50514,32 +50976,44 @@ var init_link2 = __esm({
         stream2.connected = false;
         if (this.streams.get(name) === stream2 && (signal.aborted || this.closed)) this.streams.delete(name);
       }
-      /** Handles an event once (a redelivered one is only acknowledged), then acknowledges it. */
+      /**
+       * Handles an event once (a redelivered one is only acknowledged), then acknowledges it. A wake is acknowledged as
+       * followed when the site keeps where requests stand: from then on this daemon says so ({@link requestState}), and
+       * says at once of one that went nowhere here that it failed.
+       */
       async handleEvent(name, event) {
         let seen = this.handled.get(name);
         if (!seen) this.handled.set(name, seen = /* @__PURE__ */ new Set());
         if (!seen.has(event.id)) {
           seen.add(event.id);
           if (seen.size > HANDLED_KEEP) seen.delete(seen.values().next().value);
+          let applied = false;
           try {
-            await this.apply(name, event);
+            applied = await this.apply(name, event);
           } catch (error) {
             this.o.log(`link: ${name}: event ${event.id} (${event.type}): ${message3(error)}`);
           }
+          if (!applied && event.type === "wake") for (const item of wakeItemsOf({ source: wakeIdsOf(event) })) this.requestState(name, event.artifact, { ...item, state: "failed" });
         }
+        const follows = event.type === "wake" && await this.followsRequests(name).catch(() => false);
         try {
-          await this.client(name).ack([event.id]);
+          await this.client(name).ack([event.id], follows);
           this.remotes.patch(name, { lastEventId: event.id });
         } catch (error) {
           this.o.log(`link: ${name}: ack of ${event.id} failed: ${message3(error)}`);
         }
       }
+      /** Does what the event asks; false when its artifact is not published from here (nothing was done). */
       async apply(name, event) {
         const record = this.o.store.get(event.artifact);
         if (!record || record.remote?.name !== name) {
           this.o.log(`link: ${name}: event ${event.id} (${event.type}) for ${event.artifact}, which is not published from here: acknowledged`);
-          return;
+          return false;
         }
+        await this.applyTo(record, name, event);
+        return true;
+      }
+      async applyTo(record, name, event) {
         switch (event.type) {
           case "wake": {
             const threads = Array.isArray(event.threads) ? event.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
@@ -50549,10 +51023,10 @@ var init_link2 = __esm({
               const { from: _ignored, ...rest } = item;
               return from ? { ...rest, from } : rest;
             };
-            const waits = [
-              ...threads.map((thread) => this.o.wake(record.id, { thread: by(thread) })),
-              ...requests.map((r) => this.o.wake(record.id, { request: by({ ...r, id: r.id ?? `req_${Date.now().toString(36)}${randomBytes11(3).toString("hex")}` }) }))
-            ];
+            const named2 = requests.map((r) => by({ ...r, id: r.id ?? `req_${Date.now().toString(36)}${randomBytes12(3).toString("hex")}` }));
+            this.o.fromSite?.(record.id, { threads, requests: named2 }, name);
+            const stage = event.stage === true ? this.o.stage : void 0;
+            const waits = [...threads.map((thread) => this.o.wake(record.id, { thread: by(thread) })), ...named2.map((request) => stage ? stage(record.id, request) : this.o.wake(record.id, { request }))];
             await Promise.all(waits);
             return;
           }
@@ -50776,8 +51250,8 @@ var init_release_guard = __esm({
 });
 
 // packages/daemon/src/artifact-import.ts
-import { readFileSync as readFileSync19, rmSync as rmSync10, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join32 } from "node:path";
+import { readFileSync as readFileSync19, rmSync as rmSync11, writeFileSync as writeFileSync9 } from "node:fs";
+import { join as join33 } from "node:path";
 async function readArtifactArchive(bytes, source, o) {
   if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) throw new OpenArtifactError("too_large", `${source} is larger than ${ARTIFACT_IMPORT_LIMITS.zipBytes} bytes.`, { status: 413 });
   let checked;
@@ -50827,14 +51301,14 @@ async function unpackArtifactArchive(bytes, read, dest) {
     throw error;
   }
   try {
-    const file = join32(unpacked.temp, ".artifact.json");
+    const file = join33(unpacked.temp, ".artifact.json");
     const { id: _id, ...rest } = JSON.parse(readFileSync19(file, "utf8"));
-    rmSync10(file, { force: true });
+    rmSync11(file, { force: true });
     writeFileSync9(file, `${JSON.stringify({ ...rest, type: read.type.id }, null, 2)}
 `, { flag: "wx" });
     await moveIntoPlace(unpacked.temp, dest);
   } catch (error) {
-    rmSync10(unpacked.temp, { recursive: true, force: true });
+    rmSync11(unpacked.temp, { recursive: true, force: true });
     if (error.code === "EEXIST") throw new OpenArtifactError("conflict", `${dest} exists already.`);
     throw error;
   }
@@ -50926,9 +51400,9 @@ var init_remote_archive = __esm({
 });
 
 // packages/daemon/src/models/cli/catalog.ts
-import { mkdtempSync as mkdtempSync3, realpathSync as realpathSync6, rmSync as rmSync11 } from "node:fs";
+import { mkdtempSync as mkdtempSync3, realpathSync as realpathSync6, rmSync as rmSync12 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join33 } from "node:path";
+import { join as join34 } from "node:path";
 function entry(id, label) {
   const clean = id.trim();
   if (!HARNESS_MODEL.test(clean) || /\s/.test(clean)) return null;
@@ -51045,7 +51519,7 @@ var init_catalog = __esm({
         if (!list) return { models: [], at, error: "This command line cannot list its models." };
         const program = cliProgram(generate2, this.#options.home ? { home: this.#options.home } : {});
         if (!program) return { models: [], at, error: "Its command line was not found on this computer." };
-        const dir = realpathSync6(mkdtempSync3(join33(this.#options.tmpRoot ?? tmpdir3(), "open-artifact-models-")));
+        const dir = realpathSync6(mkdtempSync3(join34(this.#options.tmpRoot ?? tmpdir3(), "open-artifact-models-")));
         const chunks = [];
         try {
           const outcome = await runCli({
@@ -51066,7 +51540,7 @@ var init_catalog = __esm({
           const why = outcome.reason === "timeout" ? "Listing its models took too long." : outcome.reason === "spawn_error" ? "Its command line did not start." : `It listed no models${said ? `: ${said}` : "."}`;
           return { models: [], at, error: why };
         } finally {
-          rmSync11(dir, { recursive: true, force: true });
+          rmSync12(dir, { recursive: true, force: true });
         }
       }
     };
@@ -51088,7 +51562,7 @@ var init_consent2 = __esm({
 });
 
 // packages/daemon/src/models/grants.ts
-import { join as join34 } from "node:path";
+import { join as join35 } from "node:path";
 var grantsFile, isRecord5, GrantStore;
 var init_grants2 = __esm({
   "packages/daemon/src/models/grants.ts"() {
@@ -51096,7 +51570,7 @@ var init_grants2 = __esm({
     init_src();
     init_src3();
     init_paths();
-    grantsFile = () => join34(openArtifactHome2(), "grants.json");
+    grantsFile = () => join35(openArtifactHome2(), "grants.json");
     isRecord5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     GrantStore = class {
       file;
@@ -51165,14 +51639,14 @@ var init_grants2 = __esm({
 
 // packages/daemon/src/models/usage.ts
 import { appendFileSync as appendFileSync3, readFileSync as readFileSync20 } from "node:fs";
-import { dirname as dirname15, join as join35 } from "node:path";
+import { dirname as dirname15, join as join36 } from "node:path";
 var usageFile, UsageLog;
 var init_usage3 = __esm({
   "packages/daemon/src/models/usage.ts"() {
     "use strict";
     init_src3();
     init_paths();
-    usageFile = () => join35(openArtifactHome2(), "usage", "models.jsonl");
+    usageFile = () => join36(openArtifactHome2(), "usage", "models.jsonl");
     UsageLog = class extends UsageBook {
       file;
       #timer;
@@ -51229,7 +51703,7 @@ var init_usage3 = __esm({
 });
 
 // packages/daemon/src/models/service.ts
-import { randomBytes as randomBytes12 } from "node:crypto";
+import { randomBytes as randomBytes13 } from "node:crypto";
 var TEST_MS, SAMPLE_BODY_LIMIT, ModelService;
 var init_service = __esm({
   "packages/daemon/src/models/service.ts"() {
@@ -51385,7 +51859,7 @@ var init_service = __esm({
         const view2 = typeof body.view === "string" && body.view ? body.view.slice(0, 200) : "";
         if (!view2) throw new OpenArtifactError("invalid_argument", "view: the id of the view that calls (a decline holds for it).");
         const options = body.options && typeof body.options === "object" && !Array.isArray(body.options) ? body.options : {};
-        const id = `smp_${randomBytes12(12).toString("base64url")}`;
+        const id = `smp_${randomBytes13(12).toString("base64url")}`;
         const abort = new AbortController();
         let ended = false;
         const write = (event) => {
@@ -52015,15 +52489,15 @@ var init_mcp_client = __esm({
 // packages/server-sdk/src/connectors/connectors.ts
 import { readFileSync as readFileSync21, statSync as statSync14 } from "node:fs";
 import { homedir as homedir9 } from "node:os";
-import { join as join36, resolve as resolve21 } from "node:path";
+import { join as join37, resolve as resolve21 } from "node:path";
 function expandHome3(path4) {
   if (path4 === "~") return homedir9();
-  if (path4.startsWith("~/")) return join36(homedir9(), path4.slice(2));
+  if (path4.startsWith("~/")) return join37(homedir9(), path4.slice(2));
   return path4;
 }
 function connectorsFile(env = process.env) {
   if (env.OPEN_ARTIFACT_CONNECTORS) return resolve21(expandHome3(env.OPEN_ARTIFACT_CONNECTORS));
-  return join36(resolve21(expandHome3(env.OPEN_ARTIFACT_HOME || "~/.agents/open-artifact")), "connectors.json");
+  return join37(resolve21(expandHome3(env.OPEN_ARTIFACT_HOME || "~/.agents/open-artifact")), "connectors.json");
 }
 function expandVariables2(text3, env = process.env) {
   return text3.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
@@ -52216,8 +52690,8 @@ var init_connectors4 = __esm({
 });
 
 // packages/daemon/src/page-mcp.ts
-import { randomBytes as randomBytes13 } from "node:crypto";
-import { join as join37 } from "node:path";
+import { randomBytes as randomBytes14 } from "node:crypto";
+import { join as join38 } from "node:path";
 import { readFileSync as readFileSync22 } from "node:fs";
 function pageMcpErrorOf(error, server, tool2) {
   const where2 = { ...server ? { server } : {}, ...tool2 ? { tool: tool2 } : {} };
@@ -52406,7 +52880,7 @@ var init_page_mcp2 = __esm({
         this.#o = options;
         this.#now = options.now ?? Date.now;
         this.connectors = options.connectors ?? new ConnectorsHost({ log: (line) => options.log(line) });
-        this.#usageFile = options.usageFile ?? join37(openArtifactHome2(), "connector-usage.json");
+        this.#usageFile = options.usageFile ?? join38(openArtifactHome2(), "connector-usage.json");
       }
       // ---- the raw connectors (a type's own editor) ------------------------------------------------------------------
       /** `type.mcp.tools`. */
@@ -52649,7 +53123,7 @@ ${server}`)) throw fail2("not_granted", `The person did not allow this page to u
         try {
           if (lent) {
             const { host } = await this.#hostOf(artifact, lent);
-            const id = `mcpc_${randomBytes13(9).toString("base64url")}`;
+            const id = `mcpc_${randomBytes14(9).toString("base64url")}`;
             result2 = resultOf(await host.callTool({ id, server: lent, tool: tool2, arguments: input, artifactId: artifact.id }, signal));
           } else {
             result2 = resultOf(await this.connectors.callTool(server, tool2, input, { signal, timeoutMs: MCP_CALL_TIMEOUT_MS }));
@@ -52761,7 +53235,7 @@ ${server}`;
         let askId = confirm ? void 0 : this.#connectAsk.get(key);
         let ask2 = askId ? this.#asks.get(askId) : void 0;
         if (!ask2) {
-          askId = `${MCP_ASK_PREFIX}${randomBytes13(9).toString("base64url")}`;
+          askId = `${MCP_ASK_PREFIX}${randomBytes14(9).toString("base64url")}`;
           const lentBy = lender ? { harness: lender.harness, title: lender.title || lender.harness } : void 0;
           const event = {
             type: "mcp/ask",
@@ -53029,9 +53503,9 @@ ${artifactId}`)) this.#hostLists.delete(cached);
 
 // packages/daemon/src/tools.ts
 import { createHash as createHash9 } from "node:crypto";
-import { existsSync as existsSync19, mkdirSync as mkdirSync8, readFileSync as readFileSync23, readdirSync as readdirSync14, rmSync as rmSync12, statSync as statSync15, writeFileSync as writeFileSync10 } from "node:fs";
+import { existsSync as existsSync19, mkdirSync as mkdirSync8, readFileSync as readFileSync23, readdirSync as readdirSync16, rmSync as rmSync13, statSync as statSync15, writeFileSync as writeFileSync10 } from "node:fs";
 import { homedir as homedir10 } from "node:os";
-import { basename as basename8, dirname as dirname16, isAbsolute as isAbsolute11, join as join38, resolve as resolve22, sep as sep12 } from "node:path";
+import { basename as basename8, dirname as dirname16, isAbsolute as isAbsolute11, join as join39, resolve as resolve22, sep as sep12 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 function offlineOf(link, record) {
   const note = link?.offlineNote(record);
@@ -53674,14 +54148,14 @@ ${rules}` };
         const home2 = resolve22(settings2.homeWorkspace);
         const slug = slugify(title);
         const unique = (dir) => {
-          let root = folderPath(join38(dir, slug));
-          for (let i = 2; existsSync19(root) && readdirSync14(root).length; i++) root = folderPath(join38(dir, `${slug}-${i}`));
+          let root = folderPath(join39(dir, slug));
+          for (let i = 2; existsSync19(root) && readdirSync16(root).length; i++) root = folderPath(join39(dir, `${slug}-${i}`));
           return root;
         };
         if (confined2 && wanted === "home") {
           throw new OpenArtifactError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
         }
-        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join38(base ?? home2, settings2.artifactsDir || "artifacts"))) };
+        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join39(base ?? home2, settings2.artifactsDir || "artifacts"))) };
         const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
         const location2 = wanted ?? placement.location;
         if (location2 === "home") {
@@ -53713,7 +54187,7 @@ ${rules}` };
       /** The note put before the type's own instructions: the app's rules (when any), this artifact, and how the type's commands map to the tools. */
       hostNote(type, record, actions, opening, caller2) {
         const restricted = !type.trusted;
-        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join38(type.dir, "scripts", name)).find((file) => existsSync19(file));
+        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join39(type.dir, "scripts", name)).find((file) => existsSync19(file));
         const declares = !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
         const check = this.hasCheck(type, actions);
         const profile = caller2 ? harnessProfile(caller2.harness) : null;
@@ -53726,7 +54200,7 @@ ${rules}` };
           `- view it: ${this.o.viewUrl(record.id)}`,
           "",
           "# Running the type's commands here",
-          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join38(type.dir, "scripts")}/....`,
+          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join39(type.dir, "scripts")}/....`,
           actions?.length ? "- The type's actions, run with Artifact call:" : null,
           ...(actions ?? []).map((a) => `  - ${a.name}: ${a.title} — Artifact {action: "call", url, name: "${a.name}"${argsShape(a.schema)}} (${a.effect ?? "write"})`),
           !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
@@ -53772,7 +54246,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         const placed = this.place(args.folder, caller2, title, args.location);
         const root = placed.root;
-        if (existsSync19(join38(root, ".artifact.json"))) {
+        if (existsSync19(join39(root, ".artifact.json"))) {
           const known = this.o.store.byRoot(root);
           if (known) throw new OpenArtifactError("conflict", `${root} is already the artifact ${artifactUrl(known.id)}.`, { fix: "Use that url, or give another folder." });
         }
@@ -53829,7 +54303,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * the person, the project or the call chose is theirs to track.
        */
       keepOutOfGit(dir) {
-        const file = join38(dir, ".gitignore");
+        const file = join39(dir, ".gitignore");
         try {
           if (existsSync19(file)) return;
           writeFileSync10(file, "# Open Artifact keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
@@ -53929,7 +54403,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const written = [];
         for (const { clean, file, bytes } of plan) {
           if (bytes === null) {
-            rmSync12(file, { force: true });
+            rmSync13(file, { force: true });
             written.push({ path: clean, deleted: true });
             continue;
           }
@@ -53985,14 +54459,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync14(directory?.resolve(dir) ?? dir, { withFileTypes: true });
+            entries = readdirSync16(directory?.resolve(dir) ?? dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (e.name.startsWith(".") || e.name === "node_modules") continue;
             const r = rel ? `${rel}/${e.name}` : e.name;
-            const requested = join38(dir, e.name);
+            const requested = join39(dir, e.name);
             if (e.isDirectory()) walk3(requested, r);
             else found2.push({ path: r, requested });
           }
@@ -54698,13 +55172,13 @@ __export(daemon_exports, {
   startDaemon: () => startDaemon,
   takeOverPrompt: () => takeOverPrompt
 });
-import { randomBytes as randomBytes14 } from "node:crypto";
+import { randomBytes as randomBytes15 } from "node:crypto";
 import { EventEmitter as EventEmitter5 } from "node:events";
-import { appendFileSync as appendFileSync4, createReadStream as createReadStream2, existsSync as existsSync20, mkdirSync as mkdirSync9, openSync as openSync4, readFileSync as readFileSync24, readdirSync as readdirSync15, rmSync as rmSync13, statSync as statSync16, watch as watch3, writeFileSync as writeFileSync11, writeSync, closeSync as closeSync4 } from "node:fs";
+import { appendFileSync as appendFileSync4, createReadStream as createReadStream2, existsSync as existsSync20, mkdirSync as mkdirSync9, openSync as openSync4, readFileSync as readFileSync24, readdirSync as readdirSync17, rmSync as rmSync14, statSync as statSync16, watch as watch3, writeFileSync as writeFileSync11, writeSync, closeSync as closeSync4 } from "node:fs";
 import { cp as cp3 } from "node:fs/promises";
 import { createServer as createServer2 } from "node:http";
 import { userInfo } from "node:os";
-import { basename as basename9, dirname as dirname17, extname as extname4, isAbsolute as isAbsolute12, join as join39, resolve as resolve23, sep as sep13 } from "node:path";
+import { basename as basename9, dirname as dirname17, extname as extname4, isAbsolute as isAbsolute12, join as join40, resolve as resolve23, sep as sep13 } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 function defaultUiDir(name) {
@@ -54719,7 +55193,7 @@ function hasContent(root, rel = "", depth = 0) {
   if (depth > 4) return false;
   let entries;
   try {
-    entries = readdirSync15(join39(root, rel), { withFileTypes: true });
+    entries = readdirSync17(join40(root, rel), { withFileTypes: true });
   } catch {
     return false;
   }
@@ -54825,6 +55299,9 @@ function takeOverPrompt(record, typeTitle) {
   const url = artifactUrl(record.id);
   return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer. ${TAKE_OVER_OTHER_HOME}`;
 }
+function turnKeysOf(session) {
+  return [sessionKeyOf(session), sessionKeyOf({ harness: session.harness, session: null, workspace: session.workspace })];
+}
 async function startDaemon(options = {}) {
   const daemon3 = new Daemon(options);
   await daemon3.start();
@@ -54841,6 +55318,7 @@ var init_daemon2 = __esm({
     init_harness2();
     init_harness_embed();
     init_inbox();
+    init_requests();
     init_link2();
     init_mcp2();
     init_nudge();
@@ -54981,13 +55459,17 @@ var init_daemon2 = __esm({
       /** The listening port, once started. */
       port = 0;
       /** Bearer token of the Library and Harness APIs and MCP. */
-      token = randomBytes14(24).toString("base64url");
+      token = randomBytes15(24).toString("base64url");
       settings;
       /** Install-time cloud presets (environment, `preset.json`), read once at construction. */
       preset;
       types;
       store;
       inbox;
+      /** Where what pages sent to the agent stands, by request (`requests.ts`). */
+      requests;
+      /** The session keys whose harness runs a hook when the agent stops: the daemon hears those sessions' turns end. */
+      stopHooks = /* @__PURE__ */ new Set();
       wake;
       servers;
       tools;
@@ -55090,14 +55572,34 @@ var init_daemon2 = __esm({
           // "Don't allow" on a confirmation cools down as a closed model dialog does.
           ...options.sampleConsentCooldownMs !== void 0 ? { confirmCooldownMs: options.sampleConsentCooldownMs } : {}
         });
-        this.inbox = new Inbox({
-          taken: (key, messages) => this.wakesMoved(key, messages, "taken"),
-          returned: (key, messages) => this.wakesMoved(key, messages, "inbox")
+        this.requests = new RequestLedger({
+          goneMs: ownerGoneMs,
+          changed: (artifactId, entry2) => {
+            this.broadcast({ type: "request/state", artifactId, id: entry2.id, kind: entry2.kind, state: entry2.state });
+            if (entry2.origin) this.link?.requestState(entry2.origin, artifactId, entry2);
+          }
         });
+        this.inbox = new Inbox({
+          queued: (key, messages) => {
+            this.requests.waiting(messages);
+            this.wake?.follow(key, messages);
+          },
+          taken: (key, messages) => {
+            this.requests.taken(messages, key);
+            this.wakesMoved(key, messages, "taken");
+          },
+          returned: (key, messages) => {
+            this.requests.waiting(messages);
+            this.wakesMoved(key, messages, "inbox");
+            this.wake?.follow(key, messages);
+          }
+        });
+        this.requests.reconcile(this.inbox.all());
         this.wake = new WakeRouter({
           store: this.store,
           inbox: this.inbox,
           live: () => this.harnesses,
+          requests: this.requests,
           viewUrl: (id) => this.viewUrl(id),
           log,
           emit: (event) => this.broadcast(event),
@@ -55111,6 +55613,9 @@ var init_daemon2 = __esm({
           inbox: this.inbox,
           settings: () => this.settings,
           wake: (id, item) => this.queuePageWake(id, item),
+          stage: (id, request) => this.wake.stage(id, request),
+          fromSite: (id, items, name) => this.requests.from(id, items, name),
+          sentFrom: (name) => this.requests.sentFrom(name),
           archive: (record) => this.archiveBytes(record),
           browse,
           log,
@@ -55154,7 +55659,7 @@ var init_daemon2 = __esm({
           workspaceFoldersOnly: options.workspaceFoldersOnly === true,
           viewUrl: (id) => this.viewUrl(id),
           // The library page, or the home page when this build has none.
-          homeUrl: () => `${this.origin}${existsSync20(join39(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
+          homeUrl: () => `${this.origin}${existsSync20(join40(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
           openPage: (record) => this.openPage(record),
           reopenPage: (record) => this.reopenPage(record),
           reach: (type) => this.servers.reach(type),
@@ -55171,8 +55676,9 @@ var init_daemon2 = __esm({
             store: this.store,
             hub: () => this.harnesses ?? null,
             log,
-            // Its first writer took an artifact nobody owned: what was sent from it goes with this call's result, or, for a
-            // write an adapter saw, to the session now.
+            // Its writer took an artifact nobody owned, or one whose owner was gone (what waited for that owner has moved
+            // to this one's inbox already): what was sent from it goes with this call's result, or, for a write an adapter
+            // saw, to the session now.
             claimed: (id, owner, seen) => {
               this.wake.handOff(id, owner, "wrote");
               if (seen) this.wake.deliverWaiting(id, owner).catch((error) => log(`wake ${id}: delivering what waited failed: ${error?.message ?? error}`));
@@ -55207,6 +55713,8 @@ var init_daemon2 = __esm({
           version: VERSION5,
           tools: this.tools,
           inbox: this.inbox,
+          pollTook: (key, messages) => this.requests.taken(messages, key),
+          turnEnded: (session) => this.requests.turnEnded(turnKeysOf(session)),
           log,
           browse,
           openInDesktop: () => this.settings.openInDesktop === true,
@@ -55226,6 +55734,7 @@ var init_daemon2 = __esm({
             this.closePage(record);
             if (this.models.forget(record.id)) this.log(`sample: forgot the model permissions of the deleted artifact ${record.id}`);
             this.pageMcp.forget(record.id);
+            this.requests.forget(record.id);
           }
           this.broadcast({ type: "artifacts/changed", id: record.id, ...record.removed ? { removed: true } : {} });
         });
@@ -55391,7 +55900,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
             break;
           } catch (error) {
             if (error.code !== "EADDRINUSE" || i >= 20 || port === 0) {
-              rmSync13(lock, { force: true });
+              rmSync14(lock, { force: true });
               throw error;
             }
             port += 1;
@@ -55617,9 +56126,9 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         this.server.close();
         this.server.closeAllConnections?.();
         const state = readJson(files.daemon(), null);
-        if (state?.pid === process.pid) rmSync13(files.daemon(), { force: true });
+        if (state?.pid === process.pid) rmSync14(files.daemon(), { force: true });
         try {
-          if (Number(readFileSync24(files.lock(), "utf8")) === process.pid) rmSync13(files.lock(), { force: true });
+          if (Number(readFileSync24(files.lock(), "utf8")) === process.pid) rmSync14(files.lock(), { force: true });
         } catch {
         }
         this.log(`daemon ${VERSION5} stopped (${reason})`);
@@ -55786,7 +56295,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         try {
           stat3 = statSync16(file);
           if (stat3.isDirectory()) {
-            file = join39(file, "index.html");
+            file = join40(file, "index.html");
             stat3 = statSync16(file);
           }
         } catch {
@@ -55810,7 +56319,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       homePage(req, res) {
         req.resume();
         try {
-          sendHtml(res, readFileSync24(join39(this.homeDir, "index.html"), "utf8"));
+          sendHtml(res, readFileSync24(join40(this.homeDir, "index.html"), "utf8"));
           return;
         } catch {
         }
@@ -55838,7 +56347,7 @@ ${rows}
       /** What the Shell's boot says before the page is opened: everything but `page`, `pageUrl`, `pageKind` and `problem`. */
       bootOf(record) {
         const type = this.typeOf(record);
-        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync20(join39(record.root, rel)));
+        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync20(join40(record.root, rel)));
         const typeTitle = type?.title ?? record.type;
         return {
           id: record.id,
@@ -55934,7 +56443,7 @@ ${rows}
         this.shellsServed.add(record.id);
         let template = null;
         try {
-          template = readFileSync24(join39(this.shellDir, "index.html"), "utf8");
+          template = readFileSync24(join40(this.shellDir, "index.html"), "utf8");
         } catch {
         }
         let boot;
@@ -55968,7 +56477,7 @@ ${rows}
         const walk3 = (dir, rel, depth) => {
           let entries;
           try {
-            entries = readdirSync15(dir, { withFileTypes: true });
+            entries = readdirSync17(dir, { withFileTypes: true });
           } catch {
             return;
           }
@@ -55976,7 +56485,7 @@ ${rows}
             if (seen++ > 4e3) return;
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!isContentPath(path4) || entry2.name === "node_modules" || entry2.name === "exports") continue;
-            const full = join39(dir, entry2.name);
+            const full = join40(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 5) walk3(full, path4, depth + 1);
             } else {
@@ -55999,13 +56508,13 @@ ${rows}
         const walk3 = (dir, depth) => {
           let entries;
           try {
-            entries = readdirSync15(dir, { withFileTypes: true });
+            entries = readdirSync17(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             if (seen++ > 2e4) return;
-            const full = join39(dir, entry2.name);
+            const full = join40(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 8 && entry2.name !== "node_modules") walk3(full, depth + 1);
             } else if (entry2.isFile()) {
@@ -56092,10 +56601,10 @@ ${rows}
         const directory = workspace ? new WorkspaceDirectory(workspace.root, workspace) : void 0;
         const parent = directory?.root === source ? source : dirname17(source);
         const base = basename9(source) || "work";
-        const target = (name2) => directory?.resolve(join39(parent, name2), false) ?? join39(parent, name2);
+        const target = (name2) => directory?.resolve(join40(parent, name2), false) ?? join40(parent, name2);
         let root = target(`${base}-copy`);
         const skip = (name2) => name2.startsWith(".") || name2 === "history" || name2 === "exports" || name2 === "node_modules" || name2 === "_agent";
-        const children = readdirSync15(source).filter((name2) => !skip(name2));
+        const children = readdirSync17(source).filter((name2) => !skip(name2));
         for (let n = 2; ; n++) {
           try {
             mkdirSync9(root);
@@ -56107,7 +56616,7 @@ ${rows}
         }
         const files2 = directory ? new WorkspaceDirectory(source) : void 0;
         for (const name2 of children) {
-          await cp3(join39(source, name2), join39(root, name2), {
+          await cp3(join40(source, name2), join40(root, name2), {
             recursive: true,
             errorOnExist: false,
             ...files2 ? { dereference: true, filter: (path4) => {
@@ -56119,11 +56628,11 @@ ${rows}
         return this.store.create({ ...inherited, root, title: `Copy of ${record.title}`.slice(0, 200) });
       }
       thumbnailFile(id) {
-        return join39(files.thumbnails(), `${id}.jpg`);
+        return join40(files.thumbnails(), `${id}.jpg`);
       }
       /** The content stamp a thumbnail was taken at, or `null`. */
       thumbnailOf(id) {
-        return readJson(join39(files.thumbnails(), `${id}.json`), null)?.v ?? null;
+        return readJson(join40(files.thumbnails(), `${id}.json`), null)?.v ?? null;
       }
       /** The thumbnail's Library API address (carrying its content stamp as `v=`), or `null` when none exists. */
       thumbnailUrlOf(id) {
@@ -56158,7 +56667,8 @@ ${rows}
           shared: this.sharedOnLan(record),
           open: this.pages.has(record.id),
           remote: record.remote ? { name: record.remote.name, host: record.remote.host, url: record.remote.url, syncedAt: record.remote.syncedAt } : null,
-          ...releaseView(record, type?.version ?? null)
+          ...releaseView(record, type?.version ?? null),
+          ...this.requests.has(record.id) ? { requests: this.requests.of(record.id) } : {}
         };
       }
       typeView(type) {
@@ -56430,7 +56940,7 @@ ${rows}
         const unpacked = await unpackArtifactArchive(bytes, read, dest);
         const record = await this.adoptFolder(unpacked.root);
         if (!record) {
-          rmSync13(unpacked.root, { recursive: true, force: true });
+          rmSync14(unpacked.root, { recursive: true, force: true });
           throw new OpenArtifactError("bad_archive", `${label} could not be added as an artifact.`);
         }
         this.log(`audit: imported ${label} as ${record.id} (${read.type.id}${read.marker.typeUid ? `, uid ${read.marker.typeUid}` : ""}) at ${record.root}, asked by ${this.askedBy(req, name)}`);
@@ -56630,7 +57140,7 @@ ${rows}
       typeToken(typeId) {
         let token = this.typeTokens.get(typeId);
         if (!token) {
-          token = `oat_${randomBytes14(24).toString("base64url")}`;
+          token = `oat_${randomBytes15(24).toString("base64url")}`;
           this.typeTokens.set(typeId, token);
           this.tokenTypes.set(token, typeId);
         }
@@ -56644,7 +57154,9 @@ ${rows}
           canSendSession: !!record.owner,
           busy: this.harnesses.workingOn(record.owner, record.id),
           agentName: this.agentNameOf(record),
-          wakesIdle: this.harnesses.wakesIdle(record.owner?.harness)
+          wakesIdle: this.harnesses.wakesIdle(record.owner?.harness),
+          waiting: this.requests.waitingCount(record.id),
+          requests: this.requests.of(record.id)
         };
       }
       typeEvent(event) {
@@ -56656,9 +57168,9 @@ data: ${JSON.stringify(e)}
           if (event.type === "artifacts/changed" && client.ids.has(event.id)) {
             const record = this.store.get(event.id);
             send(record ? { type: "artifact", id: event.id, title: record.title } : { type: "artifact", id: event.id, removed: true });
-          } else if (event.type === "harness/changed" || event.type === "wake/state") {
+          } else if (event.type === "harness/changed" || event.type === "wake/state" || event.type === "request/state") {
             for (const id of client.ids) {
-              if (event.type === "wake/state" && event.artifactId !== id) continue;
+              if (event.type !== "harness/changed" && event.artifactId !== id) continue;
               const record = this.store.get(id);
               if (record) send({ type: "presence", id, ...this.presenceOf(record) });
             }
@@ -56714,17 +57226,27 @@ data: ${JSON.stringify(e)}
             const threads = Array.isArray(request.threads) ? request.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
             const requests = Array.isArray(request.requests) ? request.requests.filter((r) => !!r && typeof r === "object" && typeof r.text === "string") : [];
             if (!threads.length && !requests.length) throw new OpenArtifactError("invalid_argument", "wake needs threads or requests.");
+            const named2 = requests.map((r) => ({ ...r, id: typeof r.id === "string" && r.id ? r.id.slice(0, 128) : `req_${randomBytes15(6).toString("hex")}` }));
             const waits = [
               ...threads.map((thread) => this.wake.queue(record.id, { thread })),
-              ...requests.map((r) => this.queuePageWake(record.id, { request: { ...r, id: r.id ?? `req_${Date.now().toString(36)}` } }))
+              ...named2.map((r) => request.stage === true ? this.wake.stage(record.id, r) : this.queuePageWake(record.id, { request: r }))
             ];
             const result2 = (await Promise.all(waits)).at(-1);
             const status = result2.via === "live" ? result2.status === "resumed" ? "resumed" : result2.status === "failed" ? "failed" : "delivered" : result2.via === "wait" ? "delivered" : result2.via === "inbox" ? "inbox" : "failed";
-            const answer = { status, via: result2.via, ...result2.via === "live" && result2.status === "drafted" ? { drafted: true } : {} };
+            const answer = {
+              status,
+              via: result2.via,
+              ...result2.via === "live" && result2.status === "drafted" ? { drafted: true } : {},
+              ...named2.length ? { ids: named2.map((r) => r.id) } : {}
+            };
             return sendJson(res, 200, answer);
           }
           case TYPE_API_ROUTES.presence:
             return sendJson(res, 200, this.presenceOf(theirs(url.searchParams.get("id"))));
+          case TYPE_API_ROUTES.quiet: {
+            this.requests.quiet(theirs(body.id).id, (key) => this.harnesses.attached(key) || this.stopHooks.has(key));
+            return sendJson(res, 200, { ok: true });
+          }
           case TYPE_API_ROUTES.events: {
             const ids = new Set(
               String(url.searchParams.get("ids") ?? "").split(",").filter(Boolean).map((raw) => theirs(raw).id)
@@ -57127,7 +57649,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             const v = url.searchParams.get("v") || this.contentAt(record);
             ensureDir(files.thumbnails());
             writeFileSync11(this.thumbnailFile(record.id), image);
-            writeJson(join39(files.thumbnails(), `${record.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
+            writeJson(join40(files.thumbnails(), `${record.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
             return sendJson(res, 200, { thumbnail: v });
           }
           case R.restore: {
@@ -57176,9 +57698,9 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
               } catch (error) {
                 this.closePage(record);
                 this.store.remove(record.id);
-                rmSync13(join39(files.trash(), `${record.id}.json`), { force: true });
+                rmSync14(join40(files.trash(), `${record.id}.json`), { force: true });
                 try {
-                  if (readdirSync15(record.root).every((name2) => name2 === ".artifact.json")) rmSync13(record.root, { recursive: true, force: true });
+                  if (readdirSync17(record.root).every((name2) => name2 === ".artifact.json")) rmSync14(record.root, { recursive: true, force: true });
                 } catch {
                 }
                 throw error;
@@ -57204,7 +57726,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             const root = this.folderArg(body.folder);
             const known = this.store.byRoot(root);
             if (known) return sendJson(res, 200, this.artifactView(known));
-            const marked = readJson(join39(root, ".artifact.json"), null);
+            const marked = readJson(join40(root, ".artifact.json"), null);
             const of = typeof marked?.id === "string" ? this.store.get(marked.id) : null;
             if (of && !existsSync20(of.root)) {
               throw new OpenArtifactError("conflict", `${root} is the folder of ${of.id} ("${of.title}"), which the library has at ${of.root}, a folder that is gone.`, {
@@ -57222,7 +57744,7 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             const body = await readJsonBody(req);
             const record = this.store.require(body.id ?? body.url);
             const root = this.folderArg(body.folder);
-            const marked = readJson(join39(root, ".artifact.json"), null);
+            const marked = readJson(join40(root, ".artifact.json"), null);
             if (!marked) throw new OpenArtifactError("invalid_argument", `${root} has no .artifact.json: it is not an artifact's folder.`);
             if (marked.id !== record.id) {
               throw new OpenArtifactError("conflict", `${root} is not the folder of ${record.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
@@ -57311,8 +57833,11 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             for (const pid of Array.isArray(body.pids) ? body.pids : []) this.harnesses.registerPid(Number(pid), ref);
             this.harnesses.remember(ref);
             const keys = [sessionKeyOf(ref), sessionKeyOf({ harness: ref.harness, session: null, workspace: ref.workspace })].filter((k) => !!k);
-            if (body.take === false) return sendJson(res, 200, { messages: [] });
-            const messages = [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
+            const messages = body.take === false ? [] : [...new Set(keys)].flatMap((key) => this.inbox.take(key)).map((m) => m.text);
+            if (body.event === "Stop") {
+              for (const key of keys) this.stopHooks.add(key);
+              if (!messages.length) this.requests.turnEnded(keys);
+            }
             return sendJson(res, 200, { messages });
           }
           case "session.resolve": {
@@ -57730,6 +58255,10 @@ function leavesForPrompt(event, input) {
   return event === "sessionStart" && typeof input.initialPrompt === "string" && input.initialPrompt.trim() !== "";
 }
 var never = () => false;
+function grokLeaves(event, input) {
+  if (event === "SessionStart") return true;
+  return event === "Stop" && typeof input.reason === "string" && input.reason !== "end_turn";
+}
 var bothContexts = (text3) => ({ additional_context: text3, additionalContext: text3 });
 var claudeContext = (event, text3) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text3 } });
 function named(name, events, answer, leaves = never) {
@@ -57767,6 +58296,12 @@ ${text3}` };
       // `decision: "continue"` on Stop, whose reason it adds as a system message.
       event === "Stop" ? { decision: "continue", reason: text3 } : { injectSteps: [{ systemMessage: { systemMessage: text3 } }] }
     )
+  ),
+  grok: named(
+    "grok",
+    { SessionStart: "SessionStart", PostToolUse: "UserPromptSubmit", Stop: "Stop" },
+    (event, text3) => event === "Stop" ? { decision: "block", reason: text3 } : claudeContext(event, text3),
+    grokLeaves
   )
 });
 var ANY_EVENTS = {
@@ -59336,7 +59871,7 @@ function ownWorkspace() {
   };
   const cwd = real(process.cwd());
   const env = process.env;
-  const plugins = [env.OPEN_ARTIFACT_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT].filter((dir) => !!dir);
+  const plugins = [env.OPEN_ARTIFACT_PLUGIN_DIR, env.PLUGIN_ROOT, env.CLAUDE_PLUGIN_ROOT, env.CURSOR_PLUGIN_ROOT, env.DEVIN_PLUGIN_ROOT, env.GROK_PLUGIN_ROOT].filter((dir) => !!dir);
   return plugins.some((dir) => {
     const root = real(dir);
     return cwd === root || cwd.startsWith(root + sep14);
@@ -59579,7 +60114,7 @@ async function hook(event) {
   const harness = flag("harness", process.env.OPEN_ARTIFACT_HARNESS ?? "mcp");
   const dialect = hookDialectOf(harnessProfile(harness));
   const session = dialect.session(input) ?? sessionFromEnv(harness) ?? null;
-  const workspace = dialect.workspace(input) ?? ownWorkspace();
+  const workspace = dialect.workspace(input) ?? (process.env.DEVIN_PROJECT_DIR || null) ?? ownWorkspace();
   const canonical2 = dialect.event(event);
   const running2 = await readDaemon();
   if (!running2 && canonical2 !== "SessionStart") return;

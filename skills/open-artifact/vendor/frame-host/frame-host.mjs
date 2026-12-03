@@ -384,6 +384,11 @@ var TYPE_API_ROUTES = {
   /** `POST { id, at }`: the owner's view context of the artifact changed (the daemon tells adapters, throttled). */
   context: "context",
   /**
+   * `POST { id }`: the agent's work on the artifact stopped (nothing was written to it for a while). What a session
+   * took of the artifact's requests is done then, when the daemon hears no turn ends of that session.
+   */
+  quiet: "quiet",
+  /**
    * `POST` `TypeApiSampleRequest` (sample.ts, with every `sample` body): a page's `sample` call, streamed. The one Type API route whose answer is a
    * stream: NDJSON (`SAMPLE_STREAM_CONTENT_TYPE`) of `SampleStreamEvent`s, kept open until `done` or
    * `error`; aborting the request cancels the call.
@@ -5492,9 +5497,13 @@ var TypeApi = class {
     return this.call(TYPE_API_ROUTES.artifact, { query: { id } });
   }
   /** Hands comment threads and page requests to the owner's session. */
-  wake(id, { threads, requests } = {}) {
-    const body = { id, ...threads ? { threads } : {}, ...requests ? { requests } : {} };
+  wake(id, { threads, requests, stage } = {}) {
+    const body = { id, ...threads ? { threads } : {}, ...requests ? { requests } : {}, ...stage ? { stage: true } : {} };
     return this.call(TYPE_API_ROUTES.wake, { body });
+  }
+  /** Reports that the agent's work on the artifact stopped: nothing was written to it for a while. */
+  quiet(id) {
+    return this.call(TYPE_API_ROUTES.quiet, { body: { id } });
   }
   /** Whether an agent is there to receive, and whether it is busy. */
   presence(id) {
