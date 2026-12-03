@@ -344,9 +344,21 @@ var init_library = __esm({
       relocate: "artifacts.relocate",
       /**
        * `POST { id, session }` ({@link AssignArtifactRequest}): an artifact no session owns goes to that online session,
-       * which gets what was sent from it meanwhile. The person's call only.
+       * which gets what was sent from it meanwhile, or to a session `GET harnesses` lists as `recent`, which is woken for
+       * it first. With `move: true` the artifact may have an owner, which it leaves. The person's call only.
        */
       assign: "artifacts.assign",
+      /**
+       * `POST { id, adapter, text?, model?, effort? }` ({@link StartSessionRequest}): a connected app whose adapter declares
+       * `caps.sessions.start` starts a new session for an artifact no session owns (`session.start`). The person's call only.
+       */
+      start: "artifacts.start",
+      /**
+       * `GET ?adapter=<id>`: the models a new session of that connected app can run on (`SessionModelsResult`, from the
+       * adapter's `session.models`). `{ models: [] }` for an adapter whose caps do not declare `sessions.models`, or that
+       * did not answer: the person then starts the session on the app's default.
+       */
+      sessionModels: "harnesses.models",
       update: "artifacts.update",
       duplicate: "artifacts.duplicate",
       delete: "artifacts.delete",
@@ -435,11 +447,12 @@ var init_library = __esm({
 });
 
 // packages/protocol/src/harness.ts
-var HARNESS_FEATURES;
+var HARNESS_FEATURES, RECENT_SESSION_WINDOW_MS;
 var init_harness = __esm({
   "packages/protocol/src/harness.ts"() {
     "use strict";
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models"]);
+    RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
   }
 });
 

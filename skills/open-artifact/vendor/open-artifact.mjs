@@ -528,9 +528,21 @@ var init_library = __esm({
       relocate: "artifacts.relocate",
       /**
        * `POST { id, session }` ({@link AssignArtifactRequest}): an artifact no session owns goes to that online session,
-       * which gets what was sent from it meanwhile. The person's call only.
+       * which gets what was sent from it meanwhile, or to a session `GET harnesses` lists as `recent`, which is woken for
+       * it first. With `move: true` the artifact may have an owner, which it leaves. The person's call only.
        */
       assign: "artifacts.assign",
+      /**
+       * `POST { id, adapter, text?, model?, effort? }` ({@link StartSessionRequest}): a connected app whose adapter declares
+       * `caps.sessions.start` starts a new session for an artifact no session owns (`session.start`). The person's call only.
+       */
+      start: "artifacts.start",
+      /**
+       * `GET ?adapter=<id>`: the models a new session of that connected app can run on (`SessionModelsResult`, from the
+       * adapter's `session.models`). `{ models: [] }` for an adapter whose caps do not declare `sessions.models`, or that
+       * did not answer: the person then starts the session on the app's default.
+       */
+      sessionModels: "harnesses.models",
       update: "artifacts.update",
       duplicate: "artifacts.duplicate",
       delete: "artifacts.delete",
@@ -622,7 +634,7 @@ var init_library = __esm({
 function rpcErrorCode(code) {
   return code === "parse_error" ? RPC_ERRORS.parse : code === "method_not_found" ? RPC_ERRORS.methodNotFound : code === "invalid_argument" ? RPC_ERRORS.invalidParams : RPC_ERRORS.server;
 }
-var HARNESS_PATH, HARNESS_SUBPROTOCOL, PROTOCOL_MIN, PROTOCOL_MAX, HARNESS_FEATURES, PROFILE_RULES_MAX, INBOX_RETURN_MAX, RPC_ERRORS;
+var HARNESS_PATH, HARNESS_SUBPROTOCOL, PROTOCOL_MIN, PROTOCOL_MAX, HARNESS_FEATURES, PROFILE_START_TIMEOUT_MS, PROFILE_STARTER_PREFIX, PROFILE_RULES_MAX, INBOX_RETURN_MAX, SESSION_START_TIMEOUT_MS, SESSION_MODELS_TIMEOUT_MS, RPC_ERRORS, RECENT_SESSION_WINDOW_MS, RECENT_SESSIONS_MAX;
 var init_harness = __esm({
   "packages/protocol/src/harness.ts"() {
     "use strict";
@@ -630,15 +642,21 @@ var init_harness = __esm({
     HARNESS_SUBPROTOCOL = "open-artifact-harness";
     PROTOCOL_MIN = 1;
     PROTOCOL_MAX = 1;
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models"]);
+    PROFILE_START_TIMEOUT_MS = 3e4;
+    PROFILE_STARTER_PREFIX = "profile:";
     PROFILE_RULES_MAX = 4e3;
     INBOX_RETURN_MAX = 500;
+    SESSION_START_TIMEOUT_MS = 3e4;
+    SESSION_MODELS_TIMEOUT_MS = 1e4;
     RPC_ERRORS = {
       parse: -32700,
       methodNotFound: -32601,
       invalidParams: -32602,
       server: -32e3
     };
+    RECENT_SESSION_WINDOW_MS = 24 * 60 * 6e4;
+    RECENT_SESSIONS_MAX = 5;
   }
 });
 
@@ -4081,7 +4099,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@open-artifact/daemon",
-      version: "0.21.1",
+      version: "0.21.2",
       private: true,
       type: "module",
       description: "The Open Artifact daemon (`open-artifact`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -4093,10 +4111,10 @@ var init_package = __esm({
         "./client": "./src/client.ts"
       },
       dependencies: {
-        "@open-artifact/harness-kit": "0.21.1",
-        "@open-artifact/model-gateway": "0.21.1",
-        "@open-artifact/protocol": "0.21.1",
-        "@open-artifact/server-sdk": "0.21.1"
+        "@open-artifact/harness-kit": "0.21.2",
+        "@open-artifact/model-gateway": "0.21.2",
+        "@open-artifact/protocol": "0.21.2",
+        "@open-artifact/server-sdk": "0.21.2"
       },
       license: "Apache-2.0"
     };
@@ -4274,35 +4292,6 @@ var init_paths = __esm({
   }
 });
 
-// packages/daemon/src/harness-features.ts
-function negotiateProtocol2(asked) {
-  if (asked === void 0 || asked === null) return Math.max(PROTOCOL_MIN, Math.min(1, PROTOCOL_MAX));
-  const range = asked;
-  const min = range.min;
-  const max = range.max;
-  if (typeof asked !== "object" || !Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
-    throw new OpenArtifactError("invalid_argument", "hello.protocols is { min, max }: whole numbers, min ≤ max.");
-  }
-  const low = Math.max(min, PROTOCOL_MIN);
-  const high = Math.min(max, PROTOCOL_MAX);
-  if (low <= high) return high;
-  if (max < PROTOCOL_MIN) {
-    throw new OpenArtifactError("unsupported_protocol", `The adapter speaks Harness API ${min}–${max}; this daemon speaks ${PROTOCOL_MIN}–${PROTOCOL_MAX}.`, {
-      fix: "Upgrade the adapter (its @open-artifact/harness-kit) to one that speaks this daemon’s protocol."
-    });
-  }
-  throw new OpenArtifactError("unsupported_protocol", `The adapter speaks Harness API ${min}–${max}; this daemon speaks ${PROTOCOL_MIN}–${PROTOCOL_MAX}.`, {
-    fix: "Upgrade the Open Artifact runtime (the open-artifact daemon) to one that speaks the adapter’s protocol."
-  });
-}
-var init_harness_features = __esm({
-  "packages/daemon/src/harness-features.ts"() {
-    "use strict";
-    init_src();
-    init_src();
-  }
-});
-
 // packages/daemon/src/codex.ts
 import { closeSync as closeSync2, existsSync as existsSync3, openSync as openSync2, readdirSync as readdirSync3, readSync } from "node:fs";
 import { homedir as homedir3 } from "node:os";
@@ -4435,6 +4424,10 @@ function validCaps(value) {
       case "library":
         if (field !== "home" && field !== "cards" && field !== "own") return null;
         caps.library = field;
+        break;
+      case "sessions":
+        if (!isObject4(field) || field.start !== void 0 && typeof field.start !== "boolean" || field.models !== void 0 && typeof field.models !== "boolean") return null;
+        caps.sessions = { ...field.start !== void 0 ? { start: field.start } : {}, ...field.start === true && field.models !== void 0 ? { models: field.models } : {} };
         break;
       default:
         return null;
@@ -4576,6 +4569,73 @@ function nudgeOf(name, log) {
   if (own?.nudge !== void 0) log?.(`harness ${name}: the profile its adapter reported has a nudge, which is never run`);
   const shipped = readProfile(join7(shippedProfilesDir(), `${name}.json`));
   return shipped?.nudge === void 0 ? null : validNudge(shipped.nudge);
+}
+function validStart(value) {
+  if (!isObject4(value)) return null;
+  const { command, args, env, envFile, session, models } = value;
+  const base = validNudge({ command, args: [], ...env !== void 0 ? { env } : {}, ...envFile !== void 0 ? { envFile } : {} });
+  if (!base) return null;
+  if (!Array.isArray(args) || !args.length || args.length > 64) return null;
+  const kept = [];
+  const seen = /* @__PURE__ */ new Set();
+  let texts = 0;
+  for (const arg of args) {
+    const group = Array.isArray(arg);
+    const parts = group ? arg : [arg];
+    if (group && (!parts.length || parts.length > 8)) return null;
+    if (!parts.every((part) => typeof part === "string" && part.length <= 4096)) return null;
+    for (const part of parts) {
+      for (const [, name] of part.matchAll(START_PLACEHOLDER)) {
+        if (name === "text") {
+          if (group || part !== "${text}") return null;
+          texts += 1;
+        } else if (!START_OPTIONAL.has(name) || !group) return null;
+        seen.add(name);
+      }
+    }
+    kept.push(group ? [...parts] : arg);
+  }
+  if (texts !== 1) return null;
+  if (session !== void 0 && !(typeof session === "string" && START_SESSION_PATH.test(session))) return null;
+  let listed3;
+  if (models !== void 0) {
+    if (!Array.isArray(models) || !models.length || models.length > LIST_MAX) return null;
+    listed3 = [];
+    for (const model of models) {
+      if (!isObject4(model) || typeof model.id !== "string" || !START_MODEL_ID.test(model.id) || !shortString(model.label, 100)) return null;
+      if (listed3.some((m) => m.id === model.id)) return null;
+      listed3.push({ id: model.id, label: model.label });
+    }
+  }
+  if (seen.has("model") !== !!listed3) return null;
+  return {
+    command: base.command,
+    args: kept,
+    ...base.env ? { env: base.env } : {},
+    ...base.envFile ? { envFile: base.envFile } : {},
+    ...typeof session === "string" ? { session } : {},
+    ...listed3 ? { models: listed3 } : {}
+  };
+}
+function startOf(name, log) {
+  if (!HARNESS_NAME.test(name)) return null;
+  const own = readProfile(homeProfileFile(name));
+  if (own && own.source !== "adapter") return own.start === void 0 ? null : validStart(own.start);
+  if (own?.start !== void 0) log?.(`harness ${name}: the profile its adapter reported has a start command, which is never run`);
+  const shipped = readProfile(join7(shippedProfilesDir(), `${name}.json`));
+  return shipped?.start === void 0 ? null : validStart(shipped.start);
+}
+function profiledHarnesses() {
+  const names = /* @__PURE__ */ new Set();
+  for (const dir of [shippedProfilesDir(), files.harnesses()]) {
+    let found2 = [];
+    try {
+      found2 = readdirSync4(dir);
+    } catch {
+    }
+    for (const file of found2) if (file.endsWith(".json") && HARNESS_NAME.test(file.slice(0, -5))) names.add(file.slice(0, -5));
+  }
+  return [...names].sort();
 }
 function validModelList(value) {
   if (!isObject4(value)) return null;
@@ -4731,6 +4791,12 @@ function addUserProfile(raw) {
   if (raw.nudge !== void 0 && !validNudge(raw.nudge)) {
     throw new OpenArtifactError("invalid_argument", '"nudge" is { command, args }: a program (or a list to try) and its arguments, with ${session} and ${text}.');
   }
+  if (raw.start !== void 0 && !validStart(raw.start)) {
+    throw new OpenArtifactError(
+      "invalid_argument",
+      '"start" is { command, args }: a program (or a list to try) and its arguments, one of them ${text} by itself; ${model} (with "models": [{ id, label }]) and ${title} only in an optional group; "session" is the dotted path of the new session\'s id in the JSON printed.'
+    );
+  }
   if (raw.generate !== void 0 && !validGenerate(raw.generate)) {
     throw new OpenArtifactError(
       "invalid_argument",
@@ -4766,7 +4832,7 @@ function removeProfile(name) {
   rmSync(file, { force: true });
   return { file, source: existing.source === "adapter" ? "adapter" : "user" };
 }
-var ENV_NAME, COMMAND_NAME, TOOL_ALIAS, HOOK_EVENTS, HOOK_DIALECTS, ACTION_KINDS, NEVER_FROM_ADAPTER, LIST_MAX, isObject4, shortString, stringList, GENERATE_OUTPUTS, GENERATE_PLACEHOLDER, GENERATE_ALWAYS, GENERATE_OPTIONAL, GENERATE_MODEL, MODEL_LIST_OUTPUTS, SESSION_WORKSPACES;
+var ENV_NAME, COMMAND_NAME, TOOL_ALIAS, HOOK_EVENTS, HOOK_DIALECTS, ACTION_KINDS, NEVER_FROM_ADAPTER, LIST_MAX, isObject4, shortString, stringList, START_PLACEHOLDER, START_OPTIONAL, START_MODEL_ID, START_SESSION_PATH, GENERATE_OUTPUTS, GENERATE_PLACEHOLDER, GENERATE_ALWAYS, GENERATE_OPTIONAL, GENERATE_MODEL, MODEL_LIST_OUTPUTS, SESSION_WORKSPACES;
 var init_harness_profiles = __esm({
   "packages/daemon/src/harness-profiles.ts"() {
     "use strict";
@@ -4779,11 +4845,15 @@ var init_harness_profiles = __esm({
     HOOK_EVENTS = /* @__PURE__ */ new Set(["SessionStart", "UserPromptSubmit", "Stop"]);
     HOOK_DIALECTS = /* @__PURE__ */ new Set(["claude-code", "cursor", "copilot", "antigravity", "grok"]);
     ACTION_KINDS = /* @__PURE__ */ new Set(["read", "write", "ui", "remove", "person"]);
-    NEVER_FROM_ADAPTER = /* @__PURE__ */ new Set(["nudge", "generate", "mcp", "skillsDir", "sessionWorkspace", "source", "name"]);
+    NEVER_FROM_ADAPTER = /* @__PURE__ */ new Set(["nudge", "start", "generate", "mcp", "skillsDir", "sessionWorkspace", "source", "name"]);
     LIST_MAX = 32;
     isObject4 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
     shortString = (value, max = 200) => typeof value === "string" && value.length > 0 && value.length <= max;
     stringList = (value, pattern) => Array.isArray(value) && value.length <= LIST_MAX && value.every((item) => typeof item === "string" && pattern.test(item));
+    START_PLACEHOLDER = /\$\{([A-Za-z]+)\}/g;
+    START_OPTIONAL = /* @__PURE__ */ new Set(["model", "title"]);
+    START_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$/;
+    START_SESSION_PATH = /^[A-Za-z0-9_]{1,64}(\.[A-Za-z0-9_]{1,64}){0,7}$/;
     GENERATE_OUTPUTS = /* @__PURE__ */ new Set(["text", "claude-stream-json", "cursor-stream-json", "copilot-jsonl", "codex-jsonl"]);
     GENERATE_PLACEHOLDER = /\$\{([a-z]+)\}/g;
     GENERATE_ALWAYS = /* @__PURE__ */ new Set(["system", "prompt"]);
@@ -4793,6 +4863,208 @@ var init_harness_profiles = __esm({
     SESSION_WORKSPACES = {
       "codex-rollout": (session) => codexThreadWorkspace(session)
     };
+  }
+});
+
+// packages/daemon/src/nudge.ts
+import { execFile } from "node:child_process";
+import { existsSync as existsSync4, readdirSync as readdirSync5, readFileSync as readFileSync5, statSync as statSync2 } from "node:fs";
+import { homedir as homedir4 } from "node:os";
+import { delimiter, isAbsolute as isAbsolute2, join as join8 } from "node:path";
+function appHome() {
+  return process.env.OPEN_ARTIFACT_APP_HOME || homedir4();
+}
+function expandHome2(path4, home2) {
+  if (path4 === "~") return home2;
+  return path4.startsWith("~/") ? join8(home2, path4.slice(2)) : path4;
+}
+function fillEnv(text3) {
+  let missing = false;
+  const filled = text3.replace(/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
+    const value = process.env[name];
+    if (!value) missing = true;
+    return value ?? "";
+  });
+  return missing ? null : filled;
+}
+function onPath(name, platform = process.platform, path4 = process.env.PATH ?? "") {
+  const dirs = path4.split(delimiter).filter(Boolean);
+  const at = (dir, file) => join8(dir, file);
+  if (platform !== "win32") {
+    for (const dir of dirs) if (isFile(at(dir, name))) return { found: at(dir, name) };
+    return null;
+  }
+  const exe = /\.exe$/i.test(name) ? [name] : isBatch(name) ? [] : [`${name}.exe`];
+  for (const file of exe) for (const dir of dirs) if (isFile(at(dir, file))) return { found: at(dir, file) };
+  for (const file of isBatch(name) ? [name] : [`${name}.cmd`, `${name}.bat`]) for (const dir of dirs) if (isFile(at(dir, file))) return { batch: at(dir, file) };
+  return null;
+}
+function nudgeProgram(command, home2, options = {}) {
+  const platform = options.platform ?? process.platform;
+  const skipBatch = (path4) => options.log?.(`nudge: ${path4} is a .cmd/.bat script, which Node runs only through a shell; not run (no .exe found)`);
+  const candidates = typeof command === "string" ? [command] : Array.isArray(command) ? command : [];
+  for (const candidate of candidates) {
+    const [program, ...before] = typeof candidate === "string" ? [candidate] : Array.isArray(candidate) ? candidate : [];
+    if (typeof program !== "string" || !program || !before.every((arg) => typeof arg === "string")) continue;
+    const named2 = /\$\{env:/.test(program);
+    const filled = fillEnv(program);
+    if (!filled) continue;
+    if (named2) {
+      if (platform === "win32" && isBatch(filled)) {
+        skipBatch(filled);
+        continue;
+      }
+      return { command: filled, args: before };
+    }
+    const path4 = expandHome2(filled, home2);
+    if (isAbsolute2(path4) || path4.includes("/") || path4.includes("\\")) {
+      if (platform === "win32" && isBatch(path4)) {
+        if (existsSync4(path4)) skipBatch(path4);
+        continue;
+      }
+      if (existsSync4(path4)) return { command: path4, args: before };
+      continue;
+    }
+    const found2 = onPath(path4, platform, options.path);
+    if (found2 && "found" in found2) return { command: found2.found, args: before };
+    if (found2) skipBatch(found2.batch);
+  }
+  return null;
+}
+function liveEnvFile(spec, needs, home2, alive3 = defaultAlive) {
+  let pattern;
+  try {
+    pattern = new RegExp(spec.pattern);
+  } catch {
+    return null;
+  }
+  const dir = expandHome2(spec.dir, home2);
+  let names;
+  try {
+    names = readdirSync5(dir).filter((name) => pattern.test(name));
+  } catch {
+    return null;
+  }
+  for (const name of names) {
+    try {
+      const fields = JSON.parse(readFileSync5(join8(dir, name), "utf8"));
+      if (!fields || typeof fields !== "object" || needs.some((field) => fields[field] === void 0 || fields[field] === null || fields[field] === "")) continue;
+      const pid = spec.pid ? Number(fields[spec.pid]) : 0;
+      if (pid && !alive3(pid)) continue;
+      return fields;
+    } catch {
+    }
+  }
+  return null;
+}
+function commandEnv(spec, home2, alive3 = defaultAlive) {
+  const env = { ...process.env };
+  const needs = [...new Set(Object.values(spec.env ?? {}).flatMap((value) => [...String(value).matchAll(/\$\{file\.([A-Za-z0-9_]+)\}/g)].map((m) => m[1])))];
+  if (!spec.env) return { env };
+  const file = spec.envFile ? liveEnvFile(spec.envFile, needs, home2, alive3) : needs.length ? null : {};
+  if (!file) return { missing: `the app is not running (no live ${spec.envFile?.dir ?? "file"})` };
+  for (const [name, template] of Object.entries(spec.env)) {
+    const value = fillEnv(String(template).replace(/\$\{file\.([A-Za-z0-9_]+)\}/g, (_, field) => String(file[field] ?? "")));
+    if (value === null) return { missing: `${name} names a variable that is not set` };
+    env[name] = value;
+  }
+  return { env };
+}
+function fillArg(arg, values) {
+  return arg.replace(/\$\{(session|text)\}/g, (_, name) => values[name]);
+}
+function nudgeText(artifact) {
+  return `Open Artifact: the person sent comments or requests from ${artifact}. They come with this message or your next Open Artifact tool call; handle them (ArtifactComments {action: "read", url: "${artifact}"} shows them too).`;
+}
+function nudgeReady(harness, options = {}) {
+  const nudge = (options.nudgeOf ?? nudgeOf)(harness);
+  if (!nudge) return false;
+  const home2 = options.home ?? appHome();
+  return !("missing" in commandEnv(nudge, home2, options.alive)) && !!nudgeProgram(nudge.command, home2);
+}
+async function nudgeSession(ref, artifact, options = {}) {
+  if (!ref.session) return false;
+  const log = options.log ?? (() => void 0);
+  const nudge = (options.nudgeOf ?? nudgeOf)(ref.harness);
+  if (!nudge) return false;
+  const who = `${ref.harness}:${ref.session}`;
+  if (!SAFE_SESSION.test(ref.session)) {
+    log(`nudge ${who}: not a session id a command takes`);
+    return false;
+  }
+  const home2 = options.home ?? appHome();
+  const made = commandEnv(nudge, home2, options.alive);
+  if ("missing" in made) {
+    log(`nudge ${who}: ${made.missing}`);
+    return false;
+  }
+  const env = made.env;
+  const program = nudgeProgram(nudge.command, home2, { log });
+  if (!program) {
+    log(`nudge ${who}: no command`);
+    return false;
+  }
+  const values = { session: ref.session, text: options.text ?? nudgeText(artifact) };
+  const error = await (options.run ?? defaultRun)(program.command, [...program.args, ...nudge.args.map((arg) => fillArg(String(arg), values))], env);
+  log(`nudge ${who}: ${error ? `failed: ${error.message}` : "sent"}`);
+  return !error;
+}
+var NUDGE_TIMEOUT_MS, defaultRun, defaultAlive, isFile, isBatch, SAFE_SESSION, nudgeableSession;
+var init_nudge = __esm({
+  "packages/daemon/src/nudge.ts"() {
+    "use strict";
+    init_harness_profiles();
+    NUDGE_TIMEOUT_MS = 15e3;
+    defaultRun = (command, args, env) => new Promise((done) => {
+      execFile(command, args, { env, timeout: NUDGE_TIMEOUT_MS, windowsHide: true, shell: false }, (error) => done(error));
+    });
+    defaultAlive = (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (error) {
+        return error.code === "EPERM";
+      }
+    };
+    isFile = (path4) => {
+      try {
+        return statSync2(path4).isFile();
+      } catch {
+        return false;
+      }
+    };
+    isBatch = (path4) => /\.(cmd|bat)$/i.test(path4);
+    SAFE_SESSION = /^[^\s\x00-\x1f\x7f-][^\x00-\x1f\x7f]{0,255}$/;
+    nudgeableSession = (session) => !!session && SAFE_SESSION.test(session);
+  }
+});
+
+// packages/daemon/src/harness-features.ts
+function negotiateProtocol2(asked) {
+  if (asked === void 0 || asked === null) return Math.max(PROTOCOL_MIN, Math.min(1, PROTOCOL_MAX));
+  const range = asked;
+  const min = range.min;
+  const max = range.max;
+  if (typeof asked !== "object" || !Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
+    throw new OpenArtifactError("invalid_argument", "hello.protocols is { min, max }: whole numbers, min ≤ max.");
+  }
+  const low = Math.max(min, PROTOCOL_MIN);
+  const high = Math.min(max, PROTOCOL_MAX);
+  if (low <= high) return high;
+  if (max < PROTOCOL_MIN) {
+    throw new OpenArtifactError("unsupported_protocol", `The adapter speaks Harness API ${min}–${max}; this daemon speaks ${PROTOCOL_MIN}–${PROTOCOL_MAX}.`, {
+      fix: "Upgrade the adapter (its @open-artifact/harness-kit) to one that speaks this daemon’s protocol."
+    });
+  }
+  throw new OpenArtifactError("unsupported_protocol", `The adapter speaks Harness API ${min}–${max}; this daemon speaks ${PROTOCOL_MIN}–${PROTOCOL_MAX}.`, {
+    fix: "Upgrade the Open Artifact runtime (the open-artifact daemon) to one that speaks the adapter’s protocol."
+  });
+}
+var init_harness_features = __esm({
+  "packages/daemon/src/harness-features.ts"() {
+    "use strict";
+    init_src();
+    init_src();
   }
 });
 
@@ -5096,8 +5368,8 @@ var init_harness_embed = __esm({
 
 // packages/daemon/src/types.ts
 import { EventEmitter } from "node:events";
-import { closeSync as closeSync3, existsSync as existsSync4, openSync as openSync3, readFileSync as readFileSync5, readSync as readSync2, readdirSync as readdirSync5, statSync as statSync2, watch } from "node:fs";
-import { basename as basename2, dirname as dirname4, join as join8, relative as relative2, resolve as resolve6, sep as sep3 } from "node:path";
+import { closeSync as closeSync3, existsSync as existsSync5, openSync as openSync3, readFileSync as readFileSync6, readSync as readSync2, readdirSync as readdirSync6, statSync as statSync3, watch } from "node:fs";
+import { basename as basename2, dirname as dirname4, join as join9, relative as relative2, resolve as resolve6, sep as sep3 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 function siteRefusal(type) {
   if (!type || type.scope === "builtin" || isSiteKindType(type)) return null;
@@ -5158,7 +5430,7 @@ function entryOf(manifest, dir, hasIndex, problems) {
       problems.push(`entry ${raw} leaves the type folder.`);
       return { entry: null, runtime: "static" };
     }
-    if (!existsSync4(file)) {
+    if (!existsSync5(file)) {
       problems.push(`entry ${raw} is not in the type folder.`);
       return { entry: null, runtime: "static" };
     }
@@ -5203,7 +5475,7 @@ function entryOf(manifest, dir, hasIndex, problems) {
 function hasInlineDeclaration(dir) {
   let fd = null;
   try {
-    fd = openSync3(join8(dir, "index.html"), "r");
+    fd = openSync3(join9(dir, "index.html"), "r");
     const buf = Buffer.alloc(64 * 1024);
     const n = readSync2(fd, buf, 0, buf.length, 0);
     return DECLARATION_LINE.test(buf.toString("utf8", 0, n));
@@ -5219,8 +5491,8 @@ function frameHostBin() {
   const here2 = dirname4(self2);
   const source = resolve6(here2, "..", "..", "server-sdk", "bin", "frame-host.ts");
   const built = resolve6(here2, "..", "..", "..", "dist", "daemon", "frame-host", "frame-host.mjs");
-  const candidates = [join8(here2, "frame-host", "frame-host.mjs"), ...self2.endsWith(".ts") ? [source, built] : [built, source]];
-  return candidates.find((file) => existsSync4(file)) ?? null;
+  const candidates = [join9(here2, "frame-host", "frame-host.mjs"), ...self2.endsWith(".ts") ? [source, built] : [built, source]];
+  return candidates.find((file) => existsSync5(file)) ?? null;
 }
 function urlEntry(url, open2, share, actions, problems) {
   if (!/^https?:\/\//i.test(url)) {
@@ -5236,9 +5508,9 @@ function urlEntry(url, open2, share, actions, problems) {
 function readTypeFolder(dir, where2) {
   const id = basename2(dir);
   if (!TYPE_ID.test(id)) return null;
-  const hasIndex = existsSync4(join8(dir, "index.html"));
-  const manifestFile = join8(dir, "artifact-type.json");
-  const hasManifest = existsSync4(manifestFile);
+  const hasIndex = existsSync5(join9(dir, "index.html"));
+  const manifestFile = join9(dir, "artifact-type.json");
+  const hasManifest = existsSync5(manifestFile);
   if (!hasIndex && !hasManifest) return null;
   const read = hasManifest ? readJson(manifestFile, null) : {};
   const problems = [];
@@ -5249,7 +5521,7 @@ function readTypeFolder(dir, where2) {
   let skillText = null;
   if (skillFile2 && skillFile2.startsWith(resolve6(dir) + sep3)) {
     try {
-      skillText = readFileSync5(skillFile2, "utf8");
+      skillText = readFileSync6(skillFile2, "utf8");
     } catch {
       skillText = null;
     }
@@ -5257,7 +5529,7 @@ function readTypeFolder(dir, where2) {
   const fm = skillText ? readFrontmatter(skillText) : {};
   const { entry: entry2, runtime: runtime2 } = !where2.trusted && untrustedEntryRefused(m, where2.scope, problems) ? { entry: null, runtime: "static" } : entryOf(m, dir, hasIndex, problems);
   const iconFile = m.icon?.file;
-  const icon = typeof iconFile === "string" && !iconFile.includes("..") && existsSync4(join8(dir, iconFile)) ? iconFile : existsSync4(join8(dir, "icon.svg")) ? "icon.svg" : null;
+  const icon = typeof iconFile === "string" && !iconFile.includes("..") && existsSync5(join9(dir, iconFile)) ? iconFile : existsSync5(join9(dir, "icon.svg")) ? "icon.svg" : null;
   const name = str(m.name) ?? str(m.title) ?? str(fm.name) ?? id;
   return {
     id,
@@ -5313,7 +5585,7 @@ function untrustedEntryRefused(m, scope, problems) {
 function skillBody(type) {
   if (!type?.skillFile) return null;
   try {
-    return stripFrontmatter(readFileSync5(type.skillFile, "utf8"));
+    return stripFrontmatter(readFileSync6(type.skillFile, "utf8"));
   } catch {
     return null;
   }
@@ -5363,7 +5635,7 @@ var init_types = __esm({
       scanRoot(where2) {
         let names;
         try {
-          names = readdirSync5(where2.root);
+          names = readdirSync6(where2.root);
         } catch {
           return [];
         }
@@ -5373,9 +5645,9 @@ var init_types = __esm({
           if (name.startsWith(".")) continue;
           if (where2.allow && !where2.allow.includes(name)) continue;
           if (where2.deny?.includes(name)) continue;
-          const dir = join8(where2.root, name);
+          const dir = join9(where2.root, name);
           try {
-            if (!statSync2(dir).isDirectory()) continue;
+            if (!statSync3(dir).isDirectory()) continue;
           } catch {
             continue;
           }
@@ -5427,17 +5699,17 @@ var init_types = __esm({
 
 // packages/daemon/src/harness-skill.ts
 import { createHash } from "node:crypto";
-import { existsSync as existsSync5 } from "node:fs";
-import { dirname as dirname5, join as join9, resolve as resolve7 } from "node:path";
+import { existsSync as existsSync6 } from "node:fs";
+import { dirname as dirname5, join as join10, resolve as resolve7 } from "node:path";
 function runtimeCli(script = process.argv[1] ?? "") {
   const bin = resolve7(script);
   const candidates = [
     // <skill>/vendor/open-artifact.mjs → <skill>/scripts/open-artifact.mjs
-    join9(dirname5(dirname5(bin)), "scripts", "open-artifact.mjs"),
+    join10(dirname5(dirname5(bin)), "scripts", "open-artifact.mjs"),
     // <repo>/packages/daemon/src/bin/open-artifact.ts → <repo>/skills/open-artifact/scripts/open-artifact.mjs
-    join9(dirname5(bin), "..", "..", "..", "..", "skills", "open-artifact", "scripts", "open-artifact.mjs")
+    join10(dirname5(bin), "..", "..", "..", "..", "skills", "open-artifact", "scripts", "open-artifact.mjs")
   ];
-  const launcher = /open-artifact\.(m?js|ts)$/.test(bin) ? candidates.map((file) => resolve7(file)).find((file) => existsSync5(file)) : void 0;
+  const launcher = /open-artifact\.(m?js|ts)$/.test(bin) ? candidates.map((file) => resolve7(file)).find((file) => existsSync6(file)) : void 0;
   if (!launcher) return "open-artifact";
   return `${scriptRunner()} ${shellWord(launcher)}`;
 }
@@ -5567,11 +5839,11 @@ var init_harness_skill = __esm({
 
 // packages/protocol/src/workspace-files.ts
 import { randomBytes as randomBytes2 } from "node:crypto";
-import { lstatSync, readFileSync as readFileSync6, realpathSync as realpathSync3, renameSync as renameSync2, statSync as statSync3, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
-import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute2, join as join10, relative as relative3, resolve as resolve8, sep as sep4 } from "node:path";
+import { lstatSync, readFileSync as readFileSync7, realpathSync as realpathSync3, renameSync as renameSync2, statSync as statSync4, unlinkSync, writeFileSync as writeFileSync2 } from "node:fs";
+import { basename as basename3, dirname as dirname6, isAbsolute as isAbsolute3, join as join11, relative as relative3, resolve as resolve8, sep as sep4 } from "node:path";
 function includesPath(root, target) {
   const path4 = relative3(root, target);
-  return path4 !== ".." && !path4.startsWith(".." + sep4) && !isAbsolute2(path4);
+  return path4 !== ".." && !path4.startsWith(".." + sep4) && !isAbsolute3(path4);
 }
 function artifactDirectory({ root, workspaceDirectory }) {
   const workspace = workspaceDirectory ? new WorkspaceDirectory(workspaceDirectory.root, workspaceDirectory) : void 0;
@@ -5594,7 +5866,7 @@ var init_workspace_files = __esm({
       constructor(root, identity) {
         this.givenRoot = resolve8(root);
         this.root = realpathSync3(this.givenRoot);
-        const stat3 = statSync3(this.root, { bigint: true });
+        const stat3 = statSync4(this.root, { bigint: true });
         if (!stat3.isDirectory()) throw forbidden();
         this.device = stat3.dev;
         this.inode = stat3.ino;
@@ -5606,7 +5878,7 @@ var init_workspace_files = __esm({
       /** Read optional metadata from a checked file. */
       readJson(input, fallback) {
         try {
-          return JSON.parse(readFileSync6(this.resolve(input), "utf8"));
+          return JSON.parse(readFileSync7(this.resolve(input), "utf8"));
         } catch {
           return fallback;
         }
@@ -5660,7 +5932,7 @@ var init_workspace_files = __esm({
           if (outside) throw forbidden();
           throw error;
         }
-        const actual = join10(real, ...tail);
+        const actual = join11(real, ...tail);
         if (!includesPath(this.root, actual)) throw forbidden();
         return actual;
       }
@@ -5672,8 +5944,8 @@ var init_workspace_files = __esm({
 // packages/daemon/src/store.ts
 import { createHash as createHash2, randomBytes as randomBytes3 } from "node:crypto";
 import { EventEmitter as EventEmitter2 } from "node:events";
-import { existsSync as existsSync6, readdirSync as readdirSync6, renameSync as renameSync3 } from "node:fs";
-import { join as join11, resolve as resolve9 } from "node:path";
+import { existsSync as existsSync7, readdirSync as readdirSync7, renameSync as renameSync3 } from "node:fs";
+import { join as join12, resolve as resolve9 } from "node:path";
 function newArtifactId() {
   const time = Date.now().toString(36).padStart(9, "0");
   return `art_${time}${randomBytes3(8).toString("hex")}`;
@@ -5717,7 +5989,7 @@ var init_store = __esm({
       }
       /** The record file of an id. */
       fileOf(id) {
-        return join11(files.artifacts(), `${id}.json`);
+        return join12(files.artifacts(), `${id}.json`);
       }
       /** The record of an id, or `null`. */
       get(id) {
@@ -5739,14 +6011,14 @@ var init_store = __esm({
       list() {
         let names;
         try {
-          names = readdirSync6(files.artifacts());
+          names = readdirSync7(files.artifacts());
         } catch {
           return [];
         }
         const out2 = [];
         for (const name of names) {
           if (!name.endsWith(".json")) continue;
-          const record = readJson(join11(files.artifacts(), name), null);
+          const record = readJson(join12(files.artifacts(), name), null);
           if (record?.id) out2.push(record);
         }
         return out2.sort(
@@ -5803,7 +6075,7 @@ var init_store = __esm({
           ...fields.capabilities ? { capabilities: fields.capabilities } : {}
         };
         if (workspace) new WorkspaceDirectory(workspace.resolve(record.root)).writeJson(".artifact.json", marker);
-        else writeJson(join11(record.root, ".artifact.json"), marker);
+        else writeJson(join12(record.root, ".artifact.json"), marker);
         return this.save(record);
       }
       /**
@@ -5848,8 +6120,8 @@ var init_store = __esm({
       /** Puts back a record {@link remove} took out of the list (Undo). */
       restore(id) {
         if (!id || !ARTIFACT_ID.test(id)) return null;
-        const from = join11(files.trash(), `${id}.json`);
-        if (!existsSync6(from)) return null;
+        const from = join12(files.trash(), `${id}.json`);
+        if (!existsSync7(from)) return null;
         renameSync3(from, this.fileOf(id));
         const record = this.get(id);
         if (record) this.emit("changed", record);
@@ -5860,7 +6132,7 @@ var init_store = __esm({
         const record = this.get(id);
         if (!record) return false;
         const trash = ensureDir(files.trash());
-        renameSync3(this.fileOf(id), join11(trash, `${id}.json`));
+        renameSync3(this.fileOf(id), join12(trash, `${id}.json`));
         this.emit("changed", { ...record, removed: true });
         return true;
       }
@@ -5955,6 +6227,43 @@ function returnedMessages(raw) {
   }
   return kept;
 }
+function sessionModelsOf(raw) {
+  const record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  const idOf = (value) => typeof value === "string" && value.length > 0 && value.length <= SESSION_MODEL_TEXT_MAX && value === value.trim() ? value : null;
+  const name = (value) => typeof value === "string" && value.trim() ? value.trim().slice(0, SESSION_MODEL_TEXT_MAX) : null;
+  const said = record(raw) ?? {};
+  const models = [];
+  const efforts = /* @__PURE__ */ new Map();
+  for (const item of Array.isArray(said.models) ? said.models : []) {
+    if (models.length >= SESSION_MODELS_MAX) break;
+    const entry2 = record(item);
+    const id = idOf(entry2?.id);
+    if (!entry2 || !id || efforts.has(id)) continue;
+    const offered = [];
+    const ids = /* @__PURE__ */ new Set();
+    for (const one of Array.isArray(entry2.efforts) ? entry2.efforts : []) {
+      if (offered.length >= SESSION_MODEL_EFFORTS_MAX) break;
+      const effort = record(one);
+      const effortId = idOf(effort?.id);
+      if (!effort || !effortId || ids.has(effortId)) continue;
+      ids.add(effortId);
+      offered.push({ id: effortId, label: name(effort.label) ?? effortId });
+    }
+    efforts.set(id, ids);
+    const group = name(entry2.group);
+    models.push({
+      id,
+      label: name(entry2.label) ?? id,
+      ...group ? { group } : {},
+      ...offered.length ? { efforts: offered } : {},
+      ...typeof entry2.defaultEffort === "string" && ids.has(entry2.defaultEffort) ? { defaultEffort: entry2.defaultEffort } : {}
+    });
+  }
+  const first = record(said.default);
+  const model = typeof first?.model === "string" && efforts.has(first.model) ? first.model : null;
+  if (!model) return { models };
+  return { models, default: { model, ...typeof first.effort === "string" && efforts.get(model).has(first.effort) ? { effort: first.effort } : {} } };
+}
 function recentSessionMaxAgeMs() {
   const fromEnv = Number(process.env.OPEN_ARTIFACT_RECENT_SESSION_MS);
   return Number.isFinite(fromEnv) && process.env.OPEN_ARTIFACT_RECENT_SESSION_MS ? fromEnv : RECENT_SESSION_MS;
@@ -6002,12 +6311,13 @@ function setStatus(session, status) {
   session.status = status;
   return ended;
 }
-var CALL_TIMEOUT_MS, POLL_GRACE_MS, POLL_MAX_MS, INBOX_WAIT_MAX_MS, INBOX_RETURN_MESSAGE_MAX, RECENT_SESSION_MS, DESKTOP_HARNESS, SocketConnection, PollConnection, HarnessHub;
+var CALL_TIMEOUT_MS, POLL_GRACE_MS, POLL_MAX_MS, INBOX_WAIT_MAX_MS, INBOX_RETURN_MESSAGE_MAX, STARTED_SESSION_MAX, STARTED_WORKSPACE_MAX, SESSION_MODELS_MAX, SESSION_MODEL_EFFORTS_MAX, SESSION_MODEL_TEXT_MAX, RECENT_SESSION_MS, DESKTOP_HARNESS, SocketConnection, PollConnection, HarnessHub;
 var init_harness2 = __esm({
   "packages/daemon/src/harness.ts"() {
     "use strict";
     init_src();
     init_paths();
+    init_nudge();
     init_harness_features();
     init_harness_profiles();
     init_harness_embed();
@@ -6020,6 +6330,11 @@ var init_harness2 = __esm({
     POLL_MAX_MS = 6e4;
     INBOX_WAIT_MAX_MS = 36e5;
     INBOX_RETURN_MESSAGE_MAX = 256 * 1024;
+    STARTED_SESSION_MAX = 512;
+    STARTED_WORKSPACE_MAX = 4096;
+    SESSION_MODELS_MAX = 200;
+    SESSION_MODEL_EFFORTS_MAX = 20;
+    SESSION_MODEL_TEXT_MAX = 200;
     RECENT_SESSION_MS = 2 * 60 * 6e4;
     DESKTOP_HARNESS = "open-artifact-desktop";
     SocketConnection = class {
@@ -6410,6 +6725,27 @@ var init_harness2 = __esm({
         const title = harnessProfile(harness).title;
         return title && title !== harness ? title : void 0;
       }
+      /**
+       * The sessions seen lately (`sessions.json`, {@link RECENT_SESSION_WINDOW_MS}) that are not attached now, of the
+       * harnesses `ready` says can be nudged now: the most recently seen first, at most {@link RECENT_SESSIONS_MAX} a
+       * harness. `ready` is asked once a harness.
+       */
+      recentSessions(ready2, now2 = Date.now()) {
+        const can = /* @__PURE__ */ new Map();
+        const count3 = /* @__PURE__ */ new Map();
+        const out2 = [];
+        const seen = Object.entries(this.known).map(([key, s]) => ({ key, s, at: Date.parse(s.seenAt) })).filter(({ at }) => Number.isFinite(at) && at >= now2 - RECENT_SESSION_WINDOW_MS).sort((a, b) => b.at - a.at);
+        for (const { key, s } of seen) {
+          if (!nudgeableSession(s.session) || s.harness === "mcp" || s.harness === "unknown" || this.sessions.get(key)?.conn) continue;
+          if (!can.has(s.harness)) can.set(s.harness, ready2(s.harness));
+          const listed3 = count3.get(s.harness) ?? 0;
+          if (!can.get(s.harness) || listed3 >= RECENT_SESSIONS_MAX) continue;
+          count3.set(s.harness, listed3 + 1);
+          const harnessTitle = this.titleOf(s.harness);
+          out2.push({ key, harness: s.harness, ...harnessTitle ? { harnessTitle } : {}, session: s.session, workspace: s.workspace || null, ...s.title ? { title: s.title } : {}, seenAt: s.seenAt });
+        }
+        return out2;
+      }
       /** The folders known sessions worked in (`sessions.json`), the most recently seen first. */
       workspaces(limit2 = 20) {
         const seen = Object.values(this.known).filter((s) => !!s.workspace).sort((a, b) => (Date.parse(b.seenAt) || 0) - (Date.parse(a.seenAt) || 0)).map((s) => s.workspace);
@@ -6582,6 +6918,50 @@ var init_harness2 = __esm({
           throw error;
         } finally {
           signal.removeEventListener("abort", cancel);
+        }
+      }
+      /**
+       * The connection `id` (as {@link info} lists it in `adapters[].id`) when its app can start a session: a WebSocket
+       * adapter that said hello with `caps.sessions.start` (a poller cannot be called). `null` when there is none.
+       */
+      sessionStarter(id) {
+        for (const conn of this.connections) if (conn.id === id && conn.authed && !!conn.harness && !conn.polling && conn.caps.sessions?.start === true) return conn;
+        return null;
+      }
+      /**
+       * Has the app of adapter `adapterId` start a new session (`session.start`). `null` when no such adapter is
+       * connected or it does not declare `caps.sessions.start`. The answer is read strictly: `started` only when the
+       * adapter said `true`, `session` and `workspace` only when they are non-empty strings of a sane length. A call that
+       * fails (no answer in {@link SESSION_START_TIMEOUT_MS}, the adapter disconnected, or it answered an error) rejects.
+       */
+      async startSession(adapterId, params) {
+        const conn = this.sessionStarter(adapterId);
+        if (!conn) return null;
+        const harness = conn.harness;
+        const raw = await conn.call("session.start", params, { timeoutMs: SESSION_START_TIMEOUT_MS });
+        const said = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+        const text3 = (value, max) => typeof value === "string" && value.trim() && value.length <= max ? value : null;
+        const session = text3(said.session, STARTED_SESSION_MAX);
+        const workspace = text3(said.workspace, STARTED_WORKSPACE_MAX);
+        const started = said.started === true;
+        return { harness, result: { started, ...started && session ? { session } : {}, ...started && workspace ? { workspace } : {} } };
+      }
+      /**
+       * The models a new session of adapter `adapterId`'s app can run on (`session.models`), read by
+       * {@link sessionModelsOf} before anyone sees them. Only an adapter {@link sessionStarter} finds, whose caps also say
+       * `sessions.models`, is asked. `{ models: [] }`, never a throw, for any other adapter and for a call that fails (no
+       * answer in {@link SESSION_MODELS_TIMEOUT_MS}, the adapter disconnected, or it answered an error): the person then
+       * starts the session on the app's default.
+       */
+      async sessionModels(adapterId) {
+        const conn = this.sessionStarter(adapterId);
+        if (!conn || conn.caps.sessions?.models !== true) return { models: [] };
+        try {
+          return sessionModelsOf(await conn.call("session.models", {}, { timeoutMs: SESSION_MODELS_TIMEOUT_MS }));
+        } catch (error) {
+          const { code, message: message4 } = errorBody(error);
+          this.options.log(`session.models on ${conn.harness} failed (${code}): ${message4}`);
+          return { models: [] };
         }
       }
       /** Sends an event to every subscribed adapter. */
@@ -7932,7 +8312,7 @@ var init_text_tools = __esm({
         const tools2 = request.tools ?? [];
         if (!tools2.length) return this.inner.round(request, onDelta, signal);
         const { tools: _tools, lastRound, ...rest } = request;
-        const plain = {
+        const plain2 = {
           ...rest,
           system: `${request.system}
 
@@ -7942,7 +8322,7 @@ ${textToolsPrompt(tools2, lastRound)}`,
         const gate = new ReplyGate(onDelta);
         let result2;
         try {
-          result2 = await this.inner.round(plain, (delta) => gate.push(delta), signal);
+          result2 = await this.inner.round(plain2, (delta) => gate.push(delta), signal);
         } catch (error) {
           if (!gate.block) gate.flush();
           throw error;
@@ -16994,11 +17374,11 @@ function classifyArchiveListing(cmd, names, typed) {
   const typedLines = listingLines(typed);
   if (nameLines.length !== typedLines.length)
     throw new AnthropicError(INCONSISTENT_LISTING);
-  const plain = [];
+  const plain2 = [];
   const special = [];
   nameLines.forEach((name, i) => {
     if (PLAIN_TYPE_CHARS[cmd].has(typedLines[i].charAt(0))) {
-      plain.push(name);
+      plain2.push(name);
       return;
     }
     if (!canExcludeVerbatim(cmd, name)) {
@@ -17006,7 +17386,7 @@ function classifyArchiveListing(cmd, names, typed) {
     }
     special.push(name);
   });
-  return { plain, special };
+  return { plain: plain2, special };
 }
 async function assertOnlyPlainEntries(dir) {
   for (const entry2 of await fs3.readdir(dir, { withFileTypes: true })) {
@@ -17108,11 +17488,11 @@ async function extractArchive(resp, dest, toolsNotInside) {
     const archiveCmd = isZip ? "unzip" : "tar";
     const names = await runArchiveTool(archiveCmd, isZip ? ["-Z1", tmp] : ["-tf", tmp], toolsNotInside);
     const typed = await runArchiveTool(archiveCmd, isZip ? ["-Z", "--h", "--t", tmp] : ["-tvf", tmp], toolsNotInside);
-    const { plain, special } = classifyArchiveListing(archiveCmd, names, typed);
-    assertSafeMemberNames([...plain, ...special]);
-    const top = archiveTopDir(plain);
+    const { plain: plain2, special } = classifyArchiveListing(archiveCmd, names, typed);
+    assertSafeMemberNames([...plain2, ...special]);
+    const top = archiveTopDir(plain2);
     await fs3.mkdir(stage, { mode: DIR_CREATE_MODE });
-    if (plain.length > 0) {
+    if (plain2.length > 0) {
       await runArchiveTool(archiveCmd, await extractArgs(archiveCmd, tmp, stage, special, path2.join(work, "exclude")), toolsNotInside);
     }
     await assertOnlyPlainEntries(stage);
@@ -42602,167 +42982,6 @@ var init_src3 = __esm({
   }
 });
 
-// packages/daemon/src/nudge.ts
-import { execFile } from "node:child_process";
-import { existsSync as existsSync7, readdirSync as readdirSync7, readFileSync as readFileSync7, statSync as statSync4 } from "node:fs";
-import { homedir as homedir4 } from "node:os";
-import { delimiter, isAbsolute as isAbsolute4, join as join13 } from "node:path";
-function expandHome2(path4, home2) {
-  if (path4 === "~") return home2;
-  return path4.startsWith("~/") ? join13(home2, path4.slice(2)) : path4;
-}
-function fillEnv(text3) {
-  let missing = false;
-  const filled = text3.replace(/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
-    const value = process.env[name];
-    if (!value) missing = true;
-    return value ?? "";
-  });
-  return missing ? null : filled;
-}
-function onPath(name, platform = process.platform, path4 = process.env.PATH ?? "") {
-  const dirs = path4.split(delimiter).filter(Boolean);
-  const at = (dir, file) => join13(dir, file);
-  if (platform !== "win32") {
-    for (const dir of dirs) if (isFile(at(dir, name))) return { found: at(dir, name) };
-    return null;
-  }
-  const exe = /\.exe$/i.test(name) ? [name] : isBatch(name) ? [] : [`${name}.exe`];
-  for (const file of exe) for (const dir of dirs) if (isFile(at(dir, file))) return { found: at(dir, file) };
-  for (const file of isBatch(name) ? [name] : [`${name}.cmd`, `${name}.bat`]) for (const dir of dirs) if (isFile(at(dir, file))) return { batch: at(dir, file) };
-  return null;
-}
-function nudgeProgram(command, home2, options = {}) {
-  const platform = options.platform ?? process.platform;
-  const skipBatch = (path4) => options.log?.(`nudge: ${path4} is a .cmd/.bat script, which Node runs only through a shell; not run (no .exe found)`);
-  const candidates = typeof command === "string" ? [command] : Array.isArray(command) ? command : [];
-  for (const candidate of candidates) {
-    const [program, ...before] = typeof candidate === "string" ? [candidate] : Array.isArray(candidate) ? candidate : [];
-    if (typeof program !== "string" || !program || !before.every((arg) => typeof arg === "string")) continue;
-    const named2 = /\$\{env:/.test(program);
-    const filled = fillEnv(program);
-    if (!filled) continue;
-    if (named2) {
-      if (platform === "win32" && isBatch(filled)) {
-        skipBatch(filled);
-        continue;
-      }
-      return { command: filled, args: before };
-    }
-    const path4 = expandHome2(filled, home2);
-    if (isAbsolute4(path4) || path4.includes("/") || path4.includes("\\")) {
-      if (platform === "win32" && isBatch(path4)) {
-        if (existsSync7(path4)) skipBatch(path4);
-        continue;
-      }
-      if (existsSync7(path4)) return { command: path4, args: before };
-      continue;
-    }
-    const found2 = onPath(path4, platform, options.path);
-    if (found2 && "found" in found2) return { command: found2.found, args: before };
-    if (found2) skipBatch(found2.batch);
-  }
-  return null;
-}
-function liveEnvFile(spec, needs, home2, alive3 = defaultAlive) {
-  let pattern;
-  try {
-    pattern = new RegExp(spec.pattern);
-  } catch {
-    return null;
-  }
-  const dir = expandHome2(spec.dir, home2);
-  let names;
-  try {
-    names = readdirSync7(dir).filter((name) => pattern.test(name));
-  } catch {
-    return null;
-  }
-  for (const name of names) {
-    try {
-      const fields = JSON.parse(readFileSync7(join13(dir, name), "utf8"));
-      if (!fields || typeof fields !== "object" || needs.some((field) => fields[field] === void 0 || fields[field] === null || fields[field] === "")) continue;
-      const pid = spec.pid ? Number(fields[spec.pid]) : 0;
-      if (pid && !alive3(pid)) continue;
-      return fields;
-    } catch {
-    }
-  }
-  return null;
-}
-function fillArg(arg, values) {
-  return arg.replace(/\$\{(session|text)\}/g, (_, name) => values[name]);
-}
-function nudgeText(artifact) {
-  return `Open Artifact: the person sent comments or requests from ${artifact}. They come with this message or your next Open Artifact tool call; handle them (ArtifactComments {action: "read", url: "${artifact}"} shows them too).`;
-}
-async function nudgeSession(ref, artifact, options = {}) {
-  if (!ref.session) return false;
-  const log = options.log ?? (() => void 0);
-  const nudge = (options.nudgeOf ?? nudgeOf)(ref.harness);
-  if (!nudge) return false;
-  const who = `${ref.harness}:${ref.session}`;
-  if (!SAFE_SESSION.test(ref.session)) {
-    log(`nudge ${who}: not a session id a command takes`);
-    return false;
-  }
-  const home2 = options.home ?? homedir4();
-  const env = { ...process.env };
-  if (nudge.env) {
-    const needs = [...new Set(Object.values(nudge.env).flatMap((value) => [...String(value).matchAll(/\$\{file\.([A-Za-z0-9_]+)\}/g)].map((m) => m[1])))];
-    const file = nudge.envFile ? liveEnvFile(nudge.envFile, needs, home2, options.alive) : needs.length ? null : {};
-    if (!file) {
-      log(`nudge ${who}: the app is not running (no live ${nudge.envFile?.dir ?? "file"})`);
-      return false;
-    }
-    for (const [name, template] of Object.entries(nudge.env)) {
-      const value = fillEnv(String(template).replace(/\$\{file\.([A-Za-z0-9_]+)\}/g, (_, field) => String(file[field] ?? "")));
-      if (value === null) {
-        log(`nudge ${who}: ${name} names a variable that is not set`);
-        return false;
-      }
-      env[name] = value;
-    }
-  }
-  const program = nudgeProgram(nudge.command, home2, { log });
-  if (!program) {
-    log(`nudge ${who}: no command`);
-    return false;
-  }
-  const values = { session: ref.session, text: nudgeText(artifact) };
-  const error = await (options.run ?? defaultRun)(program.command, [...program.args, ...nudge.args.map((arg) => fillArg(String(arg), values))], env);
-  log(`nudge ${who}: ${error ? `failed: ${error.message}` : "sent"}`);
-  return !error;
-}
-var NUDGE_TIMEOUT_MS, defaultRun, defaultAlive, isFile, isBatch, SAFE_SESSION;
-var init_nudge = __esm({
-  "packages/daemon/src/nudge.ts"() {
-    "use strict";
-    init_harness_profiles();
-    NUDGE_TIMEOUT_MS = 15e3;
-    defaultRun = (command, args, env) => new Promise((done) => {
-      execFile(command, args, { env, timeout: NUDGE_TIMEOUT_MS, windowsHide: true, shell: false }, (error) => done(error));
-    });
-    defaultAlive = (pid) => {
-      try {
-        process.kill(pid, 0);
-        return true;
-      } catch (error) {
-        return error.code === "EPERM";
-      }
-    };
-    isFile = (path4) => {
-      try {
-        return statSync4(path4).isFile();
-      } catch {
-        return false;
-      }
-    };
-    isBatch = (path4) => /\.(cmd|bat)$/i.test(path4);
-    SAFE_SESSION = /^[^\s\x00-\x1f\x7f-][^\x00-\x1f\x7f]{0,255}$/;
-  }
-});
-
 // packages/daemon/src/models/cli/args.ts
 function fill3(arg, values) {
   return arg.replace(PLACEHOLDER, (_, name) => values[name] ?? "");
@@ -47528,9 +47747,9 @@ var init_servers = __esm({
         const kept = readJson(serverFiles.actions(type.id), null);
         const cached = kept && kept.stamp === stamp && Array.isArray(kept.actions) ? kept : null;
         const pid = () => this.byType.get(type.id)?.child?.instance ?? null;
-        const ready = entry2.kind === "url" || this.isReady(type.id);
-        if (cached && (!ready || cached.pid === pid())) return cached.actions;
-        if (!ready && options.start === false) return null;
+        const ready2 = entry2.kind === "url" || this.isReady(type.id);
+        if (cached && (!ready2 || cached.pid === pid())) return cached.actions;
+        if (!ready2 && options.start === false) return null;
         try {
           const out2 = await this.call(type, "GET", TYPE_SERVER_ROUTES.actions.slice(0, -1));
           const actions = parseActions(out2?.actions);
@@ -49533,6 +49752,14 @@ var init_wake2 = __esm({
         return { via };
       }
       /**
+       * `target`'s session was just nudged by the caller itself (the person handed it an artifact, and the nudge said so):
+       * what comes to wait for it in the next moments joins that turn's inbox, without a nudge of its own.
+       */
+      nudgedNow(target) {
+        const key = sessionKeyOf(target);
+        if (key) this.nudged.set(key, Date.now());
+      }
+      /**
        * `owner` became the owner of artifact `id` (`how`: by `adopt`, by writing it, or the person assigned it): the
        * artifact's messages in the unowned inbox move to `owner`'s inbox, each wake with its first line. They are written
        * there first and taken out of the unowned inbox after, in one synchronous step, so each is handed over once; a
@@ -51160,6 +51387,106 @@ var init_mcp2 = __esm({
   }
 });
 
+// packages/daemon/src/session-starter.ts
+import { execFile as execFile3 } from "node:child_process";
+function profileStarterHarness(id) {
+  return id.startsWith(PROFILE_STARTER_PREFIX) && id.length > PROFILE_STARTER_PREFIX.length ? id.slice(PROFILE_STARTER_PREFIX.length) : null;
+}
+function ready(start, options) {
+  const home2 = options.home ?? appHome();
+  const made = commandEnv(start, home2, options.alive);
+  if ("missing" in made) return made;
+  const program = nudgeProgram(start.command, home2, { log: options.log });
+  return program ? { ...program, env: made.env } : { missing: "no command" };
+}
+function profileStarters(skip = /* @__PURE__ */ new Set(), options = {}) {
+  const starters = [];
+  for (const harness of (options.harnesses ?? profiledHarnesses)()) {
+    if (skip.has(harness)) continue;
+    const start = (options.startOf ?? startOf)(harness);
+    if (!start || "missing" in ready(start, options)) continue;
+    const title = options.titleOf?.(harness) ?? harnessProfile(harness).title ?? harness;
+    starters.push({ id: `${PROFILE_STARTER_PREFIX}${harness}`, harness, title, models: !!start.models?.length });
+  }
+  return starters;
+}
+function profileSessionModels(harness, options = {}) {
+  const start = (options.startOf ?? startOf)(harness);
+  return { models: (start?.models ?? []).map((model) => ({ id: model.id, label: model.label })) };
+}
+function startArgs(start, values) {
+  const filled = { text: values.text, model: values.model || void 0, title: values.title ? plain(values.title, 200) || void 0 : void 0 };
+  const out2 = [];
+  for (const arg of start.args) {
+    const parts = Array.isArray(arg) ? arg : [arg];
+    let missing = false;
+    const made = parts.map((part) => {
+      const value = part.replace(/\$\{([A-Za-z]+)\}/g, (_, name) => {
+        if (filled[name] === void 0) missing = true;
+        return filled[name] ?? "";
+      });
+      if (Array.isArray(arg) && part.startsWith("${") && value.startsWith("-")) missing = true;
+      return value;
+    });
+    if (Array.isArray(arg) && missing) continue;
+    out2.push(...made);
+  }
+  return out2;
+}
+function startedSession(stdout, path4) {
+  if (!path4) return null;
+  let at;
+  try {
+    at = JSON.parse(stdout);
+  } catch {
+    return null;
+  }
+  for (const field of path4.split(".")) {
+    if (!at || typeof at !== "object" || Array.isArray(at) || !Object.hasOwn(at, field)) return null;
+    at = at[field];
+  }
+  return typeof at === "string" && /^[^\s\x00-\x1f\x7f-][^\x00-\x1f\x7f]{0,255}$/.test(at) ? at : null;
+}
+async function startProfileSession(harness, request, options = {}) {
+  const log = options.log ?? (() => void 0);
+  const start = (options.startOf ?? startOf)(harness);
+  if (!start) return { started: false, reason: "unavailable", message: "its profile has no start command" };
+  if (request.model && !start.models?.some((model) => model.id === request.model)) {
+    return { started: false, reason: "invalid_model", message: `${request.model} is not a model its profile lists` };
+  }
+  const program = ready(start, options);
+  if ("missing" in program) {
+    log(`start ${harness}: ${program.missing}`);
+    return { started: false, reason: "unavailable", message: program.missing };
+  }
+  const ran = await (options.run ?? defaultRun2)(program.command, [...program.args, ...startArgs(start, request)], program.env);
+  if ("error" in ran) {
+    log(`start ${harness}: failed: ${ran.error.message}`);
+    return { started: false, reason: "failed", message: ran.error.message.split("\n")[0].slice(0, 300) };
+  }
+  const session = startedSession(ran.stdout, start.session);
+  log(`start ${harness}: started${session ? ` ${session}` : " (the command named no session)"}`);
+  return { started: true, session };
+}
+var defaultRun2, plain;
+var init_session_starter = __esm({
+  "packages/daemon/src/session-starter.ts"() {
+    "use strict";
+    init_src();
+    init_harness_profiles();
+    init_nudge();
+    defaultRun2 = (command, args, env) => new Promise((done) => {
+      execFile3(
+        command,
+        args,
+        { env, timeout: PROFILE_START_TIMEOUT_MS, windowsHide: true, shell: false, maxBuffer: 1024 * 1024 },
+        (error, stdout) => done(error ? { error } : { stdout: String(stdout) })
+      );
+    });
+    plain = (text3, max) => text3.replace(/[\x00-\x1f\x7f]+/g, " ").trim().slice(0, max);
+  }
+});
+
 // packages/daemon/src/release-guard.ts
 function releaseMarker(record) {
   try {
@@ -52174,10 +52501,10 @@ var init_mcp_client = __esm({
       /** Starts the server and runs the handshake once; concurrent callers share it. */
       connect(signal) {
         if (!this.ready) {
-          const ready = this.handshake();
-          this.ready = ready;
-          ready.catch(() => {
-            if (this.ready === ready) this.ready = null;
+          const ready2 = this.handshake();
+          this.ready = ready2;
+          ready2.catch(() => {
+            if (this.ready === ready2) this.ready = null;
           });
         }
         return raceSignal(this.ready, signal);
@@ -55169,6 +55496,7 @@ __export(daemon_exports, {
   UI_PATHS: () => UI_PATHS,
   VERSION: () => VERSION5,
   defaultUiDir: () => defaultUiDir,
+  handOverPrompt: () => handOverPrompt,
   startDaemon: () => startDaemon,
   takeOverPrompt: () => takeOverPrompt
 });
@@ -55299,6 +55627,11 @@ function takeOverPrompt(record, typeTitle) {
   const url = artifactUrl(record.id);
   return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer. ${TAKE_OVER_OTHER_HOME}`;
 }
+function handOverPrompt(record, typeTitle, empty2) {
+  if (empty2) return takeOverPrompt(record, typeTitle);
+  const url = artifactUrl(record.id);
+  return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions and the messages sent from its page, then read it before you change it. ${TAKE_OVER_OTHER_HOME}`;
+}
 function turnKeysOf(session) {
   return [sessionKeyOf(session), sessionKeyOf({ harness: session.harness, session: null, workspace: session.workspace })];
 }
@@ -55322,6 +55655,8 @@ var init_daemon2 = __esm({
     init_link2();
     init_mcp2();
     init_nudge();
+    init_harness_profiles();
+    init_session_starter();
     init_ownership();
     init_paths();
     init_servers();
@@ -56205,6 +56540,22 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         if (this.hasToken(req)) return true;
         if (!isLoopback(req.socket.remoteAddress)) return false;
         return req.headers.origin !== void 0 && this.originOk(req) && String(req.headers["content-type"] ?? "").startsWith("application/json");
+      }
+      /**
+       * Starts a session of an app with the command its profile names (`start`), for `artifacts.start`: what an adapter's
+       * `session.start` would answer, or the error the person can act on (the app is not running, the command failed).
+       */
+      async startByProfile(harness, app, request) {
+        const out2 = await startProfileSession(harness, request, { log: (line) => this.log(line) });
+        if (out2.started) return { harness, result: { started: true, ...out2.session ? { session: out2.session } : {} } };
+        if (out2.reason === "invalid_model") throw new OpenArtifactError("invalid_argument", `${app}: ${out2.message}.`);
+        if (out2.reason === "unavailable") {
+          throw new OpenArtifactError("unavailable", `${app} cannot start a session now: ${out2.message}.`, { fix: `Open ${app} and try again.`, status: 502 });
+        }
+        throw new OpenArtifactError("unavailable", `${app} could not start a session: ${out2.message}`, {
+          fix: "Look in the app: a session that did start takes the artifact over by itself. Otherwise try again.",
+          status: 502
+        });
       }
       /**
        * Who asked for a publishing or site change, for the daemon's log (`audit:` lines): a page of this daemon's origin
@@ -57560,8 +57911,23 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
           case R.grantsRevoke:
           case R.usageSummary:
             return this.modelsCall(req, res, name, url, get2);
-          case R.harnesses:
-            return sendJson(res, 200, this.harnesses.info());
+          case R.harnesses: {
+            const info = this.harnesses.info();
+            const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
+            const starters = profileStarters(own);
+            const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
+            return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
+          }
+          case R.sessionModels: {
+            if (!get2) throw new OpenArtifactError("invalid_argument", `${R.sessionModels} is a read (GET).`, { status: 405 });
+            const refusal = this.originRefusal(req, name);
+            if (refusal) return sendJson(res, 403, { code: "not_granted", message: refusal });
+            const adapter = url.searchParams.get("adapter") ?? "";
+            if (!adapter) throw new OpenArtifactError("invalid_argument", `adapter: the id of a connected adapter, as ${R.harnesses} lists it in adapters[].id.`);
+            const profiled = profileStarterHarness(adapter);
+            const answer = profiled ? profileSessionModels(profiled) : await this.harnesses.sessionModels(adapter);
+            return sendJson(res, 200, answer);
+          }
           case R.desktopSettings: {
             if (get2) {
               const answer2 = { openInDesktop: this.settings.openInDesktop === true };
@@ -57770,22 +58136,140 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             }
             const body = await readJsonBody(req);
             const record = this.store.require(body.id ?? body.url);
-            if (record.owner && sessionKeyOf(record.owner)) {
-              throw new OpenArtifactError("conflict", `${record.id} belongs to the session ${sessionKeyOf(record.owner)} already.`, {
-                fix: 'Only an artifact no session owns is assigned. To move it, ask the session you want to call Artifact {action: "adopt", url}.'
+            const had = sessionKeyOf(record.owner);
+            if (had && body.move !== true) {
+              throw new OpenArtifactError("conflict", `${record.id} belongs to the session ${had} already.`, {
+                fix: 'Only an artifact no session owns is assigned. The person moves it by picking another session in the Ask pane of its page (move: true); a session takes it with Artifact {action: "adopt", url}.'
               });
             }
             const key = typeof body.session === "string" ? body.session : "";
+            if (had && key === had) return sendJson(res, 200, { artifact: this.artifactView(record), delivered: [] });
+            const from = had ? `, moved from ${had}` : "";
             const live = key ? this.harnesses.sessions.get(key) : void 0;
             if (!live?.conn || !live.ref.session) {
-              throw new OpenArtifactError("not_found", `No session ${key || "(none given)"} is online now.`, { fix: `Pick one of the sessions ${R.harnesses} lists with live: true (its key).` });
+              const recent = key ? this.harnesses.recentSessions((harness) => nudgeReady(harness)).find((s) => s.key === key) : void 0;
+              if (!recent) {
+                throw new OpenArtifactError("not_found", `No session ${key || "(none given)"} is online now.`, {
+                  fix: `Pick one of the sessions ${R.harnesses} lists with live: true, or one it lists as recent (its key).`
+                });
+              }
+              const owner2 = { harness: recent.harness, session: recent.session, workspace: recent.workspace ?? this.harnesses.workspaceOf({ harness: recent.harness, session: recent.session, workspace: null }) };
+              const app = recent.harnessTitle ?? recent.harness;
+              const view2 = this.artifactView(record);
+              const woke = await nudgeSession(owner2, view2.url, {
+                log: (line) => this.log(line),
+                text: `Open Artifact: the person handed you an artifact from its page. ${handOverPrompt(record, view2.typeTitle, this.bootOf(record).empty)}`
+              });
+              if (!woke) {
+                throw new OpenArtifactError("unavailable", `${app} did not take the message for that session, so the artifact was not handed over.`, {
+                  fix: `Open ${app} and try again, pick another session, or start a new one.`,
+                  status: 502
+                });
+              }
+              const now2 = this.store.require(record.id);
+              if ((sessionKeyOf(now2.owner) ?? null) !== (had ?? null)) return sendJson(res, 200, { artifact: this.artifactView(now2), delivered: [] });
+              this.harnesses.remember(owner2);
+              this.wake.nudgedNow(owner2);
+              const next2 = this.store.update(record.id, { owner: owner2 });
+              this.log(`audit: assigned ${record.id} to the session ${key}, woken through ${app}'s command line${from}, asked by ${this.askedBy(req, name)}`);
+              const moved = this.wake.handOff(record.id, owner2, "assign");
+              const answer2 = { artifact: this.artifactView(next2), delivered: moved.map(() => ({ via: "inbox" })) };
+              return sendJson(res, 200, answer2);
             }
             const owner = { harness: live.ref.harness, session: live.ref.session, workspace: live.ref.workspace ?? this.harnesses.workspaceOf(live.ref) };
             const next = this.store.update(record.id, { owner });
-            this.log(`audit: assigned ${record.id} to the session ${key}, asked by ${this.askedBy(req, name)}`);
+            this.log(`audit: assigned ${record.id} to the session ${key}${from}, asked by ${this.askedBy(req, name)}`);
             this.wake.handOff(record.id, owner, "assign");
             const delivered = (await this.wake.deliverWaiting(record.id, owner)).map((r) => ({ via: r.via, ...r.status ? { status: r.status } : {} }));
             const answer = { artifact: this.artifactView(next), delivered };
+            return sendJson(res, 200, answer);
+          }
+          case R.start: {
+            const refusal = this.originRefusal(req, name) ?? (req.headers["x-open-artifact-agent"] ? "Starting a session for an artifact is for the person to decide: they pick the app in the Ask pane of its page." : null);
+            if (refusal) {
+              req.resume();
+              return sendJson(res, 403, { code: "not_granted", message: refusal });
+            }
+            const body = await readJsonBody(req);
+            const record = this.store.require(body.id ?? body.url);
+            const had = sessionKeyOf(record.owner);
+            if (had && body.move !== true) {
+              throw new OpenArtifactError("conflict", `${record.id} belongs to the session ${had} already.`, {
+                fix: 'A session is only started for an artifact no session owns. The person moves it by picking a new session in the Ask pane of its page (move: true); a session takes it with Artifact {action: "adopt", url}.'
+              });
+            }
+            const from = had ? `, moved from ${had}` : "";
+            const adapterId = typeof body.adapter === "string" ? body.adapter : "";
+            const noStarter = () => new OpenArtifactError("not_found", `No connected app ${adapterId || "(none given)"} can start a session now.`, {
+              fix: `Pick one of the adapters ${R.harnesses} lists with caps.sessions.start (its id).`
+            });
+            const profiled = profileStarterHarness(adapterId);
+            const starter = adapterId && !profiled ? this.harnesses.sessionStarter(adapterId) : null;
+            const profileStart = profiled ? startOf(profiled, (line) => this.log(line)) : null;
+            const startHarness = profiled ? profileStart ? profiled : null : starter?.harness ?? null;
+            if (!startHarness) throw noStarter();
+            const app = this.harnesses.titleOf(startHarness) ?? startHarness;
+            const picked = (field) => {
+              const value = body[field];
+              if (value === void 0 || value === null) return "";
+              if (typeof value !== "string" || value.trim().length > SESSION_MODEL_TEXT_MAX) {
+                throw new OpenArtifactError("invalid_argument", `${field}: an id ${R.sessionModels} lists, at most ${SESSION_MODEL_TEXT_MAX} characters.`);
+              }
+              return value.trim();
+            };
+            const model = picked("model");
+            const effort = picked("effort");
+            if (effort && !model) throw new OpenArtifactError("invalid_argument", "effort goes with model: it is one of the efforts that model offers.", { fix: "Send model too, or leave effort out." });
+            if (profileStart && (effort || model && !profileStart.models?.some((m) => m.id === model))) {
+              throw new OpenArtifactError("invalid_argument", effort ? `${app} takes a model, not a reasoning effort.` : `${model} is not a model ${app} offers here.`, {
+                fix: `Pick a model ${R.sessionModels}?adapter=${adapterId} lists, without an effort, or leave both out: the session then runs on the app's default.`
+              });
+            }
+            if (model && starter && starter.caps.sessions?.models !== true) {
+              throw new OpenArtifactError("invalid_argument", `${app} does not offer a choice of model (its adapter does not declare caps.sessions.models).`, {
+                fix: `Leave model and effort out: the session then runs on the app's default. A model is one ${R.sessionModels}?adapter=${adapterId} lists.`
+              });
+            }
+            const on = model ? `, on the model ${JSON.stringify(model)}${effort ? ` with the effort ${JSON.stringify(effort)}` : ""}` : "";
+            const view2 = this.artifactView(record);
+            const takeOver = handOverPrompt(record, view2.typeTitle, this.bootOf(record).empty);
+            const asked = body.text === void 0 || body.text === null ? "" : askRequestText(body.text);
+            const text3 = !asked ? takeOver : asked.includes(view2.url) ? asked : `${asked}
+
+${takeOver}`;
+            const started = profileStart ? await this.startByProfile(startHarness, app, { text: text3, ...model ? { model } : {}, title: record.title }) : await this.harnesses.startSession(adapterId, { text: text3, artifact: { id: record.id, url: view2.url, title: record.title, type: record.type, root: record.root }, ...model ? { model } : {}, ...model && effort ? { effort } : {} }).catch((error) => {
+              const { code, message: message4 } = errorBody(error);
+              this.log(`start ${record.id}: session.start on ${startHarness} failed (${code}): ${message4}`);
+              if (code === "timeout") {
+                throw new OpenArtifactError("timeout", `${app} did not answer in ${Math.round(SESSION_START_TIMEOUT_MS / 1e3)} seconds, so it is not known whether it started a session.`, {
+                  fix: "Look in the app: a session that did start takes the artifact over by itself. Otherwise try again.",
+                  status: 504
+                });
+              }
+              if (code === "disconnected") throw new OpenArtifactError("disconnected", `${app} disconnected before it started a session.`, { fix: "Open the app and try again.", status: 502 });
+              throw new OpenArtifactError("unavailable", `${app} could not start a session: ${message4}`, { status: 502 });
+            });
+            if (!started) throw noStarter();
+            const { harness, result: result2 } = started;
+            if (!result2.started) {
+              throw new OpenArtifactError("unavailable", `${app} did not start a session.`, { fix: "Try again, or start a session in the app yourself and hand the artifact to it.", status: 502 });
+            }
+            const now2 = this.store.require(record.id);
+            const taken = now2.owner && sessionKeyOf(now2.owner) && sessionKeyOf(now2.owner) !== had ? now2.owner : null;
+            if (!result2.session || taken) {
+              const mine = !!taken && taken.harness === harness && taken.session === result2.session;
+              this.log(`audit: started a session of ${harness} for ${record.id}${result2.session ? ` (${result2.session})` : ""}${on}, asked by ${this.askedBy(req, name)}`);
+              const answer2 = { artifact: this.artifactView(now2), started: true, ...mine && result2.session ? { session: result2.session } : {} };
+              return sendJson(res, 200, answer2);
+            }
+            const ref = { harness, session: result2.session, workspace: result2.workspace ?? null };
+            const owner = { ...ref, workspace: ref.workspace ?? this.harnesses.workspaceOf(ref) };
+            this.harnesses.remember(owner);
+            const next = this.store.update(record.id, { owner });
+            this.log(`audit: started the session ${sessionKeyOf(owner)} for ${record.id}, now its owner${on}${from}, asked by ${this.askedBy(req, name)}`);
+            this.wake.handOff(record.id, owner, "assign");
+            await this.wake.deliverWaiting(record.id, owner);
+            const answer = { artifact: this.artifactView(next), started: true, session: result2.session };
             return sendJson(res, 200, answer);
           }
           case R.update: {
@@ -58681,7 +59165,8 @@ function describeCaps(caps) {
     caps.commands?.names.length ? `commands ${caps.commands.names.join(", ")}${caps.commands.menu ? " (menu)" : ""}` : "no commands",
     `library ${caps.library ?? "(not said)"}`,
     caps.sample && typeof caps.sample === "object" ? `sample${caps.sample.stream ? " stream" : ""}${caps.sample.tools ? " tools" : ""}${caps.sample.images ? " images" : ""}` : "no sample",
-    caps.mcp === true ? "mcp (lends its servers)" : "no mcp"
+    caps.mcp === true ? "mcp (lends its servers)" : "no mcp",
+    caps.sessions?.start === true ? `sessions start${caps.sessions.models === true ? " models" : ""} (starts new sessions${caps.sessions.models === true ? ", lists its models" : ""})` : "no session start"
   ];
   return parts.join("; ");
 }
@@ -58747,6 +59232,22 @@ var profileStep = {
     }
     if (run2.caps.mcp === true && !run2.hello?.features.includes("mcp.proxy")) {
       found2.push({ status: "warn", message: "Conformance profile: the adapter declares caps.mcp, but the daemon does not list the feature mcp.proxy", fix: "Update the Open Artifact runtime this computer runs." });
+    }
+    if (run2.caps.sessions?.start !== true) {
+      found2.push(na("profile", "the host does not take session.start (caps.sessions.start)", "The person hands an artifact no session owns to one of its sessions that is online, or its agent adopts it."));
+    } else if (!run2.hello?.features.includes("session.start")) {
+      found2.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.start, but the daemon does not list the feature session.start", fix: "Update the Open Artifact runtime this computer runs." });
+    } else {
+      found2.push(na("profile", "the host starts a new session when the person picks it for an artifact no session owns (session.start)", "Needs a person picking the app in an artifact's page; it is never sent by an agent or by doctor."));
+    }
+    if (run2.caps.sessions?.models === true) {
+      if (run2.caps.sessions.start !== true) {
+        found2.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models without caps.sessions.start, so it is never asked for its models", fix: "Declare caps.sessions.start and answer session.start too, or leave sessions.models out." });
+      } else if (!run2.hello?.features.includes("session.models")) {
+        found2.push({ status: "warn", message: "Conformance profile: the adapter declares caps.sessions.models, but the daemon does not list the feature session.models", fix: "Update the Open Artifact runtime this computer runs." });
+      } else {
+        found2.push(na("profile", "the host lists the models a new session can run on, for the person to pick one (session.models)", "Asked when a person is about to pick the app in an artifact's page; doctor does not send it."));
+      }
     }
     if (!run2.caps.tools) found2.push({ status: "warn", message: "Conformance profile: the adapter did not say how its agent reaches the tools (caps.tools)", fix: 'Say caps.tools: "native", "mcp" or "cli" in hello.' });
     const markers = profile.markers ?? [];
@@ -59501,7 +60002,7 @@ init_src2();
 init_client2();
 import { createInterface as createInterface2 } from "node:readline";
 var MAX_LINE2 = 64 << 20;
-var DAEMON_CALLS = ["wake.deliver", "host.open", "shell.event", "sample.create", "mcp.listTools", "mcp.callTool"];
+var DAEMON_CALLS = ["wake.deliver", "host.open", "shell.event", "sample.create", "mcp.listTools", "mcp.callTool", "session.start", "session.models"];
 async function runStdioBridge(options) {
   const { harness, output, log } = options;
   if (!HARNESS_NAME.test(harness)) throw new OpenArtifactError("invalid_argument", `--harness ${harness}: a harness name is lowercase letters, digits, . _ -.`);
@@ -59538,7 +60039,11 @@ async function runStdioBridge(options) {
       "sample.create": !!declared.sample,
       // The app's MCP servers lent to pages, and with them `mcp.cancel` down.
       "mcp.listTools": declared.mcp === true,
-      "mcp.callTool": declared.mcp === true
+      "mcp.callTool": declared.mcp === true,
+      // A new session of the app, which the person picked for an artifact no session owns.
+      "session.start": declared.sessions?.start === true,
+      // The models such a session can run on: asked only of a host that takes `session.start` too.
+      "session.models": declared.sessions?.start === true && declared.sessions.models === true
     };
     const handlers = {};
     for (const method of DAEMON_CALLS) if (forwards[method]) handlers[method] = (p) => callHost(method, p);
