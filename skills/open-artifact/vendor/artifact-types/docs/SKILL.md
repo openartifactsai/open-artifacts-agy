@@ -57,7 +57,7 @@ rendering of it: `designs/hiring-plan-2027/`).
 | `open-artifact read <root> <tab> --view` / `--parent <id>` | The whole tab, or one block, in full: every text run with its id. |
 | `open-artifact read <root> <tab> --search <text>` | Every place the words stand (any case): block, text, and the range of char ids. |
 | `open-artifact read <root> <tab> --markdown` / `--since <rev>` | The tab as markdown / what changed since that rev (here: `unchanged`, or the whole tab again with `full`). |
-| `open-artifact read <root> <tab> --suggestions` | The open suggestions in the tab (Suggesting). |
+| `open-artifact read <root> <tab> --suggestions [--at <rev>]` | The open suggestions in the tab (Suggesting); with `--at`, the ones the newest kept version at or before that rev held. The answer names the rev it read. |
 | `open-artifact read <root> <tab> --history` / `--at <rev>` | The tab's versions / the tab as a version left it (Versions). |
 | `open-artifact update <root> <call>` | Ops on one tab: `{"tab": "<tab>", "ops": [...]}`, optionally with `ifRev`, or `"suggest": true` to propose them (Suggesting). All or nothing. |
 | `open-artifact batch <root> <call>` | Several members in one go, all or nothing: new tabs, their content, renames, dropdown lists (`reference/tabs.md`). |
@@ -84,9 +84,11 @@ rendering of it: `designs/hiring-plan-2027/`).
 - A refused call prints `{"ok": false, "code", "message", "data"?}` and exits 1; nothing of it was written. Its
   message says what to fix; fix that, don't resend it unchanged. A usage error prints `{"error", "message"}` on
   stderr and exits 2.
-- **While the page's server has the doc open**, every call goes through it: the open pages show a write at once,
-  and the server is the only writer, so never edit the JSON files by hand. A server started before the skill was
-  updated keeps the old code: `stop`, then `open`.
+- **While the page's server has the doc open**, send your calls through it: the open pages show a write at once.
+  The commands here find a server `open` started and go through it; under Open Artifact, run them with its
+  `Artifact call` tool. A command that cannot reach the server (a sandbox without local network) writes the folder
+  itself: it waits for a write in progress, and the open pages show it a moment later. Never edit the JSON files by
+  hand. A server started before the skill was updated keeps the old code: `stop`, then `open`.
 - `open` starts a server on this machine: if your commands run in a sandbox without local network, run `open`,
   `share` and `wait` with local network allowed, asking for that permission if your commands need approval.
   Commands that only read and write files work in the sandbox. The page's address changes when the server
@@ -179,7 +181,8 @@ The outline is XML, one line a block:
 - Containers: `list` (`kind`: `bullet`, `ordered`, `check`) holds `listItem`s (`checked` in a check list), which
   start with a paragraph and can go on with any blocks; `table` holds `tableRow`s, which hold `cell`s (`header`,
   `background`), which hold paragraphs and lists only; `blockquote` holds blocks. A code block holds plain text: no
-  marks, no chips. The page can't open a tab that breaks these, so a call that would is refused whole with
+  marks, no chips. A picture with its caption is one `figure`: first an embed or a paragraph holding an image, then
+  the paragraphs that caption it. The page can't open a tab that breaks these, so a call that would is refused whole with
   `shape_mismatch` (`data.need`, `data.got`): a code block goes beside a table, not in a cell. The outline folds
   containers to `<gap blocks='n'/>`; `--parent <id>` shows one in full.
 - A picture is `<media blob='blob/<id>' …/>` inside a paragraph (Pictures).

@@ -630,7 +630,7 @@ var init_harness = __esm({
     HARNESS_SUBPROTOCOL = "open-artifact-harness";
     PROTOCOL_MIN = 1;
     PROTOCOL_MAX = 1;
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held"]);
     PROFILE_RULES_MAX = 4e3;
     INBOX_RETURN_MAX = 500;
     RPC_ERRORS = {
@@ -1197,13 +1197,14 @@ function toolDefinitions(remote2 = { any: false, actions: false }) {
     };
   });
 }
-var ARTIFACT_ACTIONS, DATA_ACTIONS, COMMENTS_ACTIONS, PUBLISH_FILES_FIX, LIST_FILE_KEYS, ARTIFACT_PANELS, ARTIFACT_SCHEMA, DATA_SCHEMA, COMMENTS_SCHEMA, TOOL_SCHEMAS, TOOL_DESCRIPTIONS, TOOL_ANNOTATIONS, TOOL_ACTION_KINDS, TOOL_REMOTE_ACTIONS, TOOL_DEFINITIONS;
+var ARTIFACT_ACTIONS, DATA_ACTIONS, COMMENTS_ACTIONS, TAKE_OVER_OTHER_HOME, PUBLISH_FILES_FIX, LIST_FILE_KEYS, ARTIFACT_PANELS, ARTIFACT_SCHEMA, DATA_SCHEMA, COMMENTS_SCHEMA, TOOL_SCHEMAS, TOOL_DESCRIPTIONS, TOOL_ANNOTATIONS, TOOL_ACTION_KINDS, TOOL_REMOTE_ACTIONS, TOOL_DEFINITIONS;
 var init_tools = __esm({
   "packages/protocol/src/tools.ts"() {
     "use strict";
     ARTIFACT_ACTIONS = ["quickstart", "list", "publish", "read", "open", "call", "adopt", "delete", "share"];
     DATA_ACTIONS = ["get", "list", "query", "set", "update", "delete", "str_replace", "batch"];
     COMMENTS_ACTIONS = ["read", "reply", "resolve", "reopen", "wait"];
+    TAKE_OVER_OTHER_HOME = "If adopt answers that there is no such artifact, your Open Artifact uses another home than the app this message came from: do not adopt its folder (the app would not see your changes); tell the person, in one line, to send it from an app on your home or to connect you to the app's.";
     PUBLISH_FILES_FIX = 'files: {"<rel/path>": "<text>"}, {"<rel/path>": {"content": "<base64>", "encoding": "base64"}}, or null to delete it.';
     LIST_FILE_KEYS = /* @__PURE__ */ new Set(["path", "content", "encoding"]);
     ARTIFACT_PANELS = ["share", "export"];
@@ -1878,7 +1879,9 @@ beyond it (running commands, sending things, opening links).`;
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
   with a line that says why you have it. When that line says the person made it or picked you for it, call
   \`Artifact {action: "adopt", url}\` first for its type's instructions, unless you just did. One started blank may
-  already hold the person's own writing: read it before you change it, and revise rather than replace.`,
+  already hold the person's own writing: read it before you change it, and revise rather than replace. When adopt
+  answers that there is no such artifact, the message came from an Open Artifact app on another home: do not adopt its
+  folder (that app would not see your changes); tell the person in one line.`,
       "Delete an artifact, or adopt one that another session owns, only when the person asks. Deleting keeps its folder: tell them so."
     ];
     NEW_TYPE_TEXT = `## A new type: \`/{{command}} new-type\`
@@ -4045,7 +4048,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@open-artifact/daemon",
-      version: "0.20.0",
+      version: "0.21.0",
       private: true,
       type: "module",
       description: "The Open Artifact daemon (`open-artifact`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -4057,10 +4060,10 @@ var init_package = __esm({
         "./client": "./src/client.ts"
       },
       dependencies: {
-        "@open-artifact/harness-kit": "0.20.0",
-        "@open-artifact/model-gateway": "0.20.0",
-        "@open-artifact/protocol": "0.20.0",
-        "@open-artifact/server-sdk": "0.20.0"
+        "@open-artifact/harness-kit": "0.21.0",
+        "@open-artifact/model-gateway": "0.21.0",
+        "@open-artifact/protocol": "0.21.0",
+        "@open-artifact/server-sdk": "0.21.0"
       },
       license: "Apache-2.0"
     };
@@ -6779,7 +6782,7 @@ button[hidden]{display:none}
 .stage{position:relative;flex:1;min-height:560px}
 body.full .stage,body.library .stage{min-height:0}
 .stage>p{position:absolute;inset:0;margin:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;color:var(--muted)}
-iframe{position:relative;display:block;border:0;width:100%;height:100%;background:transparent}
+iframe{position:absolute;inset:0;display:block;border:0;width:100%;height:100%;background:transparent}
 iframe:not([src]){display:none}
 .notice{position:absolute;left:12px;right:12px;top:12px;z-index:1;display:flex;flex-direction:column;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg);box-shadow:0 4px 18px rgba(0,0,0,.14)}
 .notice[hidden],.notice .row[hidden]{display:none}
@@ -6809,6 +6812,8 @@ iframe:not([src]){display:none}
   /* How long the page has to greet the view once its frame loaded, to load at all, and the host to open a link. */
   var HELLO_MS=4000,LOAD_MS=15000,LINK_MS=3000;
   var data=null,home=null,libOrigin='',nextId=1,pending={},mode='inline',modes=[],told=0,caps=null,library=false;
+  /* The address in the frame: what frame() loaded, or where the page said it went since; '' when not known. */
+  var framed='';
   var shown=false,stuck=false,blocked=false,linkOff=false,timer=0;
   var root=document.documentElement,$=function(id){return document.getElementById(id);};
   function post(m){window.parent.postMessage(m,'*');}
@@ -6871,6 +6876,7 @@ iframe:not([src]){display:none}
     f.addEventListener('load',loaded);
     shown=false;stuck=false;blocked=false;clearTimeout(timer);render();
     timer=setTimeout(fail,LOAD_MS);
+    framed=url;
     f.setAttribute('src',url);
   }
   /* The host's content policy refused the frame (Codex keeps http pages out of its cards): no wait, and no Retry. */
@@ -6881,7 +6887,8 @@ iframe:not([src]){display:none}
     if(at!==new URL(data.view_url,location.href).origin)return;
     blocked=true;clearTimeout(timer);fail();
   });
-  function show(d){
+  /* Shows an artifact, or the library (no url). With here, the frame is already there: the bar follows, the frame stays. */
+  function show(d,here){
     if(!d||(!d.url&&!d.view_url))return;
     data=d;
     library=!d.url;
@@ -6893,7 +6900,8 @@ iframe:not([src]){display:none}
     $('open').disabled=!d.view_url;
     $('send').disabled=library;
     syncSend();
-    if(d.view_url&&$('page').getAttribute('src')!==d.view_url)frame(d.view_url);
+    if(here!==undefined)framed=here;
+    else if(d.view_url&&framed!==d.view_url)frame(d.view_url);
     size();
   }
   function linkFailed(){linkOff=true;render();}
@@ -6910,11 +6918,24 @@ iframe:not([src]){display:none}
     if(e.source&&e.source===$('page').contentWindow){
       if(!m||typeof m.openArtifact!=='string')return;
       landed();
-      if(!library||!data||!data.view_url||e.origin!==new URL(data.view_url,location.href).origin)return;
-      /* The library page: it says hello, then asks for the artifacts a card or a tile opens. */
-      if(m.openArtifact==='home_hello'){libOrigin=e.origin;helloLibrary();}
-      else if(m.openArtifact==='open_artifact'&&typeof m.id==='string'&&/^art_[0-9a-z]+$/.test(m.id)){
-        show({url:'open-artifact://artifact/'+m.id,view_url:new URL('/a/'+m.id,data.view_url).href,title:typeof m.title==='string'?m.title:'',type:typeof m.type==='string'?m.type:''});
+      if(!data||!data.view_url||e.origin!==new URL(data.view_url,location.href).origin)return;
+      var str=function(v){return typeof v==='string'?v:'';},art=function(id){return typeof id==='string'&&/^art_[0-9a-z]+$/.test(id);};
+      /* A home page says hello: the library page, or the home page the Shell went to (its close button, All artifacts).
+         Away from the library, the view goes back to it where the frame now is; with no library of its own (a card in
+         the conversation), that page becomes its library. */
+      if(m.openArtifact==='home_hello'){
+        if(!library)show(home||{title:'Open Artifact',view_url:new URL('/',e.origin).href},'');
+        libOrigin=e.origin;helloLibrary();
+      }
+      /* The Shell says which artifact it shows (it may have switched in the frame): the bar, Open in browser and Send
+         comments follow it. */
+      else if(m.openArtifact==='shell_hello'&&art(m.id)){
+        var url='open-artifact://artifact/'+m.id,at=new URL('/a/'+m.id,e.origin).href;
+        if(library||data.url!==url)show({url:url,view_url:at,title:str(m.title),type:str(m.type)},at);
+      }
+      /* The library page asks for the artifact a card or a tile opens. */
+      else if(library&&m.openArtifact==='open_artifact'&&art(m.id)){
+        show({url:'open-artifact://artifact/'+m.id,view_url:new URL('/a/'+m.id,data.view_url).href,title:str(m.title),type:str(m.type)});
       }
       return;
     }
@@ -49044,7 +49065,7 @@ function deliverAnswer(answer) {
   const session = typeof raw.session === "string" && raw.session.length > 0 && raw.session.length <= 256 && !/[\x00-\x1f]/.test(raw.session) ? raw.session : null;
   return { status: raw.status, ...session ? { session } : {} };
 }
-var UNOWNED_KEY, NUDGE_REPEAT_MS, STATUSES, WakeRouter;
+var UNOWNED_KEY, NUDGE_REPEAT_MS, HELD, STATUSES, WakeRouter;
 var init_wake2 = __esm({
   "packages/daemon/src/wake.ts"() {
     "use strict";
@@ -49053,7 +49074,8 @@ var init_wake2 = __esm({
     init_store();
     UNOWNED_KEY = "unowned";
     NUDGE_REPEAT_MS = 5 * 6e4;
-    STATUSES = /* @__PURE__ */ new Set(["delivered", "resumed", "queued", "drafted", "failed"]);
+    HELD = Symbol("held");
+    STATUSES = /* @__PURE__ */ new Set(["delivered", "resumed", "queued", "drafted", "held", "failed"]);
     WakeRouter = class {
       options;
       pending = /* @__PURE__ */ new Map();
@@ -49125,9 +49147,13 @@ var init_wake2 = __esm({
        * started it.
        */
       async send(target, payload) {
-        return await this.live(target, payload) ?? this.inboxed(target, { kind: "wake", ...payload }, payload);
+        const live = await this.live(target, payload);
+        return live === HELD || !live ? this.inboxed(target, { kind: "wake", ...payload }, payload, { nudge: live !== HELD }) : live;
       }
-      /** Delivers a message live when `target`'s adapter takes it (any answer but `failed`); `null` when none did. */
+      /**
+       * Delivers a message live when `target`'s adapter takes it (any answer but `failed` or `held`); `null` when none did,
+       * {@link HELD} when the adapter left it in the inbox and starts the turn itself.
+       */
       async live(target, payload) {
         const { log, emit } = this.options;
         const id = payload.artifactId;
@@ -49140,6 +49166,10 @@ var init_wake2 = __esm({
           })
         );
         const status = answer?.status;
+        if (status === "held") {
+          log(`wake ${id} -> ${sessionKeyOf(target)} held: its adapter starts the turn`);
+          return HELD;
+        }
         if (!status || status === "failed") return null;
         const session = answer.session && answer.session !== target.session ? answer.session : void 0;
         log(`wake ${id} -> ${sessionKeyOf(target)} (${status}${session ? `, taken by ${session}` : ""})`);
@@ -49149,16 +49179,17 @@ var init_wake2 = __esm({
       }
       /**
        * Puts a message in `target`'s inbox (the unowned inbox when `target` is `null`), where an open wait takes it at
-       * once, and nudges the session when its harness needs that. `item` keeps its `at` when it has one.
+       * once, and nudges the session when its harness needs that (not when its adapter held it: `nudge: false`). `item`
+       * keeps its `at` when it has one.
        */
-      inboxed(target, item, payload) {
+      inboxed(target, item, payload, how = {}) {
         const { inbox, log, emit } = this.options;
         const id = payload.artifactId;
         const key = target && sessionKeyOf(target) || UNOWNED_KEY;
         const waiting = inbox.count(key) > 0;
         const { taken } = inbox.append(key, item);
         log(`wake ${id} -> inbox ${key}${taken ? " (taken by a wait)" : ""}`);
-        if (!taken && target && this.options.nudge) {
+        if (!taken && target && this.options.nudge && how.nudge !== false) {
           const last = this.nudged.get(key);
           if (waiting && last !== void 0 && Date.now() - last < NUDGE_REPEAT_MS) {
             log(`wake ${id}: ${key} already nudged; joins its inbox`);
@@ -49220,10 +49251,13 @@ var init_wake2 = __esm({
           if (!message4) continue;
           const payload = { artifact: message4.artifact ?? artifactUrl(id), artifactId: id, text: message4.text, source: message4.source };
           let result2 = null;
+          let held = false;
           try {
-            result2 = await this.live(owner, payload);
+            const live = await this.live(owner, payload);
+            held = live === HELD;
+            result2 = live === HELD ? null : live;
           } finally {
-            if (!result2) result2 = this.inboxed(owner, message4, payload);
+            if (!result2) result2 = this.inboxed(owner, message4, payload, { nudge: !held });
           }
           results.push(result2);
         }
@@ -50813,8 +50847,8 @@ var init_artifact_import = __esm({
     init_src();
     init_zip();
     ARTIFACT_IMPORT_LIMITS = {
-      /** The zip itself, bytes. */
-      zipBytes: 512 * 1024 * 1024,
+      /** The zip itself, bytes: room for a design's 1 GB and its history. */
+      zipBytes: 1536 * 1024 * 1024,
       /** Files, at most (what a plain zip holds). */
       files: 65535,
       /** Everything unpacked, bytes. */
@@ -53701,7 +53735,7 @@ ${rules}` };
           `- Do not run the script's open, serve, share or wait commands: Open Artifact serves the page. The person shares it from the page's Share panel (Artifact {action: "open", url, panel: "share"}).`,
           `- Comments and requests sent from the page come to you as "${COMMENT_HEADER}" / "${REQUEST_HEADER}" messages; read them with ArtifactComments {action: "read", url} and answer with {action: "reply", url, thread_id, text}.`,
           type.store === "db" ? `- The document store: ArtifactData (${DATA_ACTIONS.join(", ")}).` : null,
-          type.store === "doc" ? "- The doc is written through its actions (create, read, update, batch, delete, export, import with Artifact call), never with Artifact publish files." : null,
+          type.store === "doc" ? "- The doc is written through its actions (create, read, update, batch, delete, export, import with Artifact call), never with Artifact publish files. Run them with Artifact call rather than the type's script: the call goes through the open page's server, and the page shows each write at once." : null,
           "- The person may edit the files from the page: read them again before changing them.",
           ((where2) => where2.remote ? `- This type runs on another computer (${where2.origin}): its page, actions, documents and comments are there. Pass content, not paths on this computer: a call with one is refused.` : null)(typeLocation(type)),
           opening === "after_first_write" ? `- Write the content first${check ? ", then run check" : ""}. The page opens for the person after your first write.` : opening === "now" ? `- The page is open for the person and shows your writes as they land${check ? "; run check once the content is written" : ""}.` : type.openArtifact?.openEarly === true ? `- Show the page right after your first playable batch (never while empty), before finishing the rest so the person watches changes arrive live: ${SHOW_IT}${check ? "; run check once everything is written" : ""}.` : check ? `- Write the content first, then run check, then show it: ${SHOW_IT}.` : `- Write the content first, then show it: ${SHOW_IT}.`
@@ -54238,9 +54272,24 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         if (!given || typeof given !== "object" || Array.isArray(given)) throw new OpenArtifactError("invalid_argument", "args: an object of the action's arguments.");
         return this.action(record, args.name, given, void 0, caller2);
       }
+      /**
+       * An adopt of an artifact this home has no record of. A take-over prompt names an artifact of the home that made it:
+       * one copied from an app on another home (a development app's own) reaches here. Adopting its folder instead would
+       * make a second record on it, whose writes the app's page never sees, so the error says so.
+       */
+      notHere(url) {
+        throw new OpenArtifactError(
+          "not_found",
+          `No artifact ${JSON.stringify(url)} in this Open Artifact (home ${openArtifactHome2()}). If a take-over message gave you this url, the Open Artifact app it came from uses another home: what you write here never reaches its page.`,
+          {
+            fix: `Do not adopt the artifact's folder: the app would still not see your changes. Tell the person, in one line, to send the message from an Open Artifact app on this home, or to connect you to the app's home. To start a new artifact here instead, call Artifact {action: "quickstart"}.`
+          }
+        );
+      }
       async adopt(args, caller2) {
         if (args.url) {
-          const record2 = this.o.store.require(args.url);
+          const id = artifactIdOf(args.url);
+          const record2 = id ? this.o.store.get(id) ?? this.notHere(args.url) : this.o.store.require(args.url);
           const workspace2 = this.workspaceDirectory(caller2);
           if (workspace2) workspace2.resolve(record2.workspaceDirectory ? this.o.store.authorizedRoot(record2) : record2.root);
           const owner = record2.owner ? sessionKeyOf(record2.owner) : null;
@@ -54774,7 +54823,7 @@ function listenOn(server, port, host) {
 }
 function takeOverPrompt(record, typeTitle) {
   const url = artifactUrl(record.id);
-  return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer.`;
+  return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer. ${TAKE_OVER_OTHER_HOME}`;
 }
 async function startDaemon(options = {}) {
   const daemon3 = new Daemon(options);
@@ -59176,7 +59225,8 @@ function exitWithHolders(options = {}) {
 init_package();
 var argv = process.argv.slice(2);
 var USAGE = `open-artifact daemon run [--port <n>] | ensure | status | stop | restart
-open-artifact mcp [--harness <name>] [--channel]     stdio MCP server, bridged to the daemon (--channel: push comment notices, claude/channel)
+open-artifact mcp [--harness <name>] [--session-env <VAR>] [--channel]   stdio MCP server, bridged to the daemon
+                                                     (--session-env: the variable that holds the session id; --channel: push comment notices, claude/channel)
 open-artifact types [list] [--workspace <dir>]   the types here (JSON): scope, source (builtin | local | installed), version, uid…
 open-artifact types new <id> [--scope user|project] [--template page|data] [--name <name>]
                                                      make a starter type (default: in the user root, the page template)
@@ -59267,7 +59317,8 @@ function die(message4, code = 1) {
   throw new CommandEnded(code);
 }
 function sessionFromEnv(harness) {
-  const variable = harnessProfile(harness).sessionEnv;
+  const named2 = flag("session-env");
+  const variable = named2 && /^[A-Z_][A-Z0-9_]*$/.test(named2) ? named2 : harnessProfile(harness).sessionEnv;
   return process.env.OPEN_ARTIFACT_SESSION ?? (variable ? process.env[variable] : void 0);
 }
 function caller() {

@@ -439,7 +439,7 @@ var HARNESS_FEATURES;
 var init_harness = __esm({
   "packages/protocol/src/harness.ts"() {
     "use strict";
-    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy"]);
+    HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held"]);
   }
 });
 
@@ -1234,8 +1234,8 @@ var init_pending = __esm({
           options.onSettled?.();
           return Promise.reject(signal.reason);
         }
-        return new Promise((resolve18, reject2) => {
-          const entry = { meta: options.meta, resolve: resolve18, reject: reject2, timer: void 0, options, onAbort: void 0 };
+        return new Promise((resolve19, reject2) => {
+          const entry = { meta: options.meta, resolve: resolve19, reject: reject2, timer: void 0, options, onAbort: void 0 };
           this.calls.set(key, entry);
           this.arm(key, entry, options.timeoutMs);
           if (signal) {
@@ -1751,11 +1751,11 @@ function lanAddresses(interfaces = networkInterfaces()) {
   return [...rank.keys()].sort((a, b) => rank.get(a) - rank.get(b));
 }
 function answers(host, port) {
-  return new Promise((resolve18) => {
+  return new Promise((resolve19) => {
     const socket = connect({ host, port });
     const done2 = (taken) => {
       socket.destroy();
-      resolve18(taken);
+      resolve19(taken);
     };
     socket.setTimeout(300, () => done2(false));
     socket.once("connect", () => done2(true));
@@ -1766,23 +1766,23 @@ async function answersAnyPort(address) {
   const server = createServer();
   let port = 0;
   try {
-    port = await new Promise((resolve18, reject2) => {
+    port = await new Promise((resolve19, reject2) => {
       server.once("error", reject2);
-      server.listen(0, address, () => resolve18(server.address()?.port ?? 0));
+      server.listen(0, address, () => resolve19(server.address()?.port ?? 0));
     });
   } catch {
     return false;
   } finally {
-    await new Promise((resolve18) => server.close(() => resolve18()));
+    await new Promise((resolve19) => server.close(() => resolve19()));
   }
   return port > 0 && answers(address, port);
 }
 function listen(server, port, host) {
-  return new Promise((resolve18, reject2) => {
+  return new Promise((resolve19, reject2) => {
     server.once("error", reject2);
     server.listen(port, host, () => {
       server.off("error", reject2);
-      resolve18();
+      resolve19();
     });
   });
 }
@@ -2382,12 +2382,12 @@ function stopChild(child2, options) {
   if (hasExited(child2)) return Promise.resolve(true);
   const { graceMs, endStdin = false, settleMs = 1e3 } = options;
   const signal = options.signal === void 0 ? "SIGTERM" : options.signal;
-  return new Promise((resolve18) => {
+  return new Promise((resolve19) => {
     let timer;
     const finish = (exited) => {
       clearTimeout(timer);
       child2.off("exit", onExit);
-      resolve18(exited);
+      resolve19(exited);
     };
     const onExit = () => finish(true);
     child2.once("exit", onExit);
@@ -3425,11 +3425,11 @@ function parseDelimitedRows(text, separator) {
   return rows;
 }
 function parseDelimitedTable(text, separator) {
-  const parsed2 = parseDelimitedRows(text, separator).filter((cells) => !(cells.length === 1 && (cells[0] ?? "").trim() === ""));
-  const header = parsed2[0];
+  const parsed3 = parseDelimitedRows(text, separator).filter((cells) => !(cells.length === 1 && (cells[0] ?? "").trim() === ""));
+  const header = parsed3[0];
   if (header === void 0) return null;
   const columns = normalizeColumnNames(header);
-  const rows = parsed2.slice(1).map((cells) => {
+  const rows = parsed3.slice(1).map((cells) => {
     const row = /* @__PURE__ */ Object.create(null);
     columns.forEach((column, index) => {
       row[column] = normalizeCellValue((cells[index] ?? "").trim()) || null;
@@ -3792,8 +3792,8 @@ function parseParameters(value2) {
   const record = asRecord(value2);
   const params = /* @__PURE__ */ Object.create(null);
   for (const name of Object.keys(record).filter(isValidParameterName)) {
-    const parsed2 = parseParameterValue(record[name]);
-    if (parsed2 !== void 0) params[name] = parsed2;
+    const parsed3 = parseParameterValue(record[name]);
+    if (parsed3 !== void 0) params[name] = parsed3;
   }
   return params;
 }
@@ -6999,7 +6999,7 @@ function normalizeTokens(input) {
     declaredColors.push({ name, usage: clamp(e.usage, TOKEN_LIMITS.usage), declared });
   }
   const byName = new Map(declaredColors.map((token2) => [token2.name, token2]));
-  const resolve18 = (name, theme, seen) => {
+  const resolve19 = (name, theme, seen) => {
     const token2 = byName.get(name);
     if (!token2) return null;
     const text = token2.declared[theme] ?? token2.declared[firstTheme];
@@ -7007,12 +7007,12 @@ function normalizeTokens(input) {
     const target = aliasTarget(text);
     if (!target) return text;
     if (seen.includes(target) || seen.length >= TOKEN_LIMITS.aliasDepth) return null;
-    return resolve18(target, theme, [...seen, target]);
+    return resolve19(target, theme, [...seen, target]);
   };
   for (const token2 of declaredColors) {
     const resolved = {};
     for (const theme of themeIds) {
-      const value2 = resolve18(token2.name, theme, [token2.name]);
+      const value2 = resolve19(token2.name, theme, [token2.name]);
       if (value2) {
         resolved[theme] = value2;
       } else if (token2.declared[theme] !== void 0) {
@@ -8427,13 +8427,13 @@ import { createInterface } from "node:readline";
 function raceSignal(promise, signal) {
   if (!signal) return promise;
   if (signal.aborted) return Promise.reject(signal.reason);
-  return new Promise((resolve18, reject2) => {
+  return new Promise((resolve19, reject2) => {
     const onAbort = () => reject2(signal.reason);
     signal.addEventListener("abort", onAbort, { once: true });
     promise.then(
       (value2) => {
         signal.removeEventListener("abort", onAbort);
-        resolve18(value2);
+        resolve19(value2);
       },
       (error) => {
         signal.removeEventListener("abort", onAbort);
@@ -8658,8 +8658,8 @@ var init_mcp_client = __esm({
         });
         this.child = child2;
         try {
-          await new Promise((resolve18, reject2) => {
-            child2.once("spawn", resolve18);
+          await new Promise((resolve19, reject2) => {
+            child2.once("spawn", resolve19);
             child2.once("error", reject2);
           });
         } catch (error) {
@@ -8873,13 +8873,13 @@ function connectorConfigOf(value2, env = process.env) {
   if (typeof value2.url === "string" && value2.url) {
     if (value2.type === "sse") throw new Error("The older SSE transport is not supported; use the server's Streamable HTTP endpoint.");
     const url = expandVariables(value2.url, env);
-    let parsed2;
+    let parsed3;
     try {
-      parsed2 = new URL(url);
+      parsed3 = new URL(url);
     } catch {
       throw new Error(`Not a URL: ${url}`);
     }
-    if (parsed2.protocol !== "http:" && parsed2.protocol !== "https:") throw new Error(`Not an http(s) URL: ${url}`);
+    if (parsed3.protocol !== "http:" && parsed3.protocol !== "https:") throw new Error(`Not an http(s) URL: ${url}`);
     const headers = stringMap(value2.headers, "headers", env);
     return { url, ...headers ? { headers } : {}, ...typeof value2.type === "string" ? { type: value2.type } : {}, ...disabled };
   }
@@ -9221,7 +9221,7 @@ var init_comments = __esm({
           return thread;
         });
       }
-      addMessage(threadId, author, text, { resolve: resolve18 = false, to, assignee } = {}) {
+      addMessage(threadId, author, text, { resolve: resolve19 = false, to, assignee } = {}) {
         const body = checkText(text);
         const recipients = checkTo(to);
         const assigns = assignee === void 0 ? void 0 : checkAssignee(assignee, author);
@@ -9235,7 +9235,7 @@ var init_comments = __esm({
             if (thread.agent?.unaskedAt) message.joined = true;
             const { unaskedAt: _answered, ...agent } = thread.agent ?? { status: "replied" };
             thread.agent = { ...agent, status: "replied", repliedAt: at2 };
-            if (resolve18) setStatus(thread, "resolved", at2, author);
+            if (resolve19) setStatus(thread, "resolved", at2, author);
           } else if (thread.status === "resolved") {
             setStatus(thread, "open", at2);
           }
@@ -9283,9 +9283,19 @@ var init_comments = __esm({
           return thread;
         });
       }
-      move(threadId, anchor, location) {
+      /**
+       * Re-anchors a thread. With `check` (a pin dragged in the page), the move is refused unless the one moving it
+       * started the thread or owns the artifact (403), and unless the thread is still open at the anchor the page saw,
+       * `check.from` (409 `comment_changed`): someone else moved, resolved or deleted it first.
+       */
+      move(threadId, anchor, location, check) {
         return this.mutate((doc) => {
           const thread = this.find(doc, threadId);
+          if (check) {
+            const first = thread.messages[0];
+            if (!check.owner && !(first && sameAuthor(first.author, check.by))) throw new FrameError("forbidden", "Only the person who started this comment, or the owner, can move it.", 403);
+            if (thread.anchor !== check.from || thread.status !== "open") throw new FrameError("comment_changed", "This comment changed before it could be moved.", 409);
+          }
           thread.anchor = typeof anchor === "string" ? anchor : JSON.stringify(anchor ?? null);
           if (isObject(location)) thread.location = location;
           thread.updatedAt = now();
@@ -9382,6 +9392,8 @@ function toHttpError(error) {
       return new HttpError(400, "invalid", message, extra);
     case "conflict":
       return new HttpError(409, "conflict", message, extra);
+    case "comment_changed":
+      return new HttpError(409, "conflict", message);
     case "not_found":
       return new HttpError(404, "not_found", message);
     case "forbidden":
@@ -9761,7 +9773,7 @@ var init_db_host = __esm({
             const failure = error;
             const sharingViolation = process.platform === "win32" && failure?.syscall === "rename" && failure.dest === this.comments.file && (failure.code === "EPERM" || failure.code === "EACCES" || failure.code === "EBUSY");
             if (!sharingViolation || delay > 320) throw toHttpError(error);
-            await new Promise((resolve18) => setTimeout(resolve18, delay));
+            await new Promise((resolve19) => setTimeout(resolve19, delay));
           }
         }
       }
@@ -9891,7 +9903,9 @@ var init_db_host = __esm({
             postOnly();
             const body = await readJson(req, MAX_COMMENT_BODY);
             if (typeof body.anchor !== "string") throw new HttpError(400, "invalid", "anchor is a string.");
-            const thread = await this.writeComment(() => this.comments.move(body.threadId, body.anchor, body.location));
+            if (body.from !== void 0 && typeof body.from !== "string") throw new HttpError(400, "invalid", "from is a string.");
+            const check = body.from === void 0 ? void 0 : { from: body.from, by: this.viewer(as?.name), owner: !as || as.role === "owner" };
+            const thread = await this.writeComment(() => this.comments.move(body.threadId, body.anchor, body.location, check));
             this.commentsChanged();
             sendJson(res, 200, { thread: pageThread(thread) });
             return true;
@@ -9943,6 +9957,12 @@ var init_db_host = __esm({
                 return this.db.readDoc(path20);
               } catch {
                 return null;
+              }
+            }, (collection) => {
+              try {
+                return this.db.listCollection(collection).map((doc) => doc.data);
+              } catch {
+                return [];
               }
             });
             if (problem) throw new HttpError(400, "invalid", `${problem.message} Nothing was written.`, { refused: problem.code });
@@ -10259,9 +10279,9 @@ function dateOfSerial(serial) {
   return `${pad(d.getUTCFullYear(), 4)}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 }
 function timeOfSerial(serial) {
-  let seconds = Math.round((serial - Math.floor(serial)) * 86400);
-  if (seconds >= 86400) seconds = 86399;
-  return `${pad(Math.floor(seconds / 3600))}:${pad(Math.floor(seconds / 60) % 60)}:${pad(seconds % 60)}`;
+  let seconds2 = Math.round((serial - Math.floor(serial)) * 86400);
+  if (seconds2 >= 86400) seconds2 = 86399;
+  return `${pad(Math.floor(seconds2 / 3600))}:${pad(Math.floor(seconds2 / 60) % 60)}:${pad(seconds2 % 60)}`;
 }
 function dateTimeOfSerial(serial) {
   const whole = Math.round(serial * 86400) / 86400;
@@ -22662,8 +22682,8 @@ function parse4(code) {
 }
 function chartCodeErrors(code) {
   if (code.length > MAX_CODE_LENGTH) return [{ line: 1, column: 1, message: `The code is ${code.length} characters long; a chart's code takes at most ${MAX_CODE_LENGTH}. Work out what the chart shows in cells with formulas, and draw that.` }];
-  const parsed2 = parse4(code);
-  if ("error" in parsed2) return [parsed2.error];
+  const parsed3 = parse4(code);
+  if ("error" in parsed3) return [parsed3.error];
   const errors = [];
   const seen = /* @__PURE__ */ new Set();
   const fault = (node, message) => {
@@ -22714,13 +22734,13 @@ function chartCodeErrors(code) {
     }
     for (const [child2, childKey] of childrenOf(node)) visit(child2, node, childKey);
   };
-  visit(parsed2.program, null, "");
+  visit(parsed3.program, null, "");
   if (!exportsTheChart) errors.push({ line: 1, column: 1, message: "The code exports no chart: write it as export default () => <sheet.Visualize data-component='\u2026' sources={{\u2026}}>{(\u2026) => <svg \u2026>}</sheet.Visualize>." });
   return errors.sort((a, b) => a.line - b.line || a.column - b.column);
 }
 function chartModule(code) {
-  const parsed2 = parse4(code);
-  if ("error" in parsed2) throw new Error(parsed2.error.message);
+  const parsed3 = parse4(code);
+  if ("error" in parsed3) throw new Error(parsed3.error.message);
   const isSpecial = (n) => n.type === "JSXElement" || n.type === "JSXFragment" || n.type === "ExportDefaultDeclaration";
   const specialsUnder = (node) => {
     const found = [];
@@ -22795,7 +22815,7 @@ ${RESULT} = ${textAt(id, "name")};`;
     if (isDeclaration) return `${RESULT} = ${emit(d)};`;
     return `${RESULT} = (${emit(d)});`;
   }
-  const body = emit(parsed2.program);
+  const body = emit(parsed3.program);
   return [
     "export function init(sheet, React, hooks, ds) {",
     `  const { ${HOOKS.join(", ")} } = hooks;`,
@@ -23603,13 +23623,13 @@ function chartEdits(host) {
     const sheet = pickSheet(sheets, chart.sheet);
     const corner = sheet.range(chart.topLeft, "topLeft");
     if (corner.top !== corner.bottom || corner.left !== corner.right) throw new AgentError("unreadableEdit", 'topLeft is one cell, such as "E1".');
-    const side = (key) => {
+    const side2 = (key) => {
       const n = chart[key];
       if (!Number.isInteger(n) || n < MIN_SIDE || n > MAX_SIDE) throw new AgentError("sizeOfPlacementNotAllowed", `${key} is a whole number of pixels from ${MIN_SIDE} to ${MAX_SIDE}.`);
       return n;
     };
-    const widthInPixels = side("widthInPixels");
-    const heightInPixels = side("heightInPixels");
+    const widthInPixels = side2("widthInPixels");
+    const heightInPixels = side2("heightInPixels");
     const stays = now2 !== null && now2.sheet.sheetId === sheet.sheetId && now2.read.topLeft === chart.topLeft;
     const topLeft = stays ? now2.entry.placement.topLeft : { r: sheet.rowIds[corner.top], c: sheet.columnIds[corner.left] };
     let offset2;
@@ -23935,19 +23955,19 @@ function engineCall(given, key = "call") {
   };
 }
 function callAsWritten(call) {
-  const parsed2 = (json) => {
+  const parsed3 = (json) => {
     try {
       return JSON.parse(String(json));
     } catch {
       return json;
     }
   };
-  const followUp = isObject2(call.followUp) ? { tool: call.followUp.tool, arguments: parsed2(call.followUp.argumentsAsJson) } : null;
+  const followUp = isObject2(call.followUp) ? { tool: call.followUp.tool, arguments: parsed3(call.followUp.argumentsAsJson) } : null;
   return {
     title: call.title,
     connector: call.connector,
     tool: call.tool,
-    arguments: parsed2(call.argumentsAsJson),
+    arguments: parsed3(call.argumentsAsJson),
     followUp,
     transform: isObject2(call.transform) ? call.transform.source : null
   };
@@ -23965,8 +23985,15 @@ function engineColumn(given, key = "column") {
   }
   return column;
 }
-function columnAsWritten(column) {
+function formulaText(given, key) {
+  if (typeof given !== "string" || given.trim() === "" || given.trim() === "=") throw new AgentError("unreadableEdit", `${key} is the formula worked out for each record, such as "=[@Price]*1.2".`);
+  return given;
+}
+function columnAsWritten(column, formula) {
   const from2 = isObject2(column.from) ? column.from : {};
+  if (from2.kind === "formula") {
+    return { name: column.name, formula: formula ?? null, ...column.horizontalAlignment ? { horizontalAlignment: column.horizontalAlignment } : {} };
+  }
   return {
     name: column.name,
     field: from2.field ?? null,
@@ -24015,6 +24042,19 @@ function connectedTableEdit(edit, sheets) {
       const view2 = pickSheet(sheets, edit.sheet);
       return { kind: "changeColumnOfConnectedTable", sheetId: view2.sheetId, c: columnNamed(view2, edit.column, "column"), column: engineColumn(edit.to, "to") };
     }
+    case "addFormulaColumnToConnectedTable": {
+      checkKeys(edit, ["sheet", "name", "formula"], ["after"]);
+      const view2 = pickSheet(sheets, edit.sheet);
+      const { columns } = connectedTableOf(view2);
+      if (typeof edit.name !== "string" || edit.name.trim() === "" || edit.name.length > 255) throw new AgentError("nameOfColumnNotAllowed", "name is the column's heading, 1 to 255 characters.");
+      const after = edit.after === void 0 ? columns.at(-1)?.c ?? null : edit.after === null ? null : columnNamed(view2, edit.after, "after");
+      return { kind: "addFormulaColumnToConnectedTable", sheetId: view2.sheetId, after, name: edit.name, text: formulaText(edit.formula, "formula") };
+    }
+    case "setFormulaOfColumnOfConnectedTable": {
+      checkKeys(edit, ["sheet", "column", "formula"]);
+      const view2 = pickSheet(sheets, edit.sheet);
+      return { kind: "setFormulaOfColumnOfConnectedTable", sheetId: view2.sheetId, c: columnNamed(view2, edit.column, "column"), text: formulaText(edit.formula, "formula") };
+    }
     default:
       return null;
   }
@@ -24023,14 +24063,16 @@ function readConnectedTable(view2, answer) {
   const table = connectedTableOf(view2);
   const read = answer({ kind: "readConnectedTable", sheetId: view2.sheetId });
   if (read.kind !== "connectedTable") throw new AgentError("notAConnectedTable", `Sheet "${view2.name}" is no connected table.`);
-  const references = new Map(Array.isArray(read.references) ? read.references.flatMap((r) => isObject2(r) ? [[r.c, r.text]] : []) : []);
+  const listed = Array.isArray(read.references) ? read.references.filter(isObject2) : [];
+  const references = new Map(listed.map((r) => [r.c, r.text]));
+  const formulas = new Map(listed.flatMap((r) => typeof r.formulaText === "string" ? [[r.c, r.formulaText]] : []));
   const snapshot = table.snapshot;
   return {
     sheet: view2.name,
     call: callAsWritten(table.call),
     callDigest: read.callDigest,
     freshness: read.freshness,
-    columns: table.columns.map(({ c, column }) => ({ ...columnAsWritten(column), reference: references.get(c) ?? null })),
+    columns: table.columns.map(({ c, column }) => ({ ...columnAsWritten(column, formulas.get(c)), reference: references.get(c) ?? null })),
     rows: read.rows,
     fetched: snapshot ? { at: new Date(Number(snapshot.fetchedAtInSecondsSince1970) * 1e3).toISOString(), rowCount: snapshot.rowCount, isCutOff: snapshot.isCutOff } : null
   };
@@ -24121,7 +24163,14 @@ var init_connected_tables = __esm({
       "notAllowed",
       "failed"
     ];
-    CONNECTED_TABLE_EDIT_KINDS = ["addConnectedTable", "setCallOfConnectedTable", "addColumnToConnectedTable", "changeColumnOfConnectedTable"];
+    CONNECTED_TABLE_EDIT_KINDS = [
+      "addConnectedTable",
+      "setCallOfConnectedTable",
+      "addColumnToConnectedTable",
+      "changeColumnOfConnectedTable",
+      "addFormulaColumnToConnectedTable",
+      "setFormulaOfColumnOfConnectedTable"
+    ];
   }
 });
 
@@ -25184,7 +25233,7 @@ function restoreSheet(edit, sheets, context) {
   if (sheets.some((s) => s.name.toLowerCase() === name.toLowerCase())) {
     throw new AgentError("sheetNameTaken", `A sheet is named "${name}" now: bring it back under another name, {"kind": "restoreSheet", "sheet": "${found.name}", "name": "${found.name} (old)"}.`);
   }
-  context.apply([{ kind: "undeleteSheet", sheetId: found.sheetId }]);
+  context.apply([{ kind: "undeleteSheet", sheetId: found.sheetId }], UNDELETE_SHEET_FORMAT_VERSION);
   const back = sheetsOf(context.read()).find((s) => s.sheetId === found.sheetId);
   if (back && back.name !== name) context.queue({ kind: "renameSheet", sheetId: found.sheetId, name });
 }
@@ -25269,7 +25318,7 @@ function applyEditOfAnyKind(edit, context) {
   const kept = namesAndProtectionsEdit(edit, { sheet, workbook: context.read, person: context.person });
   return kept === null ? applyEdit(edit, context) : queued(context, kept);
 }
-var MAX_EDITS, MAX_RANGES, MAX_RULES, EDIT_KINDS, FORMAT_KEYS;
+var MAX_EDITS, MAX_RANGES, MAX_RULES, UNDELETE_SHEET_FORMAT_VERSION, EDIT_KINDS, FORMAT_KEYS;
 var init_edits = __esm({
   "packages/sheets-core/src/agent/edits.ts"() {
     "use strict";
@@ -25285,6 +25334,7 @@ var init_edits = __esm({
     MAX_EDITS = 64;
     MAX_RANGES = 1e3;
     MAX_RULES = 500;
+    UNDELETE_SHEET_FORMAT_VERSION = 17;
     EDIT_KINDS = [
       "writeCells",
       "addSheet",
@@ -25349,8 +25399,8 @@ function versionsOf(edits, named = /* @__PURE__ */ new Set()) {
     if (current2) versions.push({ first: current2.first, last: current2.last, by: current2.by });
   };
   for (const edit of edits) {
-    const parsed2 = Date.parse(edit.at);
-    const ms = Number.isNaN(parsed2) ? current2?.lastMs ?? 0 : parsed2;
+    const parsed3 = Date.parse(edit.at);
+    const ms = Number.isNaN(parsed3) ? current2?.lastMs ?? 0 : parsed3;
     if (current2 === null || named.has(current2.last) || ms - current2.lastMs > VERSION_PAUSE_MS || ms - current2.startMs > VERSION_SPAN_MS) {
       close();
       current2 = { first: edit.revision, last: edit.revision, startMs: ms, lastMs: ms, by: [] };
@@ -25408,34 +25458,20 @@ function describeEngine(engine2) {
     localeOfANewWorkbook: typeof locales.localeOfANewWorkbook === "string" ? locales.localeOfANewWorkbook : "en-US"
   };
 }
-function oldestFormatVersion(engine2, newest) {
-  const known = oldestVersions.get(engine2);
-  if (known !== void 0) return known;
-  let oldest = newest;
-  for (let v = 0; v < newest; v++) {
-    const session = engine2.session();
-    try {
-      session.answer({ kind: "answerBeforeCalculating" });
-      session.answer({ kind: "receiveServerRevision", revision: 1 });
-      const answer = session.answer({ kind: "receiveLoadPage", from: 0, revision: 1, v, ops: [], next: null });
-      const step = isObject2(answer.nextStep) ? answer.nextStep : null;
-      const reason = step?.kind === "stop" ? step.reason : null;
-      if (reason !== "formatVersionNoLongerTaken" && reason !== "unknownFormatVersion") {
-        oldest = v;
-        break;
-      }
-    } finally {
-      session.free();
-    }
-  }
-  oldestVersions.set(engine2, oldest);
-  return oldest;
+function isHistoryLoaded(session, ops, revision, newest) {
+  const asLines = session.answer({ kind: "linesOfLoad", ops });
+  if (asLines.kind !== "linesOfLoad" || typeof asLines.lines !== "string") return false;
+  const state = session.answer({ kind: "receiveLinesOfLoad", from: 0, revision, v: newest, lines: asLines.lines, next: null });
+  return state.isLoaded === true && state.confirmedRevision === revision;
 }
 function syncSession(engine2, ops, revision, newest, person) {
   const session = engine2.session();
   session.answer({ kind: "answerBeforeCalculating" });
   session.answer({ kind: "receiveServerRevision", revision });
-  if (revision > 0) session.answer({ kind: "receiveLoadPage", from: 0, revision, v: newest, ops, next: null });
+  if (revision > 0 && !isHistoryLoaded(session, ops, revision, newest)) {
+    session.free();
+    throw new AgentError("historyDoesNotMatch", "The Sheet could not load its saved edits before applying the update.");
+  }
   if (person !== void 0) session.answer({ kind: "receivePerson", person: { kind: "user", userId: person } });
   return session;
 }
@@ -25510,7 +25546,7 @@ function recordEdits(log, make) {
       },
       // Operations no edit of the engine makes: checked by a load of everything with them (a load, not an apply: an
       // apply after a load cannot bring a deleted sheet back), then a new sync session that holds them.
-      apply: (raw, v = log.oldest) => {
+      apply: (raw, v) => {
         const check = engine2.session();
         try {
           const loaded = check.answer({ kind: "load", ops: [...before, ...ops, ...raw] });
@@ -25557,7 +25593,7 @@ function clockReading(timeZone, now2 = /* @__PURE__ */ new Date()) {
   }
   return { unixMilliseconds: now2.getTime(), utcOffsetInMinutes: offset2, timeZone };
 }
-var MAX_EDIT_BYTES, oldestVersions;
+var MAX_EDIT_BYTES;
 var init_recording = __esm({
   "packages/sheets-core/src/agent/recording.ts"() {
     "use strict";
@@ -25565,7 +25601,6 @@ var init_recording = __esm({
     init_engine();
     init_errors2();
     MAX_EDIT_BYTES = 8 * 1024 * 1024;
-    oldestVersions = /* @__PURE__ */ new WeakMap();
   }
 });
 
@@ -25987,7 +26022,7 @@ var init_archive = __esm({
     init_http();
     init_store();
     init_zip();
-    IMPORT_MAX_BLOB_BYTES = 25 * 1024 * 1024;
+    IMPORT_MAX_BLOB_BYTES = 200 * 1024 * 1024;
     IMPORT_MAX_OTHER_BYTES = 64 * 1024 * 1024;
   }
 });
@@ -26419,8 +26454,6 @@ var init_store2 = __esm({
       sendToAgent;
       log;
       newest;
-      /** The oldest format version the engine takes: operations no engine edit makes are logged in it. */
-      oldest;
       localeOfANewWorkbook;
       workbook;
       edits = [];
@@ -26469,7 +26502,6 @@ var init_store2 = __esm({
         const described = describeEngine(this.engine);
         this.newest = described.newest;
         this.localeOfANewWorkbook = described.localeOfANewWorkbook;
-        this.oldest = oldestFormatVersion(this.engine, this.newest);
         this.workbook = this.engine.session();
         this.reload();
         this.refreshesRead = refreshesSize(this.dir, this.files);
@@ -26743,6 +26775,8 @@ var init_store2 = __esm({
           }
           case "versions":
             return { kind: "versions", rows: this.versionRows(request.limit, request.before ?? request.beforeSeq) };
+          case "namedVersions":
+            return { kind: "namedVersions", rows: this.versionRows(MOST_VERSION_NAMES, request.before ?? request.beforeSeq, true) };
           case "versionsWithChanges": {
             const rows = this.versionRows(request.limit, request.before ?? request.beforeSeq);
             const sheetNames = this.sheetNames();
@@ -26787,11 +26821,11 @@ var init_store2 = __esm({
        * The versions, newest first, that end before `before`. A version's first edit stands in the log at its revision,
        * so `firstSeq` is `firstRevision`, and a page asked for `beforeSeq` is the one asked for `before`.
        */
-      versionRows(limit, before) {
-        const most = isCount(limit) && limit > 0 ? Math.min(limit, 200) : 50;
+      versionRows(limit, before, namedOnly = false) {
+        const most = namedOnly ? MOST_VERSION_NAMES : isCount(limit) && limit > 0 ? Math.min(limit, 200) : 50;
         const until = isCount(before) ? before : this.revision + 1;
         const names = this.versionNames();
-        return versionsOf(this.edits, new Set(names.keys())).filter((version2) => version2.last < until).slice(0, most).map(({ first, last, by }) => {
+        return versionsOf(this.edits, new Set(names.keys())).filter((version2) => version2.last < until && (!namedOnly || names.has(version2.last))).slice(0, most).map(({ first, last, by }) => {
           const name = names.get(last);
           return { revision: last, firstRevision: first, firstSeq: first, at: this.edits[last - 1].at, authors: by.map((who2) => this.actorOf(who2)), ...name === void 0 ? {} : { name } };
         });
@@ -26851,10 +26885,10 @@ var init_store2 = __esm({
       people() {
         const out = /* @__PURE__ */ new Map();
         const viewing = new Set([...this.streams].map((s) => s.viewer.id));
-        const add = (id, name, colored2) => {
+        const add = (id, name, colored) => {
           const pid = personId(id);
           if (out.has(pid)) return;
-          out.set(pid, { personId: pid, name, ...colored2 ? { color: COLORS[out.size % COLORS.length] } : {} });
+          out.set(pid, { personId: pid, name, ...colored ? { color: COLORS[out.size % COLORS.length] } : {} });
         };
         add(this.ownerId, this.ownerName, true);
         for (const [id, name] of this.names) add(id, name, viewing.has(id));
@@ -27190,7 +27224,7 @@ var init_store2 = __esm({
         let changedNothing = [];
         const person = personId(by === AGENT ? this.ownerId : by);
         const recorded = recordEdits(
-          { engine: this.engine, steps: this.edits.map((e) => e.ops), newest: this.newest, oldest: this.oldest, localeOfANewWorkbook: this.localeOfANewWorkbook, widgets: this.widgets, person },
+          { engine: this.engine, steps: this.edits.map((e) => e.ops), newest: this.newest, localeOfANewWorkbook: this.localeOfANewWorkbook, widgets: this.widgets, person },
           (context) => {
             changedNothing = applyEdits(edits, context).changedNothing;
           }
@@ -27734,6 +27768,12 @@ function committed(doc) {
 function typesOf(children) {
   return children.length ? [...new Set(children.map((child2) => child2.type))].join(", ") : "nothing";
 }
+function isFigureShape(children) {
+  const [picture, ...captions] = children;
+  if (!picture) return false;
+  const pictured = picture.type === "embed" || picture.type === "paragraph" && (picture.inline ?? []).some((item) => isAtom(item) && item.atom === "media");
+  return pictured && captions.every((caption) => caption.type === "paragraph");
+}
 function shapeProblems(blocks) {
   const problems = [];
   const misfit = (id, need, got, message) => problems.push({ id, need, got, message });
@@ -27762,6 +27802,11 @@ function shapeProblems(blocks) {
       case "blockquote":
         if (!children.length) misfit(block.id, "block+", got, `A quote holds at least one block. (${block.id})`);
         else blocksIn(children, "a quote");
+        break;
+      case "figure":
+        if (!isFigureShape(children)) {
+          misfit(block.id, "(media paragraph | embed) paragraph*", got, `A figure starts with a paragraph containing an image or an embed, followed by caption paragraphs. (${block.id})`);
+        }
         break;
       case "table":
         if (!children.length || children.some((child2) => child2.type !== "tableRow")) {
@@ -27813,21 +27858,28 @@ function markAttrs(marks) {
     } else if (key === "highlight") {
       names.push("highlight");
       if (value2) attrs2.color = value2;
-    } else if (key !== "textColor") names.push(key);
+    } else if (!WRAPPER_ATTRS[key]) names.push(key);
   }
   return names.length ? { marks: names.join(" "), ...attrs2 } : {};
 }
-function colored(pieces) {
-  let out = "";
-  for (let index = 0; index < pieces.length; ) {
-    const { color } = pieces[index];
-    let end = index + 1;
-    while (end < pieces.length && pieces[end].color === color) end++;
-    const xml = pieces.slice(index, end).map((piece) => piece.xml).join("");
-    out += color ? `<textColor color='${color}'>${xml}</textColor>` : xml;
-    index = end;
+function wrapperValue(marks, name) {
+  const value2 = marks?.[name];
+  return name === "textColor" ? textColorOf(value2) : typeof value2 === "string" && value2 ? value2 : void 0;
+}
+function wrapped(pieces, level = 0) {
+  const name = WRAPPERS[level];
+  if (!name) return pieces.map((piece) => piece.xml).join("");
+  const groups = [];
+  for (const piece of pieces) {
+    const value2 = wrapperValue(piece.marks, name);
+    const last = groups[groups.length - 1];
+    if (last && last.value === value2) last.members.push(piece);
+    else groups.push({ value: value2, members: [piece] });
   }
-  return out;
+  return groups.map(({ value: value2, members }) => {
+    const inner = wrapped(members, level + 1);
+    return value2 === void 0 ? inner : `<${name} ${WRAPPER_ATTRS[name]}='${escapeAttr(value2)}'>${inner}</${name}>`;
+  }).join("");
 }
 function atomXml(item) {
   const attrs2 = { id: item.id, ...markAttrs(item.marks) };
@@ -27851,7 +27903,7 @@ function proposed(pieces, form, around) {
     const { suggest } = pieces[index];
     let end = index + 1;
     while (end < pieces.length && sameProposal(pieces[end].suggest, suggest)) end++;
-    const inner = colored(pieces.slice(index, end));
+    const inner = wrapped(pieces.slice(index, end));
     if (!suggest || form === "agent" && sameProposal(suggest, around)) out += inner;
     else if (form === "page") out += `<suggest suggestId='${escapeAttr(suggest.id)}' op='${suggest.op}'>${inner}</suggest>`;
     else out += `<${suggest.op} s='${escapeAttr(suggest.id)}'>${inner}</${suggest.op}>`;
@@ -27865,7 +27917,7 @@ function inlineXml(inline, form, around) {
   while (index < inline.length) {
     const item = inline[index];
     if (isAtom(item)) {
-      pieces.push({ xml: atomXml(item), color: colorOf(item), suggest: item.suggest });
+      pieces.push({ xml: atomXml(item), marks: item.marks, suggest: item.suggest });
       index++;
       continue;
     }
@@ -27877,7 +27929,7 @@ function inlineXml(inline, form, around) {
       text += next.ch;
       end++;
     }
-    pieces.push({ xml: `<t${attrString({ id: item.id, ...markAttrs(item.marks) })}>${escapeText(text)}</t>`, color: colorOf(item), suggest: item.suggest });
+    pieces.push({ xml: `<t${attrString({ id: item.id, ...markAttrs(item.marks) })}>${escapeText(text)}</t>`, marks: item.marks, suggest: item.suggest });
     index = end;
   }
   return proposed(pieces, form, around);
@@ -27905,9 +27957,9 @@ function blockXml(block, options = {}, around) {
 function inlinePlain(inline, around) {
   return proposed(
     inline.map((item) => {
-      if (isAtom(item)) return { xml: `<${item.atom}${attrString({ ...markAttrs(item.marks), ...item.attrs ?? {} })}/>`, color: colorOf(item), suggest: item.suggest };
+      if (isAtom(item)) return { xml: `<${item.atom}${attrString({ ...markAttrs(item.marks), ...item.attrs ?? {} })}/>`, marks: item.marks, suggest: item.suggest };
       const marks = markAttrs(item.marks);
-      return { xml: Object.keys(marks).length ? `<t${attrString(marks)}>${escapeText(item.ch)}</t>` : escapeText(item.ch), color: colorOf(item), suggest: item.suggest };
+      return { xml: Object.keys(marks).length ? `<t${attrString(marks)}>${escapeText(item.ch)}</t>` : escapeText(item.ch), marks: item.marks, suggest: item.suggest };
     }),
     "agent",
     around
@@ -27963,14 +28015,14 @@ function blockFromDisk(block) {
   if (block.suggest) out.suggest = { ...block.suggest };
   return out;
 }
-var utf83, sha256Of, MARK_ORDER2, TEXT_COLORS, textColorOf, SUGGEST_ID, sameProposal, isAtom, TEXT_TYPES, CONTAINER_TYPES, isText, isContainer, BLOCKS, WORDS, wordsOf, follows, escapeAttr, escapeText, colorOf, withSuggestions, docToDisk, docFromDisk;
+var utf83, sha256Of, MARK_ORDER2, TEXT_COLORS, textColorOf, SUGGEST_ID, sameProposal, isAtom, TEXT_TYPES, CONTAINER_TYPES, isText, isContainer, BLOCKS, WORDS, wordsOf, follows, escapeAttr, escapeText, WRAPPER_ATTRS, WRAPPERS, withSuggestions, docToDisk, docFromDisk;
 var init_model2 = __esm({
   "packages/docs-core/src/model.ts"() {
     "use strict";
     init_src8();
     utf83 = new TextEncoder();
     sha256Of = (text) => sha256Hex2(utf83.encode(text));
-    MARK_ORDER2 = ["bold", "italic", "strike", "code", "underline", "highlight", "link", "textColor"];
+    MARK_ORDER2 = ["bold", "italic", "strike", "code", "underline", "highlight", "link", "textColor", "fontSize", "fontFamily", "baseline"];
     TEXT_COLORS = { red: "8e2626", yellow: "734500", green: "006300", teal: "065f49", purple: "4a3aa7" };
     textColorOf = (value2) => {
       const name = typeof value2 === "string" ? value2.trim().toLowerCase() : "";
@@ -27980,10 +28032,10 @@ var init_model2 = __esm({
     sameProposal = (a, b) => a?.id === b?.id && a?.op === b?.op;
     isAtom = (item) => "atom" in item;
     TEXT_TYPES = /* @__PURE__ */ new Set(["paragraph", "codeBlock"]);
-    CONTAINER_TYPES = /* @__PURE__ */ new Set(["list", "listItem", "blockquote", "table", "tableRow", "cell"]);
+    CONTAINER_TYPES = /* @__PURE__ */ new Set(["list", "listItem", "blockquote", "figure", "table", "tableRow", "cell"]);
     isText = (block) => TEXT_TYPES.has(block.type);
     isContainer = (block) => CONTAINER_TYPES.has(block.type);
-    BLOCKS = /* @__PURE__ */ new Set(["paragraph", "codeBlock", "list", "blockquote", "table", "horizontalRule", "pending", "embed"]);
+    BLOCKS = /* @__PURE__ */ new Set(["paragraph", "codeBlock", "list", "blockquote", "figure", "table", "horizontalRule", "pending", "embed"]);
     WORDS = {
       paragraph: "paragraph",
       codeBlock: "code block",
@@ -28005,7 +28057,8 @@ var init_model2 = __esm({
     };
     escapeAttr = (value2) => value2.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll("'", "&apos;").replaceAll('"', "&quot;");
     escapeText = (value2) => value2.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
-    colorOf = (item) => textColorOf(item.marks?.textColor);
+    WRAPPER_ATTRS = { textColor: "color", fontSize: "size", fontFamily: "font", baseline: "shift" };
+    WRAPPERS = MARK_ORDER2.filter((name) => WRAPPER_ATTRS[name]);
     withSuggestions = (suggestions) => suggestions && Object.keys(suggestions).length ? { suggestions: structuredClone(suggestions) } : {};
     docToDisk = (doc) => ({ rev: doc.rev, blocks: doc.blocks.map(blockToDisk), ...withSuggestions(doc.suggestions) });
     docFromDisk = (disk) => ({ rev: disk.rev, blocks: disk.blocks.map(blockFromDisk), ...withSuggestions(disk.suggestions) });
@@ -28057,6 +28110,95 @@ var init_blobs = __esm({
   }
 });
 
+// packages/docs-core/src/styles.ts
+function isFontSize(value2) {
+  if (typeof value2 !== "string") return false;
+  const points = Number(value2);
+  return Number.isInteger(points * 2) && points >= 1 && points <= 400 && String(points) === value2;
+}
+function styleMarkValue(mark, value2) {
+  switch (mark) {
+    case "fontSize":
+      if (isFontSize(value2)) return value2;
+      throw new StyleError(STYLE_MARKS.fontSize, 'a value from "1" to "400" in half-point steps');
+    case "fontFamily":
+      if (isDocFont(value2)) return value2;
+      throw new StyleError(STYLE_MARKS.fontFamily, `one of ${listWords(["sans", "serif", "mono", ...DEVICE_FONT_KEYS], "or")}`);
+    case "baseline":
+      if (value2 === "super" || value2 === "sub") return value2;
+      throw new StyleError(STYLE_MARKS.baseline, "super or sub");
+  }
+}
+function listWords(words3, last) {
+  return words3.length < 2 ? words3.join("") : `${words3.slice(0, -1).join(", ")} ${last} ${words3[words3.length - 1]}`;
+}
+function blockStyleValue(type, key, value2) {
+  if (value2 === null || value2 === void 0 || key === "indent" && value2 === 0) return null;
+  const rule = type === "paragraph" ? PARAGRAPH_RULES[key] : TABLE_RULES[key];
+  if (!rule) throw new StyleError(key, `nothing on a ${type}`);
+  if ("range" in rule) {
+    const [low, high] = rule.range;
+    if (typeof value2 === "number" && Number.isInteger(value2) && value2 >= low && value2 <= high) return value2;
+    throw new StyleError(key, `an integer from ${low} to ${high}, or null to clear it`);
+  }
+  if (typeof value2 === "string" && rule.choices.includes(value2)) return value2;
+  throw new StyleError(key, `${rule.choices.join(" or ")}, or null to clear it`);
+}
+function storedBlockStyle(type, key, value2) {
+  try {
+    return blockStyleValue(type, key, value2) ?? void 0;
+  } catch {
+    return void 0;
+  }
+}
+var DEVICE_FONTS, FONT_KINDS, DEVICE_FONT_KEYS, DOC_FONTS, isDeviceFont, isDocFont, fontKindOf, StyleError, STYLE_MARKS, isStyleMark, PARAGRAPH_RULES, TABLE_RULES, PARAGRAPH_STYLES, TABLE_STYLES, isParagraphStyle, isTableStyle, stylesOf;
+var init_styles = __esm({
+  "packages/docs-core/src/styles.ts"() {
+    "use strict";
+    DEVICE_FONTS = {
+      arial: { name: "Arial", stack: "Arial, 'Helvetica Neue', Helvetica, sans-serif", family: "sans" },
+      courier: { name: "Courier New", stack: "'Courier New', Courier, monospace", family: "mono" },
+      georgia: { name: "Georgia", stack: "Georgia, 'Times New Roman', serif", family: "serif" },
+      helvetica: { name: "Helvetica Neue", stack: "'Helvetica Neue', Helvetica, Arial, sans-serif", family: "sans" },
+      times: { name: "Times New Roman", stack: "'Times New Roman', Times, serif", family: "serif" },
+      verdana: { name: "Verdana", stack: "Verdana, Geneva, sans-serif", family: "sans" }
+    };
+    FONT_KINDS = ["serif", "sans", "mono"];
+    DEVICE_FONT_KEYS = Object.keys(DEVICE_FONTS);
+    DOC_FONTS = [...FONT_KINDS, ...DEVICE_FONT_KEYS];
+    isDeviceFont = (value2) => typeof value2 === "string" && Object.hasOwn(DEVICE_FONTS, value2);
+    isDocFont = (value2) => isDeviceFont(value2) || FONT_KINDS.includes(value2);
+    fontKindOf = (font) => isDeviceFont(font) ? DEVICE_FONTS[font].family : font;
+    StyleError = class extends Error {
+      /** The rule a refusal names. */
+      law = "formatting_value";
+      attr;
+      constructor(attr, takes) {
+        super(`${attr} takes ${takes}`);
+        this.attr = attr;
+      }
+    };
+    STYLE_MARKS = { fontSize: "size", fontFamily: "font", baseline: "shift" };
+    isStyleMark = (name) => Object.hasOwn(STYLE_MARKS, name);
+    PARAGRAPH_RULES = {
+      indent: { range: [1, 360] },
+      lineSpacing: { range: [50, 400] },
+      spaceBefore: { range: [0, 200] },
+      spaceAfter: { range: [0, 200] },
+      align: { choices: ["left", "center", "right", "justify"] }
+    };
+    TABLE_RULES = {
+      align: { choices: ["left", "center", "right"] },
+      borders: { choices: ["none", "horizontal"] }
+    };
+    PARAGRAPH_STYLES = Object.keys(PARAGRAPH_RULES);
+    TABLE_STYLES = Object.keys(TABLE_RULES);
+    isParagraphStyle = (key) => Object.hasOwn(PARAGRAPH_RULES, key);
+    isTableStyle = (key) => Object.hasOwn(TABLE_RULES, key);
+    stylesOf = (type) => type === "paragraph" ? PARAGRAPH_STYLES : TABLE_STYLES;
+  }
+});
+
 // packages/docs-core/src/content.ts
 function applyMark(marks, spec, on) {
   if (!isRecord4(spec)) return marks;
@@ -28064,6 +28206,7 @@ function applyMark(marks, spec, on) {
   if (!name) return marks;
   const next = { ...marks ?? {} };
   if (!on) delete next[name];
+  else if (isStyleMark(name)) next[name] = styleMarkValue(name, (isRecord4(spec.attrs) ? spec.attrs : spec)[STYLE_MARKS[name]]);
   else if (name === "link") next.link = String((isRecord4(spec.attrs) ? spec.attrs.href : spec.href) ?? "");
   else if (name === "highlight") next.highlight = String((isRecord4(spec.attrs) ? spec.attrs.color : spec.color) ?? "");
   else if (name === "textColor") {
@@ -28183,6 +28326,14 @@ function blockAttrs(type, name, attrs2) {
   }
   return out;
 }
+function blockStyles(type, attrs2) {
+  const out = {};
+  for (const key of stylesOf(type)) {
+    const value2 = blockStyleValue(type, key, attrs2[key]);
+    if (value2 !== null) out[key] = value2;
+  }
+  return out;
+}
 function blocksFromJson(content, ids, made) {
   const out = [];
   for (const node of Array.isArray(content) ? content : [content]) {
@@ -28197,7 +28348,8 @@ function blocksFromJson(content, ids, made) {
       }
       continue;
     }
-    const attrs2 = blockAttrs(type, name, isRecord4(node.attrs) ? { ...node, ...node.attrs } : node);
+    const given = isRecord4(node.attrs) ? { ...node, ...node.attrs } : node;
+    const attrs2 = { ...type === "paragraph" || type === "table" ? blockStyles(type, given) : {}, ...blockAttrs(type, name, given) };
     const block = { id: ids.take(), type };
     if (Object.keys(attrs2).length) block.attrs = attrs2;
     if (TEXT_TYPES.has(type)) block.inline = inlineFromJson(node.content ?? node.text ?? [], ids);
@@ -28210,11 +28362,12 @@ function blocksFromJson(content, ids, made) {
   }
   return out;
 }
-var BLOCK_NAMES, ATOM_NAMES, MARK_NAMES, blockTypeOf, atomTypeOf, markNameOf, isRecord4;
+var BLOCK_NAMES, ATOM_NAMES, MARK_NAMES, blockTypeOf, atomTypeOf, markNameOf, isRecord4, JSON_MARK_VALUES;
 var init_content = __esm({
   "packages/docs-core/src/content.ts"() {
     "use strict";
     init_model2();
+    init_styles();
     BLOCK_NAMES = {
       p: "paragraph",
       paragraph: "paragraph",
@@ -28229,6 +28382,7 @@ var init_content = __esm({
       listItem: "listItem",
       taskItem: "listItem",
       blockquote: "blockquote",
+      figure: "figure",
       pre: "codeBlock",
       codeBlock: "codeBlock",
       hr: "horizontalRule",
@@ -28274,12 +28428,16 @@ var init_content = __esm({
       underline: "underline",
       mark: "highlight",
       highlight: "highlight",
-      textColor: "textColor"
+      textColor: "textColor",
+      fontSize: "fontSize",
+      fontFamily: "fontFamily",
+      baseline: "baseline"
     };
     blockTypeOf = (name) => typeof name === "string" ? BLOCK_NAMES[name] : void 0;
     atomTypeOf = (name) => typeof name === "string" ? ATOM_NAMES[name] : void 0;
     markNameOf = (name) => typeof name === "string" ? MARK_NAMES[name] : void 0;
     isRecord4 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
+    JSON_MARK_VALUES = { link: "href", textColor: "color", ...STYLE_MARKS };
   }
 });
 
@@ -28995,10 +29153,10 @@ var init_markdown = __esm({
 
 // packages/docs-core/src/decisions.ts
 function beforeDecide(blocks, suggestId, suggestions) {
-  const holding = blocks.filter((top) => proposalParts([top], suggestId).length > 0);
+  const holding2 = blocks.filter((top) => proposalParts([top], suggestId).length > 0);
   const infos = {};
-  for (const id of proposalIds(holding)) if (suggestions?.[id]) infos[id] = structuredClone(suggestions[id]);
-  return { order: blocks.map((top) => top.id), holding: holding.map((top) => structuredClone(top)), infos };
+  for (const id of proposalIds(holding2)) if (suggestions?.[id]) infos[id] = structuredClone(suggestions[id]);
+  return { order: blocks.map((top) => top.id), holding: holding2.map((top) => structuredClone(top)), infos };
 }
 function afterDecide(blocks, suggestId, verdict, taken) {
   const byId = new Map(blocks.map((top) => [top.id, top]));
@@ -29084,7 +29242,7 @@ function normalizeOp(op) {
         target: charsTarget(op.at, op.at),
         side: op.side === "before" ? "before" : "after",
         ...ids.length ? { ids } : {},
-        ...op.tail !== void 0 ? { tail: op.tail } : {},
+        ...op.tail !== void 0 ? { tail: op.tail } : isRecord5(op.attrs) && "suggestId" in op.attrs ? { tail: { attrs: op.attrs } } : {},
         ...isId(op.resurrect) ? { resurrect: op.resurrect } : {}
       };
     }
@@ -29162,7 +29320,7 @@ function applyOps(source, ops, session, options = {}) {
       try {
         results.push(new Writer(doc, normalizeOp(raw), session, used, options, notices, pruned, decisions, proposed2).run());
       } catch (error) {
-        const refusal2 = error instanceof MarkdownError ? new Refusal(error.code, error.message) : error;
+        const refusal2 = error instanceof MarkdownError ? new Refusal(error.code, error.message) : error instanceof StyleError ? styleRefusal(error) : error;
         if (refusal2 instanceof Refusal && refusal2.opIndex === void 0) refusal2.opIndex = index;
         throw refusal2;
       }
@@ -29216,14 +29374,16 @@ function holdsSuggestMark(value2, depth = 0) {
   if (value2.type === "suggest" || value2.style === "suggest" || suggestAttrs(value2)) return true;
   return ["marks", "content", "source", "with", "from", "add", "remove"].some((key) => holdsSuggestMark(value2[key], depth + 1));
 }
-var Refusal, isRecord5, isId, blocksTarget, charsTarget, blockList, withDetach, OpIds, Writer;
+var styleRefusal, Refusal, GROUPING, isRecord5, isId, blocksTarget, charsTarget, blockList, withDetach, OpIds, Writer;
 var init_ops = __esm({
   "packages/docs-core/src/ops.ts"() {
     "use strict";
     init_content();
     init_markdown();
+    init_styles();
     init_decisions();
     init_model2();
+    styleRefusal = ({ message, law, attr }) => new Refusal("bad_op", message, { law, attr });
     Refusal = class extends Error {
       code;
       opIndex;
@@ -29235,6 +29395,7 @@ var init_ops = __esm({
         this.extra = extra;
       }
     };
+    GROUPING = /* @__PURE__ */ new Set(["blockquote", "figure"]);
     isRecord5 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
     isId = (value2) => typeof value2 === "string" && value2 !== "";
     blocksTarget = (ids) => ({ kind: "blocks", ids });
@@ -29594,11 +29755,11 @@ var init_ops = __esm({
       // -- ops --
       insert() {
         const target = this.target();
-        const side = String(this.op.side ?? (target.kind === "root" ? "end" : "after"));
+        const side2 = String(this.op.side ?? (target.kind === "root" ? "end" : "after"));
         const source = this.source();
         if (target.kind === "chars" || target.kind === "find") {
           const [from2, to] = this.charRange(target);
-          const point = side === "before" ? { block: from2.block, index: from2.index } : { block: to.block, index: to.index + 1 };
+          const point = side2 === "before" ? { block: from2.block, index: from2.index } : { block: to.block, index: to.index + 1 };
           const items = this.sourceInline(source);
           if (items) {
             this.insertInline(point, items);
@@ -29610,50 +29771,50 @@ var init_ops = __esm({
         }
         if (target.kind === "root") {
           const blocks2 = this.sourceBlocks(source);
-          if (side === "start") this.doc.blocks.unshift(...blocks2);
+          if (side2 === "start") this.doc.blocks.unshift(...blocks2);
           else this.doc.blocks.push(...blocks2);
           return blocks2.length > 0;
         }
         const places = this.targetBlocks(target);
-        const anchor = side === "before" || side === "start" ? places[0] : places[places.length - 1];
+        const anchor = side2 === "before" || side2 === "start" ? places[0] : places[places.length - 1];
         const as = this.sourceAs(source);
-        if ((side === "start" || side === "end") && isText(anchor.block) && as !== "blocks") {
+        if ((side2 === "start" || side2 === "end") && isText(anchor.block) && as !== "blocks") {
           const items = this.sourceInline(source);
           if (items) {
-            this.insertInline({ block: anchor.block, index: side === "start" ? 0 : anchor.block.inline.length }, items);
+            this.insertInline({ block: anchor.block, index: side2 === "start" ? 0 : anchor.block.inline.length }, items);
             return items.length > 0;
           }
         }
         const blocks = this.sourceBlocks(source);
-        if (side === "start" || side === "end") {
+        if (side2 === "start" || side2 === "end") {
           if (!isContainer(anchor.block)) {
-            anchor.siblings.splice(anchor.index + (side === "end" ? 1 : 0), 0, ...blocks);
+            anchor.siblings.splice(anchor.index + (side2 === "end" ? 1 : 0), 0, ...blocks);
           } else {
             const children = anchor.block.children;
-            const fitted = this.fitChildren(anchor.block, blocks);
-            if (side === "start") children.unshift(...fitted);
-            else children.push(...fitted);
+            const fitted2 = this.fitChildren(anchor.block, blocks);
+            if (side2 === "start") children.unshift(...fitted2);
+            else children.push(...fitted2);
           }
         } else {
-          const fitted = anchor.parent ? this.fitChildren(anchor.parent, blocks) : blocks;
-          anchor.siblings.splice(anchor.index + (side === "before" ? 0 : 1), 0, ...fitted);
+          const fitted2 = anchor.parent ? this.fitChildren(anchor.parent, blocks) : blocks;
+          anchor.siblings.splice(anchor.index + (side2 === "before" ? 0 : 1), 0, ...fitted2);
         }
         return blocks.length > 0;
       }
       /** Blocks going into a list become list items; into a table row, cells; elsewhere as they are. */
       fitChildren(parent, blocks) {
         if (parent.type === "list") {
-          let wrapped = false;
-          const fitted = blocks.flatMap((block) => {
+          let wrapped2 = false;
+          const fitted2 = blocks.flatMap((block) => {
             if (block.type === "listItem") return [block];
             if (block.type === "list") return block.children ?? [];
             const item = newBlock("listItem", this.ids.take(), parent.attrs?.kind === "check" ? { checked: false } : void 0);
             item.children = [block];
-            wrapped = true;
+            wrapped2 = true;
             return [item];
           });
-          if (wrapped) this.inDocumentOrder(fitted);
-          return fitted;
+          if (wrapped2) this.inDocumentOrder(fitted2);
+          return fitted2;
         }
         return blocks;
       }
@@ -29765,8 +29926,8 @@ var init_ops = __esm({
         const blocks = this.sourceBlocks(source);
         if (!blocks.length) throw new Refusal("empty_source", "replace with nothing is refused; delete the block instead");
         const first = places[0];
-        const fitted = first.parent ? this.fitChildren(first.parent, blocks) : blocks;
-        first.siblings.splice(first.index, 0, ...fitted);
+        const fitted2 = first.parent ? this.fitChildren(first.parent, blocks) : blocks;
+        first.siblings.splice(first.index, 0, ...fitted2);
         for (const place of places) {
           const current2 = findBlock(this.doc, place.block.id);
           if (current2) {
@@ -29789,15 +29950,13 @@ var init_ops = __esm({
         const makeItem = ids.length >= 2 && parentItem;
         let item = null;
         if (makeItem) item = newBlock("listItem", this.ids.take(), this.splitItemAttrs(parentItem));
-        let attrs2 = atEnd ? void 0 : block.attrs;
-        if (block.type === "codeBlock") attrs2 = block.attrs;
-        if (isRecord5(this.op.tail)) attrs2 = Object.fromEntries(Object.entries({ ...attrs2 ?? {}, ...this.op.tail }).filter(([, value2]) => value2 !== null && value2 !== void 0));
+        const { type, attrs: tailAttrs } = this.tailOf(block, atEnd);
+        let attrs2 = tailAttrs;
         const proposal = this.tailProposal(block, attrs2);
-        if (attrs2 && ("suggestId" in attrs2 || "suggestOp" in attrs2)) {
+        if ("suggestId" in attrs2 || "suggestOp" in attrs2) {
           const { suggestId: _id, suggestOp: _op, ...rest } = attrs2;
-          attrs2 = Object.keys(rest).length ? rest : void 0;
+          attrs2 = rest;
         }
-        const type = block.type === "codeBlock" && atEnd && !isRecord5(this.op.tail) ? "codeBlock" : block.type;
         const tail = newBlock(type, this.ids.take(), attrs2);
         if (proposal) tail.suggest = proposal;
         tail.inline = block.inline.splice(cut);
@@ -29809,6 +29968,36 @@ var init_ops = __esm({
           place.siblings.splice(place.index + 1, 0, tail);
         }
         return true;
+      }
+      /**
+       * The new half of a split block: the type and attributes `tail` names (`{type, attrs}`, or attributes on their own),
+       * over what it carries on from the block. Cut inside a block, it keeps all the block's attributes; at the end of a
+       * paragraph or heading, the next paragraph keeps its indentation, line spacing and alignment (and a paragraph's
+       * spacing too, not a heading's).
+       */
+      tailOf(block, atEnd) {
+        const spec = isRecord5(this.op.tail) ? this.op.tail : {};
+        const named = spec.type;
+        const asked = isRecord5(spec.attrs) ? spec.attrs : Object.fromEntries(Object.entries(spec).filter(([key]) => key !== "type" && key !== "attrs"));
+        const type = named === "heading" || named === "paragraph" ? "paragraph" : named === "codeBlock" ? "codeBlock" : block.type;
+        const attrs2 = {};
+        if (type === block.type && block.attrs) {
+          if (!atEnd || type === "codeBlock") Object.assign(attrs2, block.attrs);
+          else if (type === "paragraph") {
+            const carried = block.attrs.heading ? PARAGRAPH_STYLES.filter((key) => key !== "spaceBefore" && key !== "spaceAfter") : PARAGRAPH_STYLES;
+            for (const key of carried) if (block.attrs[key] !== void 0 && block.attrs[key] !== null) attrs2[key] = block.attrs[key];
+          }
+        }
+        for (const [key, given] of Object.entries(asked)) {
+          const value2 = type === "paragraph" && isParagraphStyle(key) ? blockStyleValue("paragraph", key, given) : given;
+          if (value2 === null || value2 === void 0) delete attrs2[key];
+          else attrs2[key] = value2;
+        }
+        if (named === "heading") {
+          attrs2.heading = asked.level ?? asked.heading ?? 1;
+          delete attrs2.level;
+        }
+        return { type, attrs: attrs2 };
       }
       /** The suggestion the new half of a split block belongs to: the block's own added one, or an open one the tail names. */
       tailProposal(block, attrs2) {
@@ -29849,6 +30038,7 @@ var init_ops = __esm({
         for (const spec of add) {
           const color = unknownTextColor(spec);
           if (color !== void 0) throw new Refusal("bad_op", `textColor takes "color": red, yellow, green, teal or purple (got ${JSON.stringify(color)}); remove [{"type": "textColor"}] takes it off`);
+          applyMark(void 0, spec, true);
         }
         const order = from2.block === to.block ? [from2.block] : this.textBlocks().slice(this.textBlocks().indexOf(from2.block), this.textBlocks().indexOf(to.block) + 1);
         let changed = false;
@@ -29933,6 +30123,16 @@ var init_ops = __esm({
             put(item, "checked", value2 === null ? null : !!value2);
             continue;
           }
+          if (block.type === "paragraph" && isParagraphStyle(key)) {
+            put(block, key, blockStyleValue("paragraph", key, value2));
+            continue;
+          }
+          if (block.type === "table" && isTableStyle(key)) {
+            put(block, key, blockStyleValue("table", key, value2));
+            continue;
+          }
+          if (isParagraphStyle(key) && key !== "align") throw new Refusal("bad_target", `${key} belongs to a paragraph`);
+          if (key === "borders") throw new Refusal("bad_target", "borders belongs to a table");
           if (key === "background" || key === "header" || key === "align" || key === "colwidth" || key === "colspan" || key === "rowspan") {
             const cell2 = owner("cell");
             if (cell2) {
@@ -29992,8 +30192,8 @@ var init_ops = __esm({
         }
         for (const index of indexes.reverse()) first.siblings.splice(index, 1);
         let wrapper;
-        if (name === "blockquote") {
-          wrapper = newBlock("blockquote", this.ids.take());
+        if (GROUPING.has(name)) {
+          wrapper = newBlock(name === "figure" ? "figure" : "blockquote", this.ids.take());
           wrapper.children = members;
         } else if (["list", "bulletList", "orderedList", "taskList", "ul", "ol"].includes(name)) {
           const kind = String(attrs2.kind ?? (name === "orderedList" || name === "ol" ? "ordered" : name === "taskList" ? "check" : "bullet"));
@@ -30051,7 +30251,7 @@ var init_ops = __esm({
         const places = this.targetBlocks(this.target());
         const to = isRecord5(this.op.to) ? this.op.to : null;
         if (!to || !isRecord5(to.target)) throw new Refusal("bad_op", "move needs to: {target, side}");
-        const side = String(to.side ?? "after");
+        const side2 = String(to.side ?? "after");
         const moving = places.map((place) => place.block);
         const destination = to.target.kind === "root" ? null : this.targetBlocks(to.target)[0];
         if (destination && moving.some((block) => block === destination.block || subtreeIds(block).includes(destination.block.id)))
@@ -30062,20 +30262,20 @@ var init_ops = __esm({
           this.prune(place.parent);
         }
         if (!destination) {
-          if (side === "start") this.doc.blocks.unshift(...moving);
+          if (side2 === "start") this.doc.blocks.unshift(...moving);
           else this.doc.blocks.push(...moving);
           return true;
         }
         const anchor = findBlock(this.doc, destination.block.id);
-        if (side === "start" || side === "end") {
+        if (side2 === "start" || side2 === "end") {
           const parent = anchor.block;
           if (!parent.children) throw new Refusal("bad_target", `${parent.id} holds no blocks`);
-          const fitted = this.fitChildren(parent, moving);
-          if (side === "start") parent.children.unshift(...fitted);
-          else parent.children.push(...fitted);
+          const fitted2 = this.fitChildren(parent, moving);
+          if (side2 === "start") parent.children.unshift(...fitted2);
+          else parent.children.push(...fitted2);
         } else {
-          const fitted = anchor.parent ? this.fitChildren(anchor.parent, moving) : moving;
-          anchor.siblings.splice(anchor.index + (side === "before" ? 0 : 1), 0, ...fitted);
+          const fitted2 = anchor.parent ? this.fitChildren(anchor.parent, moving) : moving;
+          anchor.siblings.splice(anchor.index + (side2 === "before" ? 0 : 1), 0, ...fitted2);
         }
         return true;
       }
@@ -30264,8 +30464,8 @@ var init_ops = __esm({
           return true;
         }
         const last = places[places.length - 1];
-        const fitted = last.parent ? this.fitChildren(last.parent, blocks) : blocks;
-        last.siblings.splice(last.index + 1, 0, ...fitted);
+        const fitted2 = last.parent ? this.fitChildren(last.parent, blocks) : blocks;
+        last.siblings.splice(last.index + 1, 0, ...fitted2);
         this.tagMinted();
         this.strikeBlocks(places);
         return true;
@@ -30859,6 +31059,7 @@ var init_src9 = __esm({
     init_export_source();
     init_chip_text();
     init_contents();
+    init_styles();
   }
 });
 
@@ -30932,6 +31133,29 @@ function writeAtomic3(file, text) {
   fs5.writeFileSync(temp, text, { flag: "wx" });
   fs5.renameSync(temp, file);
 }
+function parseManifest(text, file) {
+  let manifest;
+  try {
+    manifest = JSON.parse(text);
+  } catch (error) {
+    throw new StoreError("BAD_MANIFEST", `${file} is not readable JSON: ${error.message}`);
+  }
+  if (!manifest || manifest.format !== DOC_FORMAT || typeof manifest.tabs !== "object" || !manifest.tabs) throw new StoreError("BAD_MANIFEST", `${file} is not a docs manifest.`);
+  manifest.enums ??= {};
+  manifest.head ??= 1;
+  return manifest;
+}
+function parseSessions(text) {
+  if (text === null) return { sessions: {} };
+  try {
+    const sessions = JSON.parse(text);
+    if (!sessions || typeof sessions !== "object") return { sessions: {} };
+    sessions.sessions ??= {};
+    return sessions;
+  } catch {
+    return { sessions: {} };
+  }
+}
 function scaffoldDoc(title) {
   const now2 = (/* @__PURE__ */ new Date()).toISOString();
   const sess = sessionId();
@@ -30953,7 +31177,7 @@ function scaffoldDoc(title) {
 `;
   return { [MANIFEST_FILE]: json(manifest), [`${TABS_DIR}/${tab}.json`]: json(docToDisk(doc)), [SESSIONS_FILE]: json(sessions) };
 }
-var MANIFEST_FILE, TABS_DIR, SESSIONS_FILE, PEOPLE_FILE, DOC_DIR, DOC_FORMAT, LOCKED_WORDS, TAB_LIMITS, sizeWords, FIRST_LINE_MAX, DELETED_DIR, RESTORED_TAB_NAME, MAX_PAGE_SESSIONS, StoreError, shortId, sessionId, DIGITS2, isKey, orderAfter, writeJson, isDocFolder, DocStore, byOrder, FIRST_TAB_NAME, docDirOf;
+var MANIFEST_FILE, TABS_DIR, SESSIONS_FILE, PEOPLE_FILE, DOC_DIR, DOC_FORMAT, LOCKED_WORDS, TAB_LIMITS, sizeWords, FIRST_LINE_MAX, DELETED_DIR, RESTORED_TAB_NAME, MAX_PAGE_SESSIONS, WRITE_LOCK_FILE, LOCK_STALE_MS2, LOCK_WAIT_MS2, holding, pidAlive, StoreError, shortId, sessionId, DIGITS2, isKey, orderAfter, writeJson, isDocFolder, DocStore, byOrder, FIRST_TAB_NAME, docDirOf;
 var init_store3 = __esm({
   "packages/type-server/src/docs/store.ts"() {
     "use strict";
@@ -30972,6 +31196,18 @@ var init_store3 = __esm({
     DELETED_DIR = ".deleted";
     RESTORED_TAB_NAME = "Restored tab";
     MAX_PAGE_SESSIONS = 200;
+    WRITE_LOCK_FILE = ".write.lock";
+    LOCK_STALE_MS2 = 15e3;
+    LOCK_WAIT_MS2 = 5e3;
+    holding = /* @__PURE__ */ new Map();
+    pidAlive = (pid) => {
+      try {
+        process.kill(pid, 0);
+        return true;
+      } catch (error) {
+        return error.code === "EPERM";
+      }
+    };
     StoreError = class extends Error {
       code;
       data;
@@ -30992,8 +31228,12 @@ var init_store3 = __esm({
     DIGITS2 = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
     isKey = (key) => /^[0-9A-Za-z]*$/.test(key);
     orderAfter = (last) => orderBetween(last, void 0);
-    writeJson = (file, value2) => writeAtomic3(file, `${JSON.stringify(value2, null, 2)}
-`);
+    writeJson = (file, value2) => {
+      const text = `${JSON.stringify(value2, null, 2)}
+`;
+      writeAtomic3(file, text);
+      return text;
+    };
     isDocFolder = (root) => fs5.existsSync(path5.join(root, MANIFEST_FILE));
     DocStore = class _DocStore {
       root;
@@ -31007,34 +31247,179 @@ var init_store3 = __esm({
       /** An open transaction: what to put back if it fails (begin / commit / rollback). */
       nested = 0;
       txn = null;
-      constructor(root, manifest, sessions, files) {
+      /** The manifest's and the sessions file's text as this store last read or wrote them: anything else on disk was written by another process. */
+      seenManifest = null;
+      seenSessions = null;
+      /** Each tab's rev as this store last read or wrote it: what an outside write is compared with. */
+      revs = /* @__PURE__ */ new Map();
+      lockMode;
+      /** Calls of this store's running inside {@link exclusive} (a call made by another goes straight through). */
+      depth = 0;
+      /** Told what another process wrote, when a call finds it (the open doc tells its pages). */
+      onOutsideWrite = null;
+      constructor(root, manifest, sessions, files, lock = "file") {
         this.root = root;
         this.files = files;
         this.manifest = manifest;
         this.sessionsFile = sessions;
+        this.lockMode = lock;
       }
-      /** Opens the doc in `root`. */
-      static open(root, files) {
+      /** Opens the doc in `root`. `lock`: how its writes are kept apart from other writers' ({@link DocLockMode}). */
+      static open(root, files, options = {}) {
         root = path5.resolve(root);
         const file = path5.join(root, MANIFEST_FILE);
-        let manifest;
+        let text;
         try {
           files ??= new WorkspaceDirectory(root);
-          manifest = JSON.parse(fs5.readFileSync(files.resolve(file), "utf8"));
+          text = fs5.readFileSync(files.resolve(file), "utf8");
         } catch (error) {
           if (error.code === "ENOENT") throw new StoreError("NOT_A_DOC", `${root} holds no doc (no ${MANIFEST_FILE}); create one first.`);
           throw new StoreError("BAD_MANIFEST", `${file} is not readable JSON: ${error.message}`);
         }
-        if (manifest.format !== DOC_FORMAT || typeof manifest.tabs !== "object" || !manifest.tabs) throw new StoreError("BAD_MANIFEST", `${file} is not a docs manifest.`);
-        manifest.enums ??= {};
-        manifest.head ??= 1;
-        let sessions = { sessions: {} };
+        const manifest = parseManifest(text, file);
+        let sessionsText = null;
         try {
-          sessions = JSON.parse(fs5.readFileSync(files.resolve(path5.join(root, SESSIONS_FILE)), "utf8"));
-          sessions.sessions ??= {};
+          sessionsText = fs5.readFileSync(files.resolve(path5.join(root, SESSIONS_FILE)), "utf8");
         } catch {
         }
-        return new _DocStore(root, manifest, sessions, files);
+        const store = new _DocStore(root, manifest, parseSessions(sessionsText), files, options.lock);
+        store.seenManifest = text;
+        store.seenSessions = sessionsText;
+        return store;
+      }
+      // ---- other writers ----
+      /** A file of the doc's as it is on disk (null: none, or not readable). */
+      diskText(name) {
+        try {
+          return fs5.readFileSync(this.files.resolve(path5.join(this.root, name)), "utf8");
+        } catch {
+          return null;
+        }
+      }
+      /** Whether another process wrote the doc since this store last read or wrote it (reads two small files, takes no lock). */
+      changedOnDisk() {
+        return this.diskText(MANIFEST_FILE) !== this.seenManifest || this.diskText(SESSIONS_FILE) !== this.seenSessions;
+      }
+      /**
+       * Runs `fn` as the doc's only writer: under the doc's write lock, after reading again what another process wrote
+       * since this store last looked ({@link onOutsideWrite} hears of it first). A call made inside another runs at once.
+       * Throws BUSY when another process holds the lock past {@link LOCK_WAIT_MS}.
+       */
+      exclusive(fn) {
+        if (this.depth > 0) {
+          this.depth++;
+          try {
+            return fn();
+          } finally {
+            this.depth--;
+          }
+        }
+        const release = this.takeLock();
+        this.depth = 1;
+        try {
+          const outside = this.readAgain();
+          if (outside) this.onOutsideWrite?.(outside);
+          return fn();
+        } finally {
+          this.depth = 0;
+          release();
+        }
+      }
+      /** Reads again what another process wrote, under the lock (and tells {@link onOutsideWrite}). */
+      sync() {
+        this.exclusive(() => void 0);
+      }
+      takeLock() {
+        const lock = this.files.resolve(path5.join(this.root, WRITE_LOCK_FILE), false);
+        const held = holding.get(lock) ?? 0;
+        const letGo = (removeFile) => () => {
+          const left = (holding.get(lock) ?? 1) - 1;
+          if (left > 0) holding.set(lock, left);
+          else {
+            holding.delete(lock);
+            if (removeFile) fs5.rmSync(lock, { force: true });
+          }
+        };
+        if (held > 0 || this.lockMode === "process") {
+          holding.set(lock, held + 1);
+          return letGo(false);
+        }
+        const started = Date.now();
+        for (; ; ) {
+          try {
+            const fd = fs5.openSync(lock, "wx");
+            try {
+              fs5.writeSync(fd, `${process.pid}
+`);
+            } finally {
+              fs5.closeSync(fd);
+            }
+            break;
+          } catch (error) {
+            if (error.code !== "EEXIST") throw error;
+            if (this.lockAbandoned(lock)) {
+              fs5.rmSync(lock, { force: true });
+              continue;
+            }
+            if (Date.now() - started > LOCK_WAIT_MS2) throw new StoreError("BUSY", "Another process is writing this doc; try again in a moment.");
+            Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 20);
+          }
+        }
+        holding.set(lock, 1);
+        return letGo(true);
+      }
+      /** Whether the lock's writer is gone: its process ended, or it has held the lock too long to still be writing. */
+      lockAbandoned(lock) {
+        try {
+          const pid = Number.parseInt(fs5.readFileSync(lock, "utf8"), 10);
+          if (Number.isSafeInteger(pid) && pid > 0 && pid !== process.pid && !pidAlive(pid)) return true;
+          return Date.now() - fs5.statSync(lock).mtimeMs > LOCK_STALE_MS2;
+        } catch {
+          return false;
+        }
+      }
+      /**
+       * Reads the manifest and the sessions again when another process changed them. The counters of the sessions this
+       * store holds keep the larger value, so no id is given out twice. Answers what changed for the pages (null: nothing
+       * they show).
+       */
+      readAgain() {
+        const manifestText = this.diskText(MANIFEST_FILE);
+        const sessionsText = this.diskText(SESSIONS_FILE);
+        if (sessionsText !== this.seenSessions) {
+          const disk = parseSessions(sessionsText);
+          for (const [sess, session] of this.live) {
+            const record = disk.sessions[sess] ?? this.sessionsFile.sessions[sess];
+            if (!record) continue;
+            record.next = Math.max(record.next, session.next);
+            session.next = record.next;
+            disk.sessions[sess] = record;
+          }
+          disk.cli ??= this.sessionsFile.cli;
+          this.sessionsFile = disk;
+          this.seenSessions = sessionsText;
+        }
+        if (manifestText === this.seenManifest) return null;
+        const file = path5.join(this.root, MANIFEST_FILE);
+        if (manifestText === null) throw new StoreError("NOT_A_DOC", `${this.root} holds no doc any more (no ${MANIFEST_FILE}).`);
+        const was = this.manifest;
+        this.manifest = parseManifest(manifestText, file);
+        this.seenManifest = manifestText;
+        const before = new Map(this.docs);
+        const revs = new Map(this.revs);
+        this.docs.clear();
+        this.histories.clear();
+        const tabs = [];
+        for (const id of this.tabIds()) {
+          const rev = revs.get(id);
+          if (rev === void 0) continue;
+          try {
+            if (this.doc(id).rev !== rev) tabs.push(id);
+          } catch {
+          }
+        }
+        const enums = Object.keys(this.manifest.enums).filter((id) => JSON.stringify(this.manifest.enums[id]) !== JSON.stringify(was.enums[id]));
+        return { tabs, enums, before };
       }
       readPeople() {
         return this.files.readJson(path5.join(this.root, PEOPLE_FILE), void 0);
@@ -31108,6 +31493,7 @@ var init_store3 = __esm({
         }
         const doc = docFromDisk(disk);
         this.docs.set(tabId, doc);
+        this.revs.set(tabId, doc.rev);
         return doc;
       }
       // ---- transactions: a batch lands whole or not at all ----
@@ -31158,7 +31544,7 @@ var init_store3 = __esm({
         this.docs.clear();
         this.histories.clear();
         this.saveManifest();
-        writeJson(this.files.resolve(path5.join(this.root, SESSIONS_FILE), false), this.sessionsFile);
+        this.seenSessions = writeJson(this.files.resolve(path5.join(this.root, SESSIONS_FILE), false), this.sessionsFile);
       }
       /** Writes a tab file, remembering what it held when a transaction is open. */
       writeTab(file, value2) {
@@ -31198,6 +31584,7 @@ var init_store3 = __esm({
         this.histories.set(tabId, recorded.index);
         this.writeTab(file, docToDisk(doc));
         this.docs.set(tabId, doc);
+        this.revs.set(tabId, doc.rev);
         this.touch();
         this.saveSessions();
       }
@@ -31249,6 +31636,7 @@ var init_store3 = __esm({
         const doc = { rev: 1, blocks };
         this.writeTab(path5.join(this.root, TABS_DIR, `${id}.json`), docToDisk(doc));
         this.docs.set(id, doc);
+        this.revs.set(id, doc.rev);
         if (save) {
           this.touch();
           this.saveSessions();
@@ -31501,7 +31889,7 @@ var init_store3 = __esm({
         this.saveManifest();
       }
       saveManifest() {
-        writeJson(this.files.resolve(path5.join(this.root, MANIFEST_FILE), false), this.manifest);
+        this.seenManifest = writeJson(this.files.resolve(path5.join(this.root, MANIFEST_FILE), false), this.manifest);
       }
       // ---- sessions ----
       sessionOf(sess) {
@@ -31548,7 +31936,7 @@ var init_store3 = __esm({
           const record = this.sessionsFile.sessions[sess];
           if (record) record.next = session.next;
         }
-        writeJson(this.files.resolve(path5.join(this.root, SESSIONS_FILE), false), this.sessionsFile);
+        this.seenSessions = writeJson(this.files.resolve(path5.join(this.root, SESSIONS_FILE), false), this.sessionsFile);
       }
     };
     byOrder = (records) => (a, b) => {
@@ -32330,9 +32718,9 @@ function parseDcDocument(source) {
   if (script?.propsAttr) {
     const quoted = script.propsAttr.raw.slice(script.propsAttr.raw.indexOf("=") + 1).trim();
     const json = decodeEntities2(quoted.slice(1, -1));
-    const parsed2 = parseProps(json);
-    if (parsed2.ok) props = parsed2.props;
-    else propsError = parsed2.error;
+    const parsed3 = parseProps(json);
+    if (parsed3.ok) props = parsed3.props;
+    else propsError = parsed3.error;
   }
   const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(template ? source.slice(0, template.start) : source);
   const langMatch = /<html\b[^>]*\blang\s*=\s*["']([^"']*)["']/i.exec(source);
@@ -32981,7 +33369,7 @@ function checkDesignProject(files, options = {}) {
     }
     let total = options.blobBytes ?? 0;
     for (const size2 of options.sizes.values()) total += size2;
-    if (total > MAX_PROJECT_BYTES) add(".", "error", `Files and uploads add up to ${total} bytes; a design holds at most ${MAX_PROJECT_BYTES} (256 MB).`);
+    if (total > MAX_PROJECT_BYTES) add(".", "error", `Files and uploads add up to ${total} bytes; a design holds at most ${MAX_PROJECT_BYTES} (1 GB).`);
   }
   for (const link of options.symlinks ?? []) {
     add(link, "error", "Is a symbolic link; the editor ignores symbolic links. Replace it with a regular file or folder.");
@@ -33018,7 +33406,7 @@ var init_check4 = __esm({
     init_note_css();
     init_note_media();
     MAX_PROJECT_FILES = 512;
-    MAX_PROJECT_BYTES = 256 * 1024 * 1024;
+    MAX_PROJECT_BYTES = 1024 * 1024 * 1024;
   }
 });
 
@@ -33301,15 +33689,15 @@ function videoKeepsStart(provider) {
 function normalizeVideoStart(value2) {
   const n = typeof value2 === "number" ? value2 : typeof value2 === "string" && /^\d{1,7}(?:\.\d+)?$/.test(value2.trim()) ? Number(value2.trim()) : Number.NaN;
   if (!Number.isFinite(n)) return void 0;
-  const seconds = Math.min(Math.floor(n), MAX_VIDEO_START);
-  return seconds > 0 ? seconds : void 0;
+  const seconds2 = Math.min(Math.floor(n), MAX_VIDEO_START);
+  return seconds2 > 0 ? seconds2 : void 0;
 }
 function normalizeVideoLink(link) {
   if (typeof link !== "object" || link === null) return void 0;
   const { provider, id, start } = link;
   if (!isVideoProvider(provider) || !isVideoId(provider, id)) return void 0;
-  const seconds = videoKeepsStart(provider) ? normalizeVideoStart(start) : void 0;
-  return seconds !== void 0 ? { provider, id, start: seconds } : { provider, id };
+  const seconds2 = videoKeepsStart(provider) ? normalizeVideoStart(start) : void 0;
+  return seconds2 !== void 0 ? { provider, id, start: seconds2 } : { provider, id };
 }
 var MAX_VIDEO_START, SPECS;
 var init_video = __esm({
@@ -33776,14 +34164,14 @@ function parsePadding(raw, max) {
   let note;
   let warning;
   for (const part of parts) {
-    const parsed2 = parseLength(part, { min: 0, max, clamp: true });
-    if (!parsed2.ok) {
+    const parsed3 = parseLength(part, { min: 0, max, clamp: true });
+    if (!parsed3.ok) {
       if (/%$/.test(part.trim())) return reject("padding in % is not supported (px only)");
-      return parsed2;
+      return parsed3;
     }
-    note ??= parsed2.note;
-    warning ??= parsed2.warning;
-    values.push(px(parsed2.value));
+    note ??= parsed3.note;
+    warning ??= parsed3.warning;
+    values.push(px(parsed3.value));
   }
   return ok(collapseSides(expandSides(values)), { note, warning });
 }
@@ -33794,11 +34182,11 @@ function parseGap(raw) {
   let note;
   let warning;
   for (const part of parts) {
-    const parsed2 = parseLength(part, { min: 0, max: 512, clamp: true });
-    if (!parsed2.ok) return parsed2;
-    note ??= parsed2.note;
-    warning ??= parsed2.warning;
-    out.push(px(parsed2.value));
+    const parsed3 = parseLength(part, { min: 0, max: 512, clamp: true });
+    if (!parsed3.ok) return parsed3;
+    note ??= parsed3.note;
+    warning ??= parsed3.warning;
+    out.push(px(parsed3.value));
   }
   return ok(out.length === 2 && out[0] === out[1] ? out[0] : out.join(" "), { note, warning });
 }
@@ -34568,9 +34956,9 @@ function parseFontWeight(raw, ctx) {
   return done("font-weight", String(rounded), rounded !== n ? { note: `font-weight:${n} \u2192 ${rounded}` } : {});
 }
 function backgroundFor(raw, ctx) {
-  const parsed2 = parseBackground(raw);
-  if (!parsed2.ok) return fail(parsed2.reason);
-  const bg = parsed2.value;
+  const parsed3 = parseBackground(raw);
+  if (!parsed3.ok) return fail(parsed3.reason);
+  const bg = parsed3.value;
   const flatOnly = ctx.element === "tr" || ctx.element === "shape" || ctx.element === "hr";
   if (flatOnly && (bg.gradient || bg.image)) {
     if (ctx.element === "tr") return fail("a <tr> background is a flat color");
@@ -34891,10 +35279,10 @@ function parseListStyle(raw) {
     const lower = part.toLowerCase();
     if ((lower === "inside" || lower === "outside") && position === void 0) position = lower;
     else if (marker === void 0) {
-      const parsed2 = parseListMarker(part);
-      if (!parsed2.ok) return parsed2;
-      marker = parsed2.set[0][1];
-      if (parsed2.note) notes.push(parsed2.note);
+      const parsed3 = parseListMarker(part);
+      if (!parsed3.ok) return parsed3;
+      marker = parsed3.set[0][1];
+      if (parsed3.note) notes.push(parsed3.note);
     } else if (lower === "none" && marker === "none") continue;
     else return fail(`list-style:${value2} \u2014 one marker and one position (inside or outside)`);
   }
@@ -34943,7 +35331,7 @@ function readItemMargin(declarations) {
       const [a = "0", b = a] = parts;
       if (name === "margin-block") [sides[0], sides[2]] = [a, b];
       else [sides[3], sides[1]] = [a, b];
-    } else for (const side of ITEM_MARGIN_SIDES[name] ?? []) sides[side] = parts[0] ?? "0";
+    } else for (const side2 of ITEM_MARGIN_SIDES[name] ?? []) sides[side2] = parts[0] ?? "0";
   }
   const zero = (value2) => {
     const len = parseLength(value2);
@@ -36496,8 +36884,8 @@ ${notes}` : notes;
         }
         const crop = attrs2.get("data-crop");
         if (crop) {
-          const parsed2 = parseCrop(crop);
-          if (parsed2) node.crop = parsed2;
+          const parsed3 = parseCrop(crop);
+          if (parsed3) node.crop = parsed3;
           else this.warn(`data-crop="${crop}" \u2014 "ZOOM X% Y%" with zoom 1\u201350; dropped`, el);
         }
         const video = this.video(el, attrs2, isVideo);
@@ -37260,9 +37648,9 @@ function parseComplex(raw) {
 function parseSelectorList(text) {
   const selectors = [];
   for (const part of splitList(text)) {
-    const parsed2 = parseComplex(part);
-    if (typeof parsed2 === "string") return { ok: false, reason: parsed2 };
-    selectors.push(parsed2);
+    const parsed3 = parseComplex(part);
+    if (typeof parsed3 === "string") return { ok: false, reason: parsed3 };
+    selectors.push(parsed3);
   }
   return { ok: true, selectors };
 }
@@ -37534,12 +37922,12 @@ function parseStylesheet(text, viewport) {
           sheet.drops.push({ what: `@${name} \u2014 ${name === "supports" || name === "container" ? "not read; write the rules plainly" : "not read"}`, line: lineAt(at2) });
         }
       } else if (prelude) {
-        const parsed2 = parseSelectorList(prelude);
-        if (!parsed2.ok) sheet.drops.push({ what: `${parsed2.reason}; rule dropped`, line: lineAt(at2) });
+        const parsed3 = parseSelectorList(prelude);
+        if (!parsed3.ok) sheet.drops.push({ what: `${parsed3.reason}; rule dropped`, line: lineAt(at2) });
         else if (/\{/.test(body)) sheet.drops.push({ what: `${prelude.slice(0, 60)} \u2014 nested rules are not read; rule dropped`, line: lineAt(at2) });
         else {
           const declarations = parseDeclarationBlock(body);
-          if (declarations.length) into.push({ selectors: parsed2.selectors, declarations, order: order++, line: lineAt(at2) });
+          if (declarations.length) into.push({ selectors: parsed3.selectors, declarations, order: order++, line: lineAt(at2) });
         }
       }
       at2 = close + 1;
@@ -38106,17 +38494,17 @@ section {
         for (const [name, value2] of style) {
           if (name === "padding") {
             const v = four(value2);
-            if (v) sides.forEach((side, i) => edges[side] = v[i]);
+            if (v) sides.forEach((side2, i) => edges[side2] = v[i]);
           } else if (name.startsWith("padding-")) {
-            const side = name.slice(8);
+            const side2 = name.slice(8);
             const px2 = pxOf(value2);
-            if (side in edges && px2 !== void 0) edges[side] = px2;
+            if (side2 in edges && px2 !== void 0) edges[side2] = px2;
           } else if (name === "border") {
             const w = borderWidth(value2);
-            if (w !== void 0) sides.forEach((side) => borders[side] = w);
+            if (w !== void 0) sides.forEach((side2) => borders[side2] = w);
           } else if (name === "border-width") {
             const v = four(value2);
-            if (v) sides.forEach((side, i) => borders[side] = v[i]);
+            if (v) sides.forEach((side2, i) => borders[side2] = v[i]);
           } else if (/^border-(top|right|bottom|left)$/.test(name)) {
             const w = borderWidth(value2);
             if (w !== void 0) borders[name.slice(7)] = w;
@@ -38389,8 +38777,8 @@ section {
         if (raw === void 0) return void 0;
         const value2 = this.resolve(name, raw, element);
         if (value2 === void 0) return void 0;
-        const parsed2 = parseBackground(value2);
-        if (parsed2.ok && !parsed2.value.gradient && !parsed2.value.image) return value2;
+        const parsed3 = parseBackground(value2);
+        if (parsed3.ok && !parsed3.value.gradient && !parsed3.value.image) return value2;
         this.report("unsupported", `<${el.tag}> background: a row group gives its rows a flat colour only`, el.start);
         return void 0;
       }
@@ -38604,9 +38992,9 @@ function checkSlidesProject(files, options = {}) {
   if (deckText === void 0) {
     add(DECK_FILE, "error", "project/deck.json is missing.");
   } else {
-    const parsed2 = parseDeckIndex(deckText);
-    if (parsed2.error) add(DECK_FILE, "error", parsed2.error);
-    else index = parsed2.index;
+    const parsed3 = parseDeckIndex(deckText);
+    if (parsed3.error) add(DECK_FILE, "error", parsed3.error);
+    else index = parsed3.index;
   }
   if (index) {
     for (const problem of checkDeckIndex(index, slideIds)) {
@@ -38702,16 +39090,20 @@ var init_src12 = __esm({
 });
 
 // packages/motion-core/src/units.ts
+var filmSeconds;
 var init_units = __esm({
   "packages/motion-core/src/units.ts"() {
     "use strict";
+    filmSeconds = (value2) => value2;
   }
 });
 
 // packages/motion-core/src/score.ts
+var BAND_TRACKS;
 var init_score = __esm({
   "packages/motion-core/src/score.ts"() {
     "use strict";
+    BAND_TRACKS = ["lead", "keys", "pad", "bass", "drums", "fx", "air"];
   }
 });
 
@@ -38750,7 +39142,12 @@ var init_json2 = __esm({
 });
 
 // packages/motion-core/src/limits.ts
-var FILM_SCHEMA_VERSION, MAX_DOC_BYTES, MAX_COLLECTION_BYTES, MAX_MODULE_COLLECTION_BYTES, MAX_MODULES, MAX_ASSETS, MAX_TITLE_CHARS, MAX_SCENES, MAX_FILM_SECONDS, MAX_BATCH_WRITES, MAX_BATCH_BYTES, MAX_UPLOAD_BYTES, MAX_SCENE_NAME_CHARS, MAX_ASSET_NOTE_CHARS;
+function collectionBudget(collection) {
+  if (collection === "modules" || collection === "version-modules") return MAX_MODULE_COLLECTION_BYTES;
+  if (collection === "version-edits") return MAX_VERSION_EDITS_COLLECTION_BYTES;
+  return MAX_COLLECTION_BYTES;
+}
+var FILM_SCHEMA_VERSION, MAX_DOC_BYTES, MAX_COLLECTION_BYTES, MAX_MODULE_COLLECTION_BYTES, MAX_VERSION_EDITS_COLLECTION_BYTES, MAX_MODULES, MAX_ASSETS, MAX_TITLE_CHARS, MAX_SCENES, LONG_FILM_SECONDS, MAX_FILM_SECONDS, MAX_BATCH_WRITES, MAX_BATCH_BYTES, MAX_UPLOAD_BYTES, MAX_CHAPTER_LABEL_CHARS, MAX_SCENE_NAME_CHARS, MAX_SCENE_DESCRIPTION_CHARS, MAX_ASSET_NOTE_CHARS, DEFAULT_FILM_WIDTH, DEFAULT_FILM_HEIGHT, MIN_FILM_SIDE, MAX_FILM_SIDE, FILM_FRAME_RATES, DEFAULT_FRAME_RATE, DEFAULT_BACKGROUND, MAX_BACKGROUND_CHARS;
 var init_limits2 = __esm({
   "packages/motion-core/src/limits.ts"() {
     "use strict";
@@ -38758,16 +39155,28 @@ var init_limits2 = __esm({
     MAX_DOC_BYTES = 204800;
     MAX_COLLECTION_BYTES = 2097152;
     MAX_MODULE_COLLECTION_BYTES = 16777216;
+    MAX_VERSION_EDITS_COLLECTION_BYTES = 8388608;
     MAX_MODULES = 500;
     MAX_ASSETS = 96;
     MAX_TITLE_CHARS = 120;
     MAX_SCENES = 24;
+    LONG_FILM_SECONDS = 300;
     MAX_FILM_SECONDS = 36e3;
     MAX_BATCH_WRITES = 50;
     MAX_BATCH_BYTES = 1048576;
     MAX_UPLOAD_BYTES = 64 * 1024 * 1024;
+    MAX_CHAPTER_LABEL_CHARS = 48;
     MAX_SCENE_NAME_CHARS = 48;
+    MAX_SCENE_DESCRIPTION_CHARS = 200;
     MAX_ASSET_NOTE_CHARS = 200;
+    DEFAULT_FILM_WIDTH = 1920;
+    DEFAULT_FILM_HEIGHT = 1080;
+    MIN_FILM_SIDE = 16;
+    MAX_FILM_SIDE = 4096;
+    FILM_FRAME_RATES = [24, 30, 60];
+    DEFAULT_FRAME_RATE = 60;
+    DEFAULT_BACKGROUND = "#ffffff";
+    MAX_BACKGROUND_CHARS = 64;
   }
 });
 
@@ -38776,6 +39185,10 @@ function modulePartOf(name) {
   const match = MODULE_PART_PATTERN.exec(name);
   return match ? { base: match[1], n: Number(match[2]) } : null;
 }
+function sceneIdOfModule(name) {
+  const match = /^scene-(.+)\.js$/.exec(name);
+  return match ? match[1] : null;
+}
 function documentSegments(path20) {
   if (typeof path20 !== "string") return null;
   const clean2 = path20.replace(/^\/+|\/+$/g, "");
@@ -38783,7 +39196,7 @@ function documentSegments(path20) {
   if (segments.length === 0 || segments.length > 16 || segments.length % 2 !== 0) return null;
   return segments.every((segment) => DOC_SEGMENT_PATTERN.test(segment)) ? segments : null;
 }
-var FILM_COLLECTION, MODULES_COLLECTION, ASSETS_COLLECTION, FILM_COLLECTIONS, FILM_META_PATH, FILM_SCRIPT_PATH, SCENES_MODULE, RETYPED_MODULE, RECOLORED_MODULE, REFACED_MODULE, FETCHED_FONTS_MODULE, RECUT_MODULE, RETOUCHED_MODULE, PAGE_ONLY_RECORDS, PAGE_ONLY_RECORD_PATHS, UNSPLIT_MODULES, LAYER_MODULE_PREFIX, NON_SCENE_MODULE_BASES, DOC_SEGMENT_PATTERN, FILM_NAME_PATTERN, MODULE_NAME_PATTERN, MODULE_PART_PATTERN, SCENE_ID_PATTERN, RESERVED_NAMES, BLOB_URL_PATTERN, ASSET_DATA_URI_PATTERN, JSON_MODULE_NAME_PATTERN, MODULE_KINDS, ASSET_MIMES, isModuleKind, isAssetMime, isReservedName, isFilmName, isModuleName, isJsonModuleName, isUnsplitModule, isPageOnlyPath;
+var FILM_COLLECTION, MODULES_COLLECTION, ASSETS_COLLECTION, FILM_COLLECTIONS, VERSIONS_COLLECTION, VERSION_MODULES_COLLECTION, VERSION_EDITS_COLLECTION, VERSION_COLLECTIONS, PAGE_ONLY_COLLECTIONS, PIECES_COLLECTION, LOOK_PATHS, FILM_META_PATH, FILM_SCRIPT_PATH, SCENES_MODULE, SHARED_MODULE, SCORE_MODULE, NARRATION_MODULE, RETYPED_MODULE, RECOLORED_MODULE, REFACED_MODULE, FETCHED_FONTS_MODULE, RECUT_MODULE, RETOUCHED_MODULE, HAND_TITLES_MODULE, LAID_MODULE, PAGE_ONLY_RECORDS, PAGE_ONLY_RECORD_PATHS, UNSPLIT_MODULES, LAYER_MODULE_PREFIX, SCENE_MODULE_PREFIX, NON_SCENE_MODULE_BASES, DOC_SEGMENT_PATTERN, FILM_NAME_PATTERN, MODULE_NAME_PATTERN, MODULE_PART_PATTERN, SCENE_ID_PATTERN, RESERVED_NAMES, BLOB_URL_PATTERN, LOCAL_VIDEO_REF_PATTERN, ASSET_DATA_URI_PATTERN, JSON_MODULE_NAME_PATTERN, MODULE_KINDS, ASSET_MIMES, isModuleKind, isAssetMime, isReservedName, isFilmName, isModuleName, isJsonModuleName, isSceneId, isUnsplitModule, isPageOnlyRecord, isPageOnlyPath, sceneModuleName, moduleDocumentPath;
 var init_names = __esm({
   "packages/motion-core/src/names.ts"() {
     "use strict";
@@ -38791,20 +39204,43 @@ var init_names = __esm({
     MODULES_COLLECTION = "modules";
     ASSETS_COLLECTION = "assets";
     FILM_COLLECTIONS = [FILM_COLLECTION, MODULES_COLLECTION, ASSETS_COLLECTION];
+    VERSIONS_COLLECTION = "versions";
+    VERSION_MODULES_COLLECTION = "version-modules";
+    VERSION_EDITS_COLLECTION = "version-edits";
+    VERSION_COLLECTIONS = [VERSIONS_COLLECTION, VERSION_MODULES_COLLECTION, VERSION_EDITS_COLLECTION];
+    PAGE_ONLY_COLLECTIONS = [VERSION_EDITS_COLLECTION];
+    PIECES_COLLECTION = "pieces";
+    LOOK_PATHS = ["look/ask", "look/seen"];
     FILM_META_PATH = "film/meta";
     FILM_SCRIPT_PATH = "film/script";
     SCENES_MODULE = "scenes.json";
+    SHARED_MODULE = "shared.js";
+    SCORE_MODULE = "score.js";
+    NARRATION_MODULE = "narration.js";
     RETYPED_MODULE = "retyped.json";
     RECOLORED_MODULE = "recolored.json";
     REFACED_MODULE = "refaced.json";
     FETCHED_FONTS_MODULE = "fetched-fonts.json";
     RECUT_MODULE = "recut.json";
     RETOUCHED_MODULE = "retouched.json";
-    PAGE_ONLY_RECORDS = [RETYPED_MODULE, RECOLORED_MODULE, REFACED_MODULE, FETCHED_FONTS_MODULE, RECUT_MODULE, RETOUCHED_MODULE];
+    HAND_TITLES_MODULE = "hand-titles.json";
+    LAID_MODULE = "laid.json";
+    PAGE_ONLY_RECORDS = [
+      RETYPED_MODULE,
+      RECOLORED_MODULE,
+      REFACED_MODULE,
+      FETCHED_FONTS_MODULE,
+      RECUT_MODULE,
+      RETOUCHED_MODULE,
+      HAND_TITLES_MODULE,
+      LAID_MODULE
+    ];
     PAGE_ONLY_RECORD_PATHS = PAGE_ONLY_RECORDS.map((name) => `${MODULES_COLLECTION}/${name}`);
     UNSPLIT_MODULES = [
       "edits.json",
       FETCHED_FONTS_MODULE,
+      HAND_TITLES_MODULE,
+      LAID_MODULE,
       RECOLORED_MODULE,
       RECUT_MODULE,
       REFACED_MODULE,
@@ -38813,6 +39249,7 @@ var init_names = __esm({
       "tweaks.json"
     ];
     LAYER_MODULE_PREFIX = "layer-";
+    SCENE_MODULE_PREFIX = "scene-";
     NON_SCENE_MODULE_BASES = ["shared", "score", "narration"];
     DOC_SEGMENT_PATTERN = /^(?!\.\.?$)[A-Za-z0-9_\-.~:@+]{1,200}$/;
     FILM_NAME_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{0,63}$/;
@@ -38821,6 +39258,7 @@ var init_names = __esm({
     SCENE_ID_PATTERN = /^[a-z][a-z0-9-]{0,31}$/;
     RESERVED_NAMES = ["__proto__", "constructor", "prototype", "toString", "valueOf", "hasOwnProperty"];
     BLOB_URL_PATTERN = /^\/?_blob\/([0-9a-f]{32})$/;
+    LOCAL_VIDEO_REF_PATTERN = /^local:v1-(\d{1,16})-[0-9a-f]{32}$/;
     ASSET_DATA_URI_PATTERN = /^data:(image\/(png|jpeg|gif|webp|svg\+xml)|font\/(woff2|woff|ttf|otf)|video\/(mp4|webm)|audio\/(mpeg|wav));base64,[A-Za-z0-9+/=]+$/;
     JSON_MODULE_NAME_PATTERN = /\.json(?:~[1-9][0-9]?)?$/i;
     MODULE_KINDS = ["js", "css", "html", "json", "text"];
@@ -38846,8 +39284,12 @@ var init_names = __esm({
     isFilmName = (name) => typeof name === "string" && FILM_NAME_PATTERN.test(name) && !isReservedName(name);
     isModuleName = (name) => typeof name === "string" && MODULE_NAME_PATTERN.test(name) && !isReservedName(name);
     isJsonModuleName = (name) => JSON_MODULE_NAME_PATTERN.test(name);
+    isSceneId = (value2) => typeof value2 === "string" && SCENE_ID_PATTERN.test(value2);
     isUnsplitModule = (name) => UNSPLIT_MODULES.includes(name);
+    isPageOnlyRecord = (name) => PAGE_ONLY_RECORDS.includes(name);
     isPageOnlyPath = (path20) => PAGE_ONLY_RECORD_PATHS.includes(path20);
+    sceneModuleName = (sceneId) => `${SCENE_MODULE_PREFIX}${sceneId}.js`;
+    moduleDocumentPath = (name) => `${MODULES_COLLECTION}/${name}`;
   }
 });
 
@@ -38900,7 +39342,12 @@ function assetDocumentProblem(id, data2, options) {
     return `assets/${id}: mime ${JSON.stringify(data2.mime)} is not one the player reads (${ASSET_MIMES.join(", ")}); it would drop the asset. Use the upload's content type, verbatim.`;
   const ref2 = typeof data2.ref === "string" ? data2.ref : "";
   const blob = BLOB_URL_PATTERN.exec(ref2);
-  if (blob) {
+  const local = LOCAL_VIDEO_REF_PATTERN.exec(ref2);
+  if (local) {
+    if (!mime.startsWith("video/")) return `assets/${id}: only a video can have a local: ref.`;
+    const counted = isPlainObject2(data2.local) && Number.isSafeInteger(data2.local.bytes) ? Number(data2.local.bytes) : 0;
+    if (counted <= 0 || `${counted}` !== local[1]) return `assets/${id}: local.bytes must be the positive byte count in the local: ref.`;
+  } else if (blob) {
     if (mime === "image/svg+xml")
       return `assets/${id}: an SVG is never uploaded; put its <svg> markup in an html module, or a data:image/svg+xml;base64,\u2026 ref.`;
     if (options.blobExists && !options.blobExists(blob[1]))
@@ -38910,10 +39357,11 @@ function assetDocumentProblem(id, data2, options) {
       return `assets/${id}: the player plays no audio stored inside the film's data (a data: ref). Upload the file and use the url the upload gives.`;
     if (!ASSET_DATA_URI_PATTERN.test(ref2)) return `assets/${id}: the data: ref is not data:<image, font, video or audio type>;base64,\u2026; the player drops it.`;
     if (!ref2.startsWith(`data:${mime};`)) return `assets/${id}: mime ${mime} does not match the data: URI's own type (${ref2.slice(5, ref2.indexOf(";"))}).`;
-  } else return `assets/${id}: ref must be this video's own /_blob/<32 hex> (from an upload) or a small data:\u2026;base64, URI; never an external URL.`;
-  for (const side of ["w", "h"]) {
-    const value2 = data2[side];
-    if (value2 !== void 0 && (!isFiniteNumber(value2) || value2 < 1)) return `assets/${id}: ${side} is a number of pixels (optional).`;
+  } else
+    return `assets/${id}: ref must be this video's own /_blob/<32 hex> (from an upload), a small data:\u2026;base64, URI, or a kept video's local:v1-<bytes>-<32 hex> with local.bytes; never an external URL.`;
+  for (const side2 of ["w", "h"]) {
+    const value2 = data2[side2];
+    if (value2 !== void 0 && (!isFiniteNumber(value2) || value2 < 1)) return `assets/${id}: ${side2} is a number of pixels (optional).`;
   }
   return null;
 }
@@ -38926,18 +39374,131 @@ var init_documents = __esm({
   }
 });
 
+// packages/motion-core/src/enter.ts
+function readSceneEnter(value2) {
+  const whole = value2 !== null && typeof value2 === "object" && !Array.isArray(value2);
+  const given = typeof value2 === "string" ? value2 : whole ? Reflect.get(value2, "kind") : null;
+  const kind = typeof given === "string" ? given.trim().toLowerCase() : "";
+  const written = whole ? Reflect.get(value2, "dur") : void 0;
+  const dur = written === void 0 ? DEFAULT_ENTER_SECONDS : written;
+  if (isSceneEnterKind(kind) && typeof dur === "number" && Number.isFinite(dur) && dur > 0)
+    return { enter: { kind, dur: Math.min(dur, MAX_ENTER_SECONDS) }, odd: false };
+  return { enter: null, odd: value2 !== void 0 && kind !== "cut" };
+}
+var SCENE_ENTER_KINDS, ENTER_CHOICES, DEFAULT_ENTER_SECONDS, MAX_ENTER_SECONDS, isSceneEnterKind;
+var init_enter = __esm({
+  "packages/motion-core/src/enter.ts"() {
+    "use strict";
+    SCENE_ENTER_KINDS = ["fade", "push", "wipe", "iris"];
+    ENTER_CHOICES = ["cut", ...SCENE_ENTER_KINDS];
+    DEFAULT_ENTER_SECONDS = 0.6;
+    MAX_ENTER_SECONDS = 1.5;
+    isSceneEnterKind = (value2) => typeof value2 === "string" && SCENE_ENTER_KINDS.includes(value2);
+  }
+});
+
 // packages/motion-core/src/scenes-file.ts
+function side(value2, fallback) {
+  return typeof value2 === "number" && Number.isInteger(value2) && value2 >= MIN_FILM_SIDE && value2 <= MAX_FILM_SIDE ? value2 : fallback;
+}
+function parseScenesFile(input) {
+  const record = typeof input === "string" ? parseJsonRecord(input) : isPlainObject2(input) ? input : null;
+  if (record === null || record.v !== FILM_SCHEMA_VERSION || record.stage !== "rough" && record.stage !== "final")
+    return { ok: false, error: SCENES_SHAPE_ERROR };
+  const list = record.scenes;
+  if (!Array.isArray(list) || list.length < 1 || list.length > MAX_SCENES)
+    return { ok: false, error: `scenes.json: "scenes" must list 1 to ${MAX_SCENES} scenes` };
+  const scenes = [];
+  const oddEnters = [];
+  let total = 0;
+  for (const [index, item] of list.entries()) {
+    const at2 = index + 1;
+    if (!isPlainObject2(item) || !isSceneId(item.id))
+      return {
+        ok: false,
+        error: `scenes.json: scene ${at2} needs an "id" of lower-case letters, digits and "-", starting with a letter, 32 characters at most`
+      };
+    const id = item.id;
+    if (scenes.some((scene) => scene.id === id)) return { ok: false, error: `scenes.json: two scenes are called ${id}` };
+    if (!isFiniteNumber(item.dur) || !(item.dur > 0)) return { ok: false, error: `scenes.json: scene ${at2} needs a "dur" in seconds, above 0` };
+    const name = typeof item.name === "string" ? clipCharacters(item.name.trim(), MAX_SCENE_NAME_CHARS).trim() : "";
+    const desc = typeof item.desc === "string" ? clipCharacters(item.desc.trim(), MAX_SCENE_DESCRIPTION_CHARS) : "";
+    const { enter, odd } = readSceneEnter(item.enter);
+    if (odd) oddEnters.push(at2);
+    scenes.push({ id, name: name || id, dur: filmSeconds(item.dur), ...desc ? { desc } : {}, ...enter ? { enter } : {} });
+    total += item.dur;
+  }
+  if (total > MAX_FILM_SECONDS)
+    return { ok: false, error: `scenes.json: the scenes add up to ${Math.round(total * 1e3) / 1e3} s; an animation is ${MAX_FILM_SECONDS} s at most` };
+  const background = typeof record.background === "string" && record.background.length >= 1 && record.background.length <= MAX_BACKGROUND_CHARS ? record.background : DEFAULT_BACKGROUND;
+  return {
+    ok: true,
+    file: {
+      stage: record.stage,
+      width: side(record.width, DEFAULT_FILM_WIDTH),
+      height: side(record.height, DEFAULT_FILM_HEIGHT),
+      fps: typeof record.fps === "number" && FILM_FRAME_RATES.includes(record.fps) ? record.fps : DEFAULT_FRAME_RATE,
+      background,
+      scenes,
+      ...isPlainObject2(record.fonts) ? { fonts: record.fonts } : {},
+      ...typeof record.prompt === "string" ? { prompt: record.prompt } : {},
+      ...typeof record.lang === "string" ? { lang: record.lang } : {},
+      ...oddEnters.length > 0 ? { oddEnters } : {}
+    }
+  };
+}
+function withFilmPrompt(text) {
+  const record = parseJsonRecord(text, Number.MAX_SAFE_INTEGER);
+  if (record === null) return null;
+  const out = {};
+  let placed = false;
+  for (const [key, value2] of Object.entries(record)) {
+    if (key === "prompt") {
+      out[key] = FILM_PROMPT;
+      placed = true;
+      continue;
+    }
+    out[key] = value2;
+    if (key === "stage" && !("prompt" in record)) {
+      out.prompt = FILM_PROMPT;
+      placed = true;
+    }
+  }
+  if (!placed) out.prompt = FILM_PROMPT;
+  return `${JSON.stringify(out, null, 2)}
+`;
+}
+var FILM_PROMPT, SCENES_SHAPE_ERROR;
 var init_scenes_file = __esm({
   "packages/motion-core/src/scenes-file.ts"() {
     "use strict";
     init_json2();
     init_limits2();
+    init_enter();
     init_names();
     init_units();
+    FILM_PROMPT = "2";
+    SCENES_SHAPE_ERROR = 'scenes.json: must be JSON like {"v": 1, "stage": "rough", "scenes": [\u2026]}';
   }
 });
 
 // packages/motion-core/src/film/split.ts
+function joinSplitModules(modules) {
+  const whole = /* @__PURE__ */ new Map();
+  const parts = /* @__PURE__ */ new Map();
+  for (const module of modules) {
+    const part = modulePartOf(module.name);
+    if (part === null) whole.set(module.name, module);
+    else if (!isUnsplitModule(part.base)) parts.set(part.base, [...parts.get(part.base) ?? [], { n: part.n, module }]);
+  }
+  const joined = [...whole.values()];
+  for (const [base, list] of parts) {
+    if (whole.has(base)) continue;
+    list.sort((a, b) => a.n - b.n);
+    joined.push({ name: base, kind: list[0].module.kind, text: list.map((item) => item.module.text).join(""), parts: list.length });
+  }
+  return sortModules(renameUnprefixedSceneModules(joined));
+}
 function joinModule(name, modules) {
   const found = modules.find((module) => module.name === name);
   if (found) return found;
@@ -38945,6 +39506,22 @@ function joinModule(name, modules) {
   const list = modules.map((module) => ({ part: modulePartOf(module.name), module })).filter((item) => item.part?.base === name).sort((a, b) => a.part.n - b.part.n);
   if (list.length === 0) return null;
   return { name, kind: list[0].module.kind, text: list.map((item) => item.module.text).join(""), parts: list.length };
+}
+function renameUnprefixedSceneModules(modules) {
+  const scenes = parseScenesFile(modules.find((module) => module.name === SCENES_MODULE)?.text);
+  if (!scenes.ok) return [...modules];
+  const ids = new Set(scenes.file.scenes.map((scene) => scene.id));
+  const names = new Set(modules.map((module) => module.name));
+  return modules.map((module) => {
+    const match = /^(.+)\.js$/.exec(module.name);
+    const id = match?.[1];
+    if (id === void 0 || module.kind !== "js" || !ids.has(id) || NON_SCENE_MODULE_BASES.includes(id) || names.has(sceneModuleName(id)) || !new RegExp(`\\bkit\\.scene\\s*\\(\\s*['"\`]${id}['"\`]`).test(module.text))
+      return module;
+    return { ...module, name: sceneModuleName(id), storedAs: module.name };
+  });
+}
+function sortModules(modules) {
+  return modules.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
 }
 var init_split = __esm({
   "packages/motion-core/src/film/split.ts"() {
@@ -38996,6 +39573,7 @@ var init_recut = __esm({
     init_json2();
     init_limits2();
     init_names();
+    init_enter();
     init_common();
   }
 });
@@ -39147,10 +39725,24 @@ var init_builtin = __esm({
 });
 
 // packages/motion-core/src/fonts/google.ts
+var GOOGLE_FONT_LIMITS;
 var init_google = __esm({
   "packages/motion-core/src/fonts/google.ts"() {
     "use strict";
     init_json2();
+    GOOGLE_FONT_LIMITS = {
+      weights: 4,
+      files: 12,
+      fileBytes: 153600,
+      /** A face Google serves whole (no unicode-range) may be bigger than one cut of a face. */
+      wholeBytes: 409600,
+      filmBytes: 409600,
+      sheetChars: 131072,
+      blocks: 256,
+      ranges: 64,
+      points: 1e3,
+      shownChars: 2097152
+    };
   }
 });
 
@@ -39193,6 +39785,145 @@ var init_retouched = __esm({
   }
 });
 
+// packages/motion-core/src/records/laid.ts
+var init_laid = __esm({
+  "packages/motion-core/src/records/laid.ts"() {
+    "use strict";
+    init_json2();
+    init_names();
+    init_limits2();
+    init_common();
+  }
+});
+
+// packages/motion-core/src/records/laid-place.ts
+var init_laid_place = __esm({
+  "packages/motion-core/src/records/laid-place.ts"() {
+    "use strict";
+    init_laid();
+  }
+});
+
+// packages/motion-core/src/records/hand-titles.ts
+var MARK;
+var init_hand_titles = __esm({
+  "packages/motion-core/src/records/hand-titles.ts"() {
+    "use strict";
+    init_json2();
+    init_limits2();
+    init_common();
+    MARK = new RegExp("^\\p{M}$", "u");
+  }
+});
+
+// packages/motion-core/src/records/hand-title-times.ts
+var init_hand_title_times = __esm({
+  "packages/motion-core/src/records/hand-title-times.ts"() {
+    "use strict";
+    init_hand_titles();
+  }
+});
+
+// packages/motion-core/src/recolor/named-colors.ts
+var NAMED_COLOR_TABLE, NAMED_COLORS2;
+var init_named_colors = __esm({
+  "packages/motion-core/src/recolor/named-colors.ts"() {
+    "use strict";
+    NAMED_COLOR_TABLE = "aliceblue:f0f8ff antiquewhite:faebd7 aqua:00ffff aquamarine:7fffd4 azure:f0ffff beige:f5f5dc bisque:ffe4c4 black:000000 blanchedalmond:ffebcd blue:0000ff blueviolet:8a2be2 brown:a52a2a burlywood:deb887 cadetblue:5f9ea0 chartreuse:7fff00 chocolate:d2691e coral:ff7f50 cornflowerblue:6495ed cornsilk:fff8dc crimson:dc143c cyan:00ffff darkblue:00008b darkcyan:008b8b darkgoldenrod:b8860b darkgray:a9a9a9 darkgreen:006400 darkgrey:a9a9a9 darkkhaki:bdb76b darkmagenta:8b008b darkolivegreen:556b2f darkorange:ff8c00 darkorchid:9932cc darkred:8b0000 darksalmon:e9967a darkseagreen:8fbc8f darkslateblue:483d8b darkslategray:2f4f4f darkslategrey:2f4f4f darkturquoise:00ced1 darkviolet:9400d3 deeppink:ff1493 deepskyblue:00bfff dimgray:696969 dimgrey:696969 dodgerblue:1e90ff firebrick:b22222 floralwhite:fffaf0 forestgreen:228b22 fuchsia:ff00ff gainsboro:dcdcdc ghostwhite:f8f8ff gold:ffd700 goldenrod:daa520 gray:808080 green:008000 greenyellow:adff2f grey:808080 honeydew:f0fff0 hotpink:ff69b4 indianred:cd5c5c indigo:4b0082 ivory:fffff0 khaki:f0e68c lavender:e6e6fa lavenderblush:fff0f5 lawngreen:7cfc00 lemonchiffon:fffacd lightblue:add8e6 lightcoral:f08080 lightcyan:e0ffff lightgoldenrodyellow:fafad2 lightgray:d3d3d3 lightgreen:90ee90 lightgrey:d3d3d3 lightpink:ffb6c1 lightsalmon:ffa07a lightseagreen:20b2aa lightskyblue:87cefa lightslategray:778899 lightslategrey:778899 lightsteelblue:b0c4de lightyellow:ffffe0 lime:00ff00 limegreen:32cd32 linen:faf0e6 magenta:ff00ff maroon:800000 mediumaquamarine:66cdaa mediumblue:0000cd mediumorchid:ba55d3 mediumpurple:9370db mediumseagreen:3cb371 mediumslateblue:7b68ee mediumspringgreen:00fa9a mediumturquoise:48d1cc mediumvioletred:c71585 midnightblue:191970 mintcream:f5fffa mistyrose:ffe4e1 moccasin:ffe4b5 navajowhite:ffdead navy:000080 oldlace:fdf5e6 olive:808000 olivedrab:6b8e23 orange:ffa500 orangered:ff4500 orchid:da70d6 palegoldenrod:eee8aa palegreen:98fb98 paleturquoise:afeeee palevioletred:db7093 papayawhip:ffefd5 peachpuff:ffdab9 peru:cd853f pink:ffc0cb plum:dda0dd powderblue:b0e0e6 purple:800080 rebeccapurple:663399 red:ff0000 rosybrown:bc8f8f royalblue:4169e1 saddlebrown:8b4513 salmon:fa8072 sandybrown:f4a460 seagreen:2e8b57 seashell:fff5ee sienna:a0522d silver:c0c0c0 skyblue:87ceeb slateblue:6a5acd slategray:708090 slategrey:708090 snow:fffafa springgreen:00ff7f steelblue:4682b4 tan:d2b48c teal:008080 thistle:d8bfd8 tomato:ff6347 turquoise:40e0d0 violet:ee82ee wheat:f5deb3 white:ffffff whitesmoke:f5f5f5 yellow:ffff00 yellowgreen:9acd32";
+    NAMED_COLORS2 = new Map(
+      NAMED_COLOR_TABLE.split(" ").map((entry) => {
+        const [name, hex] = entry.split(":");
+        return [name, "#" + hex];
+      })
+    );
+  }
+});
+
+// packages/motion-core/src/recolor/color.ts
+var NUMBER4, RGB_FUNCTION_PATTERN, HSL_FUNCTION_PATTERN;
+var init_color2 = __esm({
+  "packages/motion-core/src/recolor/color.ts"() {
+    "use strict";
+    init_named_colors();
+    NUMBER4 = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
+    RGB_FUNCTION_PATTERN = new RegExp(
+      String.raw`^rgba?\(\s*(${NUMBER4}%?)(?:\s*,\s*|\s+)(${NUMBER4}%?)(?:\s*,\s*|\s+)(${NUMBER4}%?)(?:\s*[,/]\s*(${NUMBER4}%?))?\s*\)$`,
+      "i"
+    );
+    HSL_FUNCTION_PATTERN = new RegExp(
+      String.raw`^hsla?\(\s*(${NUMBER4})(deg|turn|rad|grad)?(?:\s*,\s*|\s+)(${NUMBER4})%(?:\s*,\s*|\s+)(${NUMBER4})%(?:\s*[,/]\s*(${NUMBER4}%?))?\s*\)$`,
+      "i"
+    );
+  }
+});
+
+// packages/motion-core/src/retype/sources.ts
+var init_sources = __esm({
+  "packages/motion-core/src/retype/sources.ts"() {
+    "use strict";
+    init_split();
+    init_names();
+  }
+});
+
+// packages/motion-core/src/recolor/film-palette.ts
+var init_film_palette = __esm({
+  "packages/motion-core/src/recolor/film-palette.ts"() {
+    "use strict";
+    init_recolored();
+    init_sources();
+  }
+});
+
+// packages/motion-core/src/retype/js-strings.ts
+var init_js_strings = __esm({
+  "packages/motion-core/src/retype/js-strings.ts"() {
+    "use strict";
+  }
+});
+
+// packages/motion-core/src/recolor/scan.ts
+var init_scan = __esm({
+  "packages/motion-core/src/recolor/scan.ts"() {
+    "use strict";
+    init_json2();
+    init_names();
+    init_js_strings();
+    init_sources();
+    init_color2();
+    init_film_palette();
+  }
+});
+
+// packages/motion-core/src/records/hand-title-inks.ts
+var init_hand_title_inks = __esm({
+  "packages/motion-core/src/records/hand-title-inks.ts"() {
+    "use strict";
+    init_color2();
+    init_film_palette();
+    init_scan();
+    init_hand_titles();
+  }
+});
+
+// packages/motion-core/src/records/hand-title-edits.ts
+var init_hand_title_edits = __esm({
+  "packages/motion-core/src/records/hand-title-edits.ts"() {
+    "use strict";
+    init_hand_titles();
+  }
+});
+
+// packages/motion-core/src/records/recut-trims.ts
+var init_recut_trims = __esm({
+  "packages/motion-core/src/records/recut-trims.ts"() {
+    "use strict";
+    init_limits2();
+    init_names();
+    init_recut();
+  }
+});
+
 // packages/motion-core/src/records/index.ts
 var init_records2 = __esm({
   "packages/motion-core/src/records/index.ts"() {
@@ -39204,6 +39935,13 @@ var init_records2 = __esm({
     init_fetched_fonts();
     init_recut();
     init_retouched();
+    init_laid();
+    init_laid_place();
+    init_hand_titles();
+    init_hand_title_times();
+    init_hand_title_inks();
+    init_hand_title_edits();
+    init_recut_trims();
   }
 });
 
@@ -39378,9 +40116,25 @@ var init_css2 = __esm({
 });
 
 // packages/motion-core/src/fonts/words.ts
+var FONT_WORDS;
 var init_words = __esm({
   "packages/motion-core/src/fonts/words.ts"() {
     "use strict";
+    init_google();
+    FONT_WORDS = {
+      stylesheetUnusable: "its stylesheet names no usable face, so name another family",
+      tooManyCharacters: (points) => `the film shows over ${points} different characters, too many to check a family against`,
+      lacksCharacter: (character) => `the family lacks "${character}", which the film could show: name a family that has it`,
+      overFileRoom: (files) => `it would take more font files than the film has room left for (${files} in all): name fewer weights or families`,
+      nothingShown: "the family has nothing that the film shows, so name another",
+      unavailable: "Google Fonts gave nothing usable: a blocked network, a family it does not serve, and a file that is too big or holds pictures (a color or emoji font) all look the same, and it is not asked again for a minute or more",
+      late: "it did not come from Google Fonts in time. The page is still waiting for it and, if it comes, loads the film again with it by itself when nothing is in the way: there is nothing to change in the film for now",
+      overFilmBytes: (afterOthers, kib) => `its files${afterOthers ? ", with those of the film\u2019s other families," : ""} come to more than the ${kib} KB a film may bring in: name fewer weights or families`,
+      playerFailure: "it could not be fetched, which is a fault in the player, not in the film",
+      fetchDisabled: "this page or tool fetches nothing, and no files of the family are stored with the film, so nothing is wrong with the name",
+      room: `it came from Google Fonts, but the film\u2019s other families leave it too little of the room that a film has for fonts (${GOOGLE_FONT_LIMITS.files} files and ${GOOGLE_FONT_LIMITS.filmBytes / 1024} KB). Nothing is wrong with the name`,
+      storedUnusable: "its files are stored with the film but cannot be used here: they could not be read (one of the agent\u2019s own tools never can), lack a letter that the film now shows, or found no room beside the others. Nothing is wrong with the name"
+    };
   }
 });
 
@@ -39418,13 +40172,6 @@ var init_fetcher = __esm({
     init_request_cache();
     init_woff2();
     init_words();
-  }
-});
-
-// packages/motion-core/src/retype/js-strings.ts
-var init_js_strings = __esm({
-  "packages/motion-core/src/retype/js-strings.ts"() {
-    "use strict";
   }
 });
 
@@ -40178,9 +40925,16 @@ var init_common2 = __esm({
 });
 
 // packages/motion-core/src/requests/scenes.ts
+var FILM_SHAPES;
 var init_scenes = __esm({
   "packages/motion-core/src/requests/scenes.ts"() {
     "use strict";
+    FILM_SHAPES = {
+      wide: { ratio: "16:9", width: 1920, height: 1080 },
+      vertical: { ratio: "9:16", width: 1080, height: 1920 },
+      square: { ratio: "1:1", width: 1080, height: 1080 },
+      portrait: { ratio: "4:5", width: 1080, height: 1350 }
+    };
   }
 });
 
@@ -40213,6 +40967,13 @@ var init_export = __esm({
   }
 });
 
+// packages/motion-core/src/requests/versions.ts
+var init_versions2 = __esm({
+  "packages/motion-core/src/requests/versions.ts"() {
+    "use strict";
+  }
+});
+
 // packages/motion-core/src/requests/index.ts
 var init_requests = __esm({
   "packages/motion-core/src/requests/index.ts"() {
@@ -40222,6 +40983,50 @@ var init_requests = __esm({
     init_layer();
     init_text3();
     init_export();
+    init_versions2();
+  }
+});
+
+// packages/motion-core/src/store-budget.ts
+function collectionOfPath2(path20) {
+  const at2 = path20.lastIndexOf("/");
+  return at2 === -1 ? "" : path20.slice(0, at2);
+}
+function bytesOf(value2) {
+  if (typeof value2 !== "object" || value2 === null) return storeBytes(value2);
+  let bytes = measured.get(value2);
+  if (bytes === void 0) {
+    bytes = storeBytes(value2);
+    measured.set(value2, bytes);
+  }
+  return bytes;
+}
+function collectionOverrun(changes, total) {
+  const growth = /* @__PURE__ */ new Map();
+  for (const { path: path20, before, after } of changes) {
+    const collection = collectionOfPath2(path20);
+    const delta = (after === void 0 ? 0 : bytesOf(after)) - (before === void 0 ? 0 : bytesOf(before));
+    growth.set(collection, (growth.get(collection) ?? 0) + delta);
+  }
+  for (const [collection, delta] of growth) {
+    if (delta <= 0) continue;
+    const bytes = total(collection) + delta;
+    const budget = collectionBudget(collection);
+    if (bytes > budget) return { collection, bytes, budget };
+  }
+  return null;
+}
+function collectionOverrunMessage(overrun) {
+  const which = overrun.budget !== collectionBudget("") ? `a ${overrun.collection}` : "a";
+  return `${overrun.collection} would hold ${formatKib(overrun.bytes)}; the store refuses ${which} collection over ${formatMib(overrun.budget)}. Shrink or drop a document; an image or font is an upload, not a data: URI.`;
+}
+var measured;
+var init_store_budget = __esm({
+  "packages/motion-core/src/store-budget.ts"() {
+    "use strict";
+    init_json2();
+    init_limits2();
+    measured = /* @__PURE__ */ new WeakMap();
   }
 });
 
@@ -40274,13 +41079,14 @@ function writtenDocument(write, current2) {
       return void 0;
   }
 }
-function videoWritesProblem(writes, read, options = {}) {
+function videoWritesProblem(writes, read, options = {}, collection) {
   if (writes.length > MAX_BATCH_WRITES)
     return { code: "TOO_LARGE", message: `A batch holds at most ${MAX_BATCH_WRITES} writes; this one has ${writes.length}. Split it.` };
   const batchBytes = utf8Bytes3(JSON.stringify(writes));
   if (batchBytes > MAX_BATCH_BYTES)
     return { code: "TOO_LARGE", message: `A batch is at most 1 MiB; this one is ${Math.ceil(batchBytes / 1024)} KiB. Split it into several.` };
   const seen = /* @__PURE__ */ new Set();
+  const changes = [];
   for (const [index, write] of writes.entries()) {
     if (!isPlainObject2(write)) continue;
     const segments = writeSegments(write);
@@ -40290,17 +41096,37 @@ function videoWritesProblem(writes, read, options = {}) {
     if (seen.has(path20)) return { code: "REFUSED", message: `${where}: ${path20} is written twice in one batch; write each document once.` };
     seen.add(path20);
     if (isPageOnlyPath(path20)) return { code: "READ_ONLY_PATH", message: `${where}: ${path20} ${PAGE_ONLY_MESSAGE}` };
+    if (PAGE_ONLY_COLLECTIONS.includes(segments[0]))
+      return { code: "READ_ONLY_PATH", message: `${where}: ${path20} is the page's own record of what was set by hand in that version; never write or delete it.` };
     if (segments[0] === USER_DATA_COLLECTION2) return { code: "READ_ONLY_PATH", message: `${where}: ${path20} is written by the open page; you only read it.` };
     if (write.op === "delete") {
       if (path20 === FILM_META_PATH) return { code: "REFUSED", message: `${where}: ${FILM_META_PATH} marks the folder as a video; never delete it.` };
+      if (collection !== void 0) changes.push({ path: path20, before: read(path20) ?? void 0, after: void 0 });
       continue;
     }
-    const data2 = writtenDocument(write, read(path20));
+    const before = read(path20) ?? void 0;
+    const data2 = writtenDocument(write, before);
     if (!isPlainObject2(data2)) continue;
     const problem = documentProblem(segments, data2, options);
     if (problem !== null) return { code: problem.includes("200 KiB") ? "TOO_LARGE" : "REFUSED", message: `${where}: ${problem}` };
+    if (collection !== void 0) changes.push({ path: path20, before, after: data2 });
   }
-  return null;
+  if (collection === void 0 || changes.length === 0) return null;
+  const totals = /* @__PURE__ */ new Map();
+  const overrun = collectionOverrun(changes, (name) => {
+    let bytes = totals.get(name);
+    if (bytes === void 0) {
+      let held = [];
+      try {
+        held = collection(name);
+      } catch {
+      }
+      bytes = held.reduce((sum, data2) => sum + storeBytes(data2), 0);
+      totals.set(name, bytes);
+    }
+    return bytes;
+  });
+  return overrun === null ? null : { code: "REFUSED", message: collectionOverrunMessage(overrun) };
 }
 var USER_DATA_COLLECTION2, PAGE_ONLY_MESSAGE;
 var init_writes = __esm({
@@ -40309,9 +41135,148 @@ var init_writes = __esm({
     init_documents();
     init_json2();
     init_limits2();
+    init_store_budget();
     init_names();
     USER_DATA_COLLECTION2 = "data";
     PAGE_ONLY_MESSAGE = 'is written by the film\u2019s page from what a person changed by hand; never write or delete it. Its "about" says how to work with it.';
+  }
+});
+
+// packages/motion-core/src/settings.ts
+var VERSION_SETTINGS;
+var init_settings2 = __esm({
+  "packages/motion-core/src/settings.ts"() {
+    "use strict";
+    VERSION_SETTINGS = { most: 8 };
+  }
+});
+
+// packages/motion-core/src/versions.ts
+function cleanVersionName(name) {
+  if (typeof name !== "string") return "";
+  const flat = name.replace(/[\p{Cc}\p{Cf}\p{Zl}\p{Zp}]/gu, " ").replace(/\s+/g, " ").trim();
+  return Array.from(flat).slice(0, MAX_CHAPTER_LABEL_CHARS).join("").trim();
+}
+function splitVersionDocId(docId) {
+  const match = /^([^.]+)\.(.*)$/s.exec(docId);
+  if (match === null || !isVersionId(match[1])) return null;
+  return { version: match[1], name: match[2] };
+}
+function readWindow(documents, collection) {
+  const prefix = `${collection}/`;
+  const all2 = [];
+  for (const [path20, data2] of documents) {
+    if (!path20.startsWith(prefix)) continue;
+    const id = path20.slice(prefix.length);
+    if (id !== "" && !id.includes("/")) all2.push([id, data2]);
+  }
+  all2.sort(([a], [b]) => a < b ? -1 : a > b ? 1 : 0);
+  return { entries: all2.slice(0, VERSIONS_CUT_AT), cut: all2.length >= VERSIONS_CUT_AT };
+}
+function withoutAbout(text) {
+  if (!text.includes("about")) return text;
+  const parsed3 = parseJsonRecord(text, Number.MAX_SAFE_INTEGER);
+  if (parsed3 === null || !Object.hasOwn(parsed3, "about")) return text;
+  const { about: _about, ...rest } = parsed3;
+  return JSON.stringify(rest);
+}
+function readFilmVersions(documents) {
+  const records = [];
+  const recordWindow = readWindow(documents, VERSIONS_COLLECTION);
+  const recorded = /* @__PURE__ */ new Set();
+  for (const [id, data2] of recordWindow.entries) {
+    recorded.add(id);
+    if (!isVersionId(id) || data2.v !== 1) continue;
+    records.push({ id, name: cleanVersionName(data2.name), n: typeof data2.n === "number" && Number.isFinite(data2.n) ? data2.n : 0 });
+  }
+  records.sort(byRecord);
+  const unread = records.length > MAX_VERSION_RECORDS;
+  records.splice(MAX_VERSION_RECORDS);
+  const shown = new Set(records.map((record) => record.id));
+  const used = new Set([...recorded].filter(isVersionId));
+  const modules = /* @__PURE__ */ new Map();
+  const strays = /* @__PURE__ */ new Set();
+  const moduleWindow = readWindow(documents, VERSION_MODULES_COLLECTION);
+  for (const [docId, data2] of moduleWindow.entries) {
+    const at2 = splitVersionDocId(docId);
+    if (at2 === null) continue;
+    used.add(at2.version);
+    if (!recorded.has(at2.version)) strays.add(at2.version);
+    if (isRecordModule(at2.name) || typeof data2.text !== "string" || !shown.has(at2.version)) continue;
+    const list = modules.get(at2.version) ?? /* @__PURE__ */ new Map();
+    list.set(at2.name, data2);
+    modules.set(at2.version, list);
+  }
+  const edits = /* @__PURE__ */ new Map();
+  const editWindow = readWindow(documents, VERSION_EDITS_COLLECTION);
+  for (const [docId, data2] of editWindow.entries) {
+    const at2 = splitVersionDocId(docId);
+    if (at2 === null) continue;
+    used.add(at2.version);
+    if (!recorded.has(at2.version)) strays.add(at2.version);
+    if (!isPageOnlyRecord(at2.name) || typeof data2.text !== "string") continue;
+    const list = edits.get(at2.version) ?? /* @__PURE__ */ new Map();
+    list.set(at2.name, { ...data2, text: withoutAbout(data2.text) });
+    edits.set(at2.version, list);
+  }
+  const cut = recordWindow.cut || moduleWindow.cut || editWindow.cut;
+  return {
+    records,
+    modules,
+    edits,
+    cut,
+    unread,
+    strays: cut ? [] : [...strays].sort(),
+    used,
+    marked: documents.has(FILM_VERSIONS_PATH)
+  };
+}
+function asFilmModule(data2) {
+  const { of: _of, ...rest } = data2;
+  return rest;
+}
+function versionFilmDocuments(documents, id, versions = readFilmVersions(documents)) {
+  if (id === null || !versions.records.some((record) => record.id === id)) {
+    const film = /* @__PURE__ */ new Map();
+    for (const [path20, data2] of documents) if (isFilmPath(path20)) film.set(path20, data2);
+    return film;
+  }
+  const out = /* @__PURE__ */ new Map();
+  for (const [path20, data2] of documents) if (path20 === FILM_META_PATH || path20.startsWith(`${ASSETS_COLLECTION}/`)) out.set(path20, data2);
+  const own = versions.modules.get(id) ?? /* @__PURE__ */ new Map();
+  const edits = versions.edits.get(id) ?? /* @__PURE__ */ new Map();
+  for (const [name, data2] of edits) out.set(`${MODULES_COLLECTION}/${name}`, asFilmModule(data2));
+  if (!edits.has(FETCHED_FONTS_MODULE)) {
+    const fonts = documents.get(`${MODULES_COLLECTION}/${FETCHED_FONTS_MODULE}`);
+    if (fonts !== void 0) out.set(`${MODULES_COLLECTION}/${FETCHED_FONTS_MODULE}`, fonts);
+  }
+  for (const [name, data2] of own) out.set(`${MODULES_COLLECTION}/${name}`, asFilmModule(data2));
+  if (hasScenes(own.keys())) out.set(FILM_SCRIPT_PATH, { code: VERSION_SCRIPT });
+  return out;
+}
+var VERSION_ID_PATTERN, VERSION_SCRIPT, FILM_VERSIONS_PATH, VERSIONS_CUT_AT, MAX_VERSION_RECORDS, DEFAULT_MOST_VERSIONS, isVersionId, byRecord, isRecordModule, hasScenes, isFilmPath;
+var init_versions3 = __esm({
+  "packages/motion-core/src/versions.ts"() {
+    "use strict";
+    init_json2();
+    init_limits2();
+    init_store_budget();
+    init_names();
+    init_settings2();
+    VERSION_ID_PATTERN = /^[a-z][a-z0-9]{0,15}$/;
+    VERSION_SCRIPT = "window.CUT = kit.scenes();";
+    FILM_VERSIONS_PATH = `${FILM_COLLECTION}/versions`;
+    VERSIONS_CUT_AT = 1e3;
+    MAX_VERSION_RECORDS = 32;
+    DEFAULT_MOST_VERSIONS = VERSION_SETTINGS.most;
+    isVersionId = (value2) => typeof value2 === "string" && VERSION_ID_PATTERN.test(value2);
+    byRecord = (a, b) => a.n - b.n || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+    isRecordModule = (name) => isPageOnlyRecord(name) || isPageOnlyRecord(modulePartOf(name)?.base ?? "");
+    hasScenes = (names) => {
+      for (const name of names) if (name === SCENES_MODULE || modulePartOf(name)?.base === SCENES_MODULE) return true;
+      return false;
+    };
+    isFilmPath = (path20) => path20.startsWith(`${FILM_COLLECTION}/`) && path20 !== FILM_VERSIONS_PATH || path20.startsWith(`${MODULES_COLLECTION}/`) || path20.startsWith(`${ASSETS_COLLECTION}/`);
   }
 });
 
@@ -40335,7 +41300,8 @@ function checkFilm(files, context = {}) {
     const segments = path20.split("/");
     const collection = segments.slice(0, -1).join("/");
     totals.set(collection, (totals.get(collection) ?? 0) + storeBytes(data2));
-    if (!FILM_COLLECTIONS.includes(collection)) report.warn(path20, "is in a collection the player does not read.");
+    const unread = !READ_COLLECTIONS2.includes(collection) && !LOOK_PATHS.includes(path20);
+    if (unread) report.warn(path20, "is in a collection the player does not read.");
     const problem = documentProblem(segments, data2, context.blobExists !== void 0 ? { blobExists: context.blobExists } : {});
     if (problem !== null) report.error(path20, problem.startsWith(path20) ? problem.slice(path20.length).replace(/^:\s*/, "") : problem);
   }
@@ -40345,14 +41311,52 @@ function checkFilm(files, context = {}) {
       findings.push({
         file: `db/${collection}`,
         level: "error",
-        message: `holds ${formatKib(bytes)}; the store refuses ${collection === MODULES_COLLECTION ? "a modules" : "a"} collection over ${formatMib(budget)}.`
+        message: `holds ${formatKib(bytes)}; the store refuses ${budget !== collectionBudget("") ? `a ${collection}` : "a"} collection over ${formatMib(budget)}.`
       });
   }
   const script = checkMetaAndScript(docs, report, context);
   const texts = checkModules(docs, report, context);
   checkScenes(texts, script, report);
   checkAssets(docs, findings, report, context);
+  checkVersions(docs, report, context);
   return findings;
+}
+function checkVersions(docs, report, context) {
+  const prefix = `${VERSION_MODULES_COLLECTION}/`;
+  const byVersion = /* @__PURE__ */ new Map();
+  for (const [path20, data2] of docs) {
+    if (!path20.startsWith(prefix)) continue;
+    const at2 = splitVersionDocId(path20.slice(prefix.length));
+    if (at2 === null) {
+      report.warn(path20, "is not named <version id>.<module>; the page never reads it.");
+      continue;
+    }
+    if (data2.of !== void 0 && data2.of !== at2.version) report.warn(path20, `"of" is ${JSON.stringify(data2.of)}; it is the version's id, "${at2.version}".`);
+    const modules = byVersion.get(at2.version) ?? /* @__PURE__ */ new Map();
+    modules.set(`${MODULES_COLLECTION}/${at2.name}`, data2);
+    byVersion.set(at2.version, modules);
+  }
+  for (const [version2, modules] of byVersion) {
+    const record = `${VERSIONS_COLLECTION}/${version2}`;
+    if (!docs.has(record)) {
+      report.warn(`${prefix}${version2}.\u2026`, `belongs to no version: there is no ${record}, so the page shows none of it and drops it.`);
+      continue;
+    }
+    const at2 = (path20) => path20.startsWith(`${MODULES_COLLECTION}/`) ? `${prefix}${version2}.${path20.slice(MODULES_COLLECTION.length + 1)}` : path20 === FILM_SCRIPT_PATH ? record : path20;
+    const own = {
+      error: (path20, message, line) => report.error(at2(path20), message.replaceAll("modules/", `${prefix}${version2}.`), line),
+      warn: (path20, message) => report.warn(at2(path20), message.replaceAll("modules/", `${prefix}${version2}.`))
+    };
+    const texts = checkModules(modules, own, context);
+    if (texts.has(SCENES_MODULE)) checkScenes(texts, { code: VERSION_SCRIPT }, own);
+  }
+  for (const [path20, data2] of docs) {
+    if (!path20.startsWith(`${VERSIONS_COLLECTION}/`)) continue;
+    const id = path20.slice(VERSIONS_COLLECTION.length + 1);
+    if (!VERSION_ID_PATTERN.test(id)) report.warn(path20, "a version id is a lower-case letter, then up to 15 lower-case letters and digits; the page shows no other.");
+    else if (data2.v !== 1) report.warn(path20, "v is 1; the page shows no other.");
+    else if (typeof data2.name !== "string" || data2.name.trim() === "") report.warn(path20, 'has no "name"; the strip shows the version without one.');
+  }
 }
 function checkMetaAndScript(docs, report, context) {
   const meta = docs.get(FILM_META_PATH);
@@ -40412,6 +41416,13 @@ function checkModules(docs, report, context) {
       if (syntax !== null) report.error(label, `does not parse: ${syntax.message}`, syntax.line);
     }
     if (/\.js$/i.test(name) && found.kind !== "js") report.warn(label, `kind is ${JSON.stringify(found.kind)}; a module the cut runs is kind "js".`);
+    if (/\.js$/i.test(name)) {
+      const people = PEOPLE_CALL_PATTERN.exec(found.text);
+      if (people !== null)
+        report.warn(label, `calls kit.${people[1]}(), but this player has no ready-made people or animals, so that figure is not drawn; draw it with SVG or CSS.`);
+      if (name.startsWith("shared") && name !== "shared.js" && !SHARED_PART_PATTERN.test(name))
+        report.warn(label, "never runs: after shared.js, only modules named shared-<n>-<thing>.js run, in number order.");
+    }
   }
   return texts;
 }
@@ -40430,6 +41441,8 @@ function checkScenes(texts, script, report) {
   }
   if (!isPlainObject2(scenes)) return;
   if (scenes.v !== 1) report.error(label, "v is 1.");
+  if (scenes.prompt !== FILM_PROMPT)
+    report.warn(label, `has no "prompt":"${FILM_PROMPT}": the film is written in the older format. Run \`open-artifact upgrade <root>\` to mark it current, then follow the notes it prints.`);
   if (scenes.stage !== "rough" && scenes.stage !== "final") report.error(label, 'stage is "rough" until the end, then "final".');
   for (const key of ["width", "height", "fps"]) {
     const value2 = scenes[key];
@@ -40461,7 +41474,7 @@ function checkScenes(texts, script, report) {
   }
   const ids = /* @__PURE__ */ new Set();
   const missing = [];
-  let seconds = 0;
+  let seconds2 = 0;
   list.forEach((scene, index) => {
     if (!isPlainObject2(scene)) return report.error(label, `scenes[${index}] is not an object.`);
     const say = (message) => report.error(label, `scenes[${index}] ${message}`);
@@ -40472,11 +41485,20 @@ function checkScenes(texts, script, report) {
     if (typeof scene.name !== "string" || scene.name.trim() === "" || scene.name.length > MAX_SCENE_NAME_CHARS)
       say(`name: one to three words, ${MAX_SCENE_NAME_CHARS} characters at most.`);
     if (typeof scene.dur !== "number" || !Number.isFinite(scene.dur) || scene.dur <= 0) say("dur: seconds, above 0 (a bad dur stops the whole film).");
-    else seconds += scene.dur;
+    else seconds2 += scene.dur;
+    if (scene.enter !== void 0 && !knownEnter(scene.enter))
+      report.warn(label, `scenes[${index}] enter: the player cuts in here instead; use ${ENTER_CHOICES.join(", ")}, or {"kind", "dur"} with dur in seconds above 0.`);
     if (typeof scene.id === "string" && !texts.has(`scene-${scene.id}.js`) && !renamed.has(scene.id)) missing.push(`${index + 1} (${scene.id})`);
   });
-  if (seconds > MAX_FILM_SECONDS) report.error(label, `the scenes add up to ${seconds} s; a film over ${MAX_FILM_SECONDS} s won't load.`);
+  if (seconds2 > MAX_FILM_SECONDS) report.error(label, `the scenes add up to ${seconds2} s; a film over ${MAX_FILM_SECONDS} s won't load.`);
   if (missing.length > 0 && scenes.stage === "final") report.error(label, `stage is "final" but scene modules are missing: ${missing.join(", ")}.`);
+}
+function knownEnter(value2) {
+  const whole = isPlainObject2(value2);
+  const kind = whole ? value2.kind : value2;
+  const dur = whole ? value2.dur : void 0;
+  if (typeof kind !== "string" || !ENTER_CHOICES.includes(kind.trim().toLowerCase())) return false;
+  return dur === void 0 || typeof dur === "number" && Number.isFinite(dur) && dur > 0;
 }
 function checkAssets(docs, findings, report, context) {
   const prefix = `${ASSETS_COLLECTION}/`;
@@ -40498,22 +41520,32 @@ function checkAssets(docs, findings, report, context) {
     else report.warn(path20, `mime is ${mime}, but the upload is ${stored}; the player trusts mime.`);
   }
 }
-var filmDocumentFile, collectionBudget;
+var filmDocumentFile, READ_COLLECTIONS2, SHARED_PART_PATTERN, PEOPLE_CALL_PATTERN;
 var init_check6 = __esm({
   "packages/motion-core/src/check.ts"() {
     "use strict";
     init_documents();
     init_split();
     init_json2();
+    init_enter();
     init_limits2();
     init_names();
+    init_scenes_file();
     init_writes();
+    init_versions3();
     filmDocumentFile = (path20) => `db/${path20}.json`;
-    collectionBudget = (collection) => collection === MODULES_COLLECTION ? MAX_MODULE_COLLECTION_BYTES : MAX_COLLECTION_BYTES;
+    READ_COLLECTIONS2 = [...FILM_COLLECTIONS, ...VERSION_COLLECTIONS, PIECES_COLLECTION];
+    SHARED_PART_PATTERN = /^shared-\d+-.+\.js$/;
+    PEOPLE_CALL_PATTERN = /\bkit\s*\.\s*(person|animal)\s*\(/;
   }
 });
 
 // packages/motion-core/src/view-context.ts
+function isHandEditPath(path20) {
+  if (isPageOnlyPath(path20)) return true;
+  const match = /^version-edits\/([a-z][a-z0-9]{0,15})\.(.+)$/.exec(path20);
+  return match !== null && isPageOnlyPath(`modules/${match[2]}`);
+}
 function sanitizeValue(value2) {
   if (value2 === null || typeof value2 === "boolean") return value2;
   if (typeof value2 === "number") return Number.isFinite(value2) ? value2 : void 0;
@@ -40550,7 +41582,7 @@ function validateVideoViewContext(value2) {
       continue;
     }
     if (key === "handEditRecords") {
-      if (Array.isArray(item)) context.handEditRecords = item.filter((path20) => typeof path20 === "string" && isPageOnlyPath(path20));
+      if (Array.isArray(item)) context.handEditRecords = item.filter((path20) => typeof path20 === "string" && isHandEditPath(path20));
       continue;
     }
     const safe = sanitizeValue(item);
@@ -40576,13 +41608,6 @@ var init_view_context4 = __esm({
   }
 });
 
-// packages/motion-core/src/settings.ts
-var init_settings2 = __esm({
-  "packages/motion-core/src/settings.ts"() {
-    "use strict";
-  }
-});
-
 // packages/motion-core/src/scaffold.ts
 function scaffoldFilm(title, now2 = /* @__PURE__ */ new Date()) {
   return { [FILM_META_PATH]: newFilmMeta(title.trim() === "" ? DEFAULT_VIDEO_TITLE : title, now2) };
@@ -40598,15 +41623,6 @@ var init_scaffold = __esm({
     init_documents();
     init_names();
     DEFAULT_VIDEO_TITLE = "Untitled motion";
-  }
-});
-
-// packages/motion-core/src/retype/sources.ts
-var init_sources = __esm({
-  "packages/motion-core/src/retype/sources.ts"() {
-    "use strict";
-    init_split();
-    init_names();
   }
 });
 
@@ -40704,61 +41720,6 @@ var init_retype = __esm({
   }
 });
 
-// packages/motion-core/src/recolor/named-colors.ts
-var NAMED_COLOR_TABLE, NAMED_COLORS2;
-var init_named_colors = __esm({
-  "packages/motion-core/src/recolor/named-colors.ts"() {
-    "use strict";
-    NAMED_COLOR_TABLE = "aliceblue:f0f8ff antiquewhite:faebd7 aqua:00ffff aquamarine:7fffd4 azure:f0ffff beige:f5f5dc bisque:ffe4c4 black:000000 blanchedalmond:ffebcd blue:0000ff blueviolet:8a2be2 brown:a52a2a burlywood:deb887 cadetblue:5f9ea0 chartreuse:7fff00 chocolate:d2691e coral:ff7f50 cornflowerblue:6495ed cornsilk:fff8dc crimson:dc143c cyan:00ffff darkblue:00008b darkcyan:008b8b darkgoldenrod:b8860b darkgray:a9a9a9 darkgreen:006400 darkgrey:a9a9a9 darkkhaki:bdb76b darkmagenta:8b008b darkolivegreen:556b2f darkorange:ff8c00 darkorchid:9932cc darkred:8b0000 darksalmon:e9967a darkseagreen:8fbc8f darkslateblue:483d8b darkslategray:2f4f4f darkslategrey:2f4f4f darkturquoise:00ced1 darkviolet:9400d3 deeppink:ff1493 deepskyblue:00bfff dimgray:696969 dimgrey:696969 dodgerblue:1e90ff firebrick:b22222 floralwhite:fffaf0 forestgreen:228b22 fuchsia:ff00ff gainsboro:dcdcdc ghostwhite:f8f8ff gold:ffd700 goldenrod:daa520 gray:808080 green:008000 greenyellow:adff2f grey:808080 honeydew:f0fff0 hotpink:ff69b4 indianred:cd5c5c indigo:4b0082 ivory:fffff0 khaki:f0e68c lavender:e6e6fa lavenderblush:fff0f5 lawngreen:7cfc00 lemonchiffon:fffacd lightblue:add8e6 lightcoral:f08080 lightcyan:e0ffff lightgoldenrodyellow:fafad2 lightgray:d3d3d3 lightgreen:90ee90 lightgrey:d3d3d3 lightpink:ffb6c1 lightsalmon:ffa07a lightseagreen:20b2aa lightskyblue:87cefa lightslategray:778899 lightslategrey:778899 lightsteelblue:b0c4de lightyellow:ffffe0 lime:00ff00 limegreen:32cd32 linen:faf0e6 magenta:ff00ff maroon:800000 mediumaquamarine:66cdaa mediumblue:0000cd mediumorchid:ba55d3 mediumpurple:9370db mediumseagreen:3cb371 mediumslateblue:7b68ee mediumspringgreen:00fa9a mediumturquoise:48d1cc mediumvioletred:c71585 midnightblue:191970 mintcream:f5fffa mistyrose:ffe4e1 moccasin:ffe4b5 navajowhite:ffdead navy:000080 oldlace:fdf5e6 olive:808000 olivedrab:6b8e23 orange:ffa500 orangered:ff4500 orchid:da70d6 palegoldenrod:eee8aa palegreen:98fb98 paleturquoise:afeeee palevioletred:db7093 papayawhip:ffefd5 peachpuff:ffdab9 peru:cd853f pink:ffc0cb plum:dda0dd powderblue:b0e0e6 purple:800080 rebeccapurple:663399 red:ff0000 rosybrown:bc8f8f royalblue:4169e1 saddlebrown:8b4513 salmon:fa8072 sandybrown:f4a460 seagreen:2e8b57 seashell:fff5ee sienna:a0522d silver:c0c0c0 skyblue:87ceeb slateblue:6a5acd slategray:708090 slategrey:708090 snow:fffafa springgreen:00ff7f steelblue:4682b4 tan:d2b48c teal:008080 thistle:d8bfd8 tomato:ff6347 turquoise:40e0d0 violet:ee82ee wheat:f5deb3 white:ffffff whitesmoke:f5f5f5 yellow:ffff00 yellowgreen:9acd32";
-    NAMED_COLORS2 = new Map(
-      NAMED_COLOR_TABLE.split(" ").map((entry) => {
-        const [name, hex] = entry.split(":");
-        return [name, "#" + hex];
-      })
-    );
-  }
-});
-
-// packages/motion-core/src/recolor/color.ts
-var NUMBER4, RGB_FUNCTION_PATTERN, HSL_FUNCTION_PATTERN;
-var init_color2 = __esm({
-  "packages/motion-core/src/recolor/color.ts"() {
-    "use strict";
-    init_named_colors();
-    NUMBER4 = String.raw`[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?`;
-    RGB_FUNCTION_PATTERN = new RegExp(
-      String.raw`^rgba?\(\s*(${NUMBER4}%?)(?:\s*,\s*|\s+)(${NUMBER4}%?)(?:\s*,\s*|\s+)(${NUMBER4}%?)(?:\s*[,/]\s*(${NUMBER4}%?))?\s*\)$`,
-      "i"
-    );
-    HSL_FUNCTION_PATTERN = new RegExp(
-      String.raw`^hsla?\(\s*(${NUMBER4})(deg|turn|rad|grad)?(?:\s*,\s*|\s+)(${NUMBER4})%(?:\s*,\s*|\s+)(${NUMBER4})%(?:\s*[,/]\s*(${NUMBER4}%?))?\s*\)$`,
-      "i"
-    );
-  }
-});
-
-// packages/motion-core/src/recolor/film-palette.ts
-var init_film_palette = __esm({
-  "packages/motion-core/src/recolor/film-palette.ts"() {
-    "use strict";
-    init_recolored();
-    init_sources();
-  }
-});
-
-// packages/motion-core/src/recolor/scan.ts
-var init_scan = __esm({
-  "packages/motion-core/src/recolor/scan.ts"() {
-    "use strict";
-    init_json2();
-    init_names();
-    init_js_strings();
-    init_sources();
-    init_color2();
-    init_film_palette();
-  }
-});
-
 // packages/motion-core/src/recolor/apply.ts
 var init_apply2 = __esm({
   "packages/motion-core/src/recolor/apply.ts"() {
@@ -40766,6 +41727,18 @@ var init_apply2 = __esm({
     init_json2();
     init_names();
     init_sources();
+    init_scan();
+  }
+});
+
+// packages/motion-core/src/recolor/base-colors.ts
+var init_base_colors = __esm({
+  "packages/motion-core/src/recolor/base-colors.ts"() {
+    "use strict";
+    init_json2();
+    init_recolored();
+    init_color2();
+    init_film_palette();
     init_scan();
   }
 });
@@ -40779,6 +41752,7 @@ var init_recolor = __esm({
     init_film_palette();
     init_scan();
     init_apply2();
+    init_base_colors();
   }
 });
 
@@ -40887,7 +41861,14 @@ var init_flags = __esm({
   "packages/motion-core/src/flags.ts"() {
     "use strict";
     init_json2();
-    DEFAULT_VIDEO_FLAGS = { movExport: true, midiExport: true, stageSameOrigin: true };
+    DEFAULT_VIDEO_FLAGS = {
+      movExport: true,
+      midiExport: true,
+      stageSameOrigin: true,
+      versions: true,
+      ratios: true,
+      undoAgent: true
+    };
     FLAG_NAMES = Object.keys(DEFAULT_VIDEO_FLAGS);
   }
 });
@@ -40901,12 +41882,21 @@ var init_clip_sound = __esm({
   }
 });
 
+// packages/motion-core/src/video-clips/said.ts
+var init_said = __esm({
+  "packages/motion-core/src/video-clips/said.ts"() {
+    "use strict";
+    init_clip_sound();
+  }
+});
+
 // packages/motion-core/src/video-clips/form.ts
 var init_form = __esm({
   "packages/motion-core/src/video-clips/form.ts"() {
     "use strict";
     init_clip_sound();
     init_names();
+    init_said();
   }
 });
 
@@ -40953,8 +41943,10 @@ var init_add = __esm({
     "use strict";
     init_limits2();
     init_names();
+    init_scenes_file();
     init_film2();
     init_form();
+    init_said();
     init_trim();
   }
 });
@@ -40969,6 +41961,28 @@ var init_encode_plan = __esm({
   }
 });
 
+// packages/motion-core/src/video-clips/captions.ts
+var init_captions = __esm({
+  "packages/motion-core/src/video-clips/captions.ts"() {
+    "use strict";
+    init_clip_sound();
+    init_said();
+  }
+});
+
+// packages/motion-core/src/video-clips/photo.ts
+var init_photo = __esm({
+  "packages/motion-core/src/video-clips/photo.ts"() {
+    "use strict";
+    init_limits2();
+    init_names();
+    init_scenes_file();
+    init_add();
+    init_film2();
+    init_trim();
+  }
+});
+
 // packages/motion-core/src/video-clips/remove.ts
 var init_remove = __esm({
   "packages/motion-core/src/video-clips/remove.ts"() {
@@ -40977,7 +41991,40 @@ var init_remove = __esm({
     init_names();
     init_add();
     init_film2();
+    init_captions();
     init_form();
+    init_photo();
+  }
+});
+
+// packages/motion-core/src/video-clips/move.ts
+var init_move = __esm({
+  "packages/motion-core/src/video-clips/move.ts"() {
+    "use strict";
+    init_add();
+    init_film2();
+  }
+});
+
+// packages/motion-core/src/video-clips/caption-files.ts
+var MAX_CAPTION_FILE_BYTES, TIME, TIMING;
+var init_caption_files = __esm({
+  "packages/motion-core/src/video-clips/caption-files.ts"() {
+    "use strict";
+    init_captions();
+    init_said();
+    MAX_CAPTION_FILE_BYTES = 1024 * 1024;
+    TIME = String.raw`(?:(\d{1,3}):)?(\d{1,2}):(\d{2})[.,](\d{1,3})`;
+    TIMING = new RegExp(`^\\s*${TIME}\\s*-->\\s*${TIME}`);
+  }
+});
+
+// packages/motion-core/src/video-clips/speech.ts
+var init_speech = __esm({
+  "packages/motion-core/src/video-clips/speech.ts"() {
+    "use strict";
+    init_form();
+    init_said();
   }
 });
 
@@ -40991,6 +42038,212 @@ var init_video_clips = __esm({
     init_add();
     init_encode_plan();
     init_remove();
+    init_move();
+    init_said();
+    init_captions();
+    init_caption_files();
+    init_photo();
+    init_speech();
+  }
+});
+
+// packages/motion-core/src/band.ts
+var init_band = __esm({
+  "packages/motion-core/src/band.ts"() {
+    "use strict";
+    init_score();
+  }
+});
+
+// packages/motion-core/src/upgrade.ts
+function filmModules(files) {
+  const prefix = `${MODULES_COLLECTION}/`;
+  const stored = [];
+  for (const [path20, text] of files) {
+    if (!path20.startsWith(prefix) || path20.slice(prefix.length).includes("/")) continue;
+    const data2 = parseJsonRecord(text, Number.MAX_SAFE_INTEGER);
+    if (data2 === null || typeof data2.text !== "string") continue;
+    stored.push({ name: path20.slice(prefix.length), kind: isModuleKind(data2.kind) ? data2.kind : "text", text: data2.text });
+  }
+  const joined = /* @__PURE__ */ new Map();
+  const names = new Set(stored.map((module) => module.name.replace(/~[1-9][0-9]?$/, "")));
+  for (const name of names) {
+    const found = joinModule(name, stored);
+    if (found !== null) joined.set(name, found);
+  }
+  return joined;
+}
+function scoreBuilderName(code) {
+  const found = /\bkit\s*\.\s*score\s*\(\s*(?:async\s+)?(?:function\b[^(]*)?\(?\s*([A-Za-z_$][\w$]*)/.exec(code);
+  return found?.[1] ?? "S";
+}
+function filmUpgradeNotes(files) {
+  const modules = filmModules(files);
+  const notes = [];
+  const text = (name) => modules.get(name)?.text ?? "";
+  const shared = text(SHARED_MODULE);
+  const parts = [...modules.keys()].filter((name) => /^shared-\d+-.+\.js$/.test(name)).sort((a, b) => a.localeCompare(b, "en", { numeric: true }));
+  if (/\bwindow\s*\.\s*W\s*=(?!=)/.test(shared))
+    notes.push({
+      code: "shared-whole-w",
+      message: "shared.js sets window.W = {\u2026} whole; in the current format it starts window.W ||= {}; and holds only the plan (W.plan) and its runner."
+    });
+  const adding = [...modules.keys()].filter((name) => {
+    if (sceneIdOfModule(name) === null) return false;
+    return /(^|[^\w$.])(?:window\s*\.\s*)?W\s*\.\s*[A-Za-z_$][\w$]*\s*=(?!=)|Object\s*\.\s*assign\s*\(\s*(?:window\s*\.\s*)?W\b/m.test(text(name));
+  });
+  if (adding.length > 0)
+    notes.push({
+      code: "scene-adds-to-w",
+      message: `${adding.join(", ")} ${adding.length === 1 ? "adds" : "add"} to W; what more than one scene shows goes in a shared-<n>-<thing>.js of its own, and no scene's file adds to W.`
+    });
+  const planned = [shared, ...parts.map(text)].some((code) => /\bW\s*\.\s*plan\b/.test(code));
+  if (!planned) notes.push({ code: "no-plan", message: "There is no W.plan: the shared modules hold no plan of the film for scenes to follow." });
+  if (parts.length === 0)
+    notes.push({
+      code: "no-shared-parts",
+      message: "There are no shared-<n>-<thing>.js modules; the kit and each thing several scenes show would each be one of its own."
+    });
+  const score = text(SCORE_MODULE);
+  if (score !== "") {
+    const builder = escapeRegExp(scoreBuilderName(score));
+    const used = OLD_SCORE_CALLS.filter((call) => new RegExp(`\\b${builder}\\s*\\.\\s*${call}\\s*\\(`).test(score));
+    if (used.length > 0)
+      notes.push({
+        code: "old-score",
+        message: `score.js uses the first form of the score (${used.map((call) => `S.${call}`).join(", ")}); it still plays. The current form is one S.scene per scene on the band's tracks.`
+      });
+  }
+  const narration = text(NARRATION_MODULE);
+  if (modules.has(NARRATION_MODULE)) {
+    notes.push({ code: "narration", message: "modules/narration.js gives the film a voice or a clip\u2019s own sound; keep it as it is." });
+    if (/\bfrom\s*:/.test(narration))
+      notes.push({ code: "narration-from", message: "narration.js has lines with from: they play a cut of a clip\u2019s own sound; keep them." });
+  }
+  const scenes = parseJsonRecord(text(SCENES_MODULE), Number.MAX_SAFE_INTEGER);
+  const list = scenes !== null && Array.isArray(scenes.scenes) ? scenes.scenes : [];
+  const seconds2 = list.reduce((sum, scene) => sum + (isPlainObject2(scene) && typeof scene.dur === "number" && scene.dur > 0 ? scene.dur : 0), 0);
+  if (seconds2 > LONG_FILM_SECONDS)
+    notes.push({
+      code: "long-film",
+      message: `The scenes add up to ${Math.round(seconds2 * 100) / 100} s, over ${LONG_FILM_SECONDS} s: a long film for the current format's pages; it still plays.`
+    });
+  const records = PAGE_ONLY_RECORDS.filter((name) => modules.has(name));
+  if (records.length > 0)
+    notes.push({
+      code: "page-records",
+      message: `The page keeps what people set by hand in ${records.join(", ")}; never write them, and keep the names and ids they point at.`
+    });
+  const versions = [...files.keys()].filter((path20) => path20.startsWith(`${VERSIONS_COLLECTION}/`)).length;
+  if (versions > 0)
+    notes.push({
+      code: "versions",
+      message: `The film has ${versions} other ${versions === 1 ? "version" : "versions"}; only the first version is marked. Each other version's ${SCENES_MODULE} (version-modules/<id>.${SCENES_MODULE}) keeps the format it was written in.`
+    });
+  return notes.map((note) => ({ ...note, kind: KEPT.has(note.code) ? "keep" : "older" }));
+}
+function planFilmUpgrade(files) {
+  const notes = filmUpgradeNotes(files);
+  const path20 = moduleDocumentPath(SCENES_MODULE);
+  const raw = files.get(path20);
+  if (raw === void 0) {
+    const split = [...files.keys()].some((name) => name.startsWith(`${path20}~`));
+    return split ? { kind: "unreadable", reason: `${path20} is stored in parts; join it into one document first.`, notes } : { kind: "no-scenes", notes };
+  }
+  const document = parseJsonRecord(raw, Number.MAX_SAFE_INTEGER);
+  if (document === null || typeof document.text !== "string") return { kind: "unreadable", reason: `${path20} is not a module document {"kind", "text"}.`, notes };
+  const scenes = parseJsonRecord(document.text, Number.MAX_SAFE_INTEGER);
+  if (scenes === null) return { kind: "unreadable", reason: `${path20}'s text is not a JSON object.`, notes };
+  if (scenes.prompt === FILM_PROMPT) return { kind: "already", notes };
+  const text = withFilmPrompt(document.text);
+  if (text === null) return { kind: "unreadable", reason: `${path20}'s text is not a JSON object.`, notes };
+  return { kind: "upgrade", write: { path: path20, data: { ...document, text } }, notes };
+}
+var KEPT, OLD_SCORE_CALLS, escapeRegExp;
+var init_upgrade = __esm({
+  "packages/motion-core/src/upgrade.ts"() {
+    "use strict";
+    init_split();
+    init_json2();
+    init_limits2();
+    init_names();
+    init_scenes_file();
+    KEPT = /* @__PURE__ */ new Set(["narration", "narration-from", "long-film", "page-records", "versions"]);
+    OLD_SCORE_CALLS = ["program", "note", "chord", "pattern", "run", "drum", "drums", "fx", "beat", "ticks"];
+    escapeRegExp = (text) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  }
+});
+
+// packages/motion-core/src/ratios.ts
+function shapeOfRatio(ratio) {
+  if (typeof ratio !== "string" || !Object.hasOwn(RATIO_SHAPES, ratio)) return null;
+  const id = RATIO_SHAPES[ratio];
+  return { id, ...FILM_SHAPES[id] };
+}
+function filmScenesText(documents) {
+  const script = documents.get(FILM_SCRIPT_PATH)?.code;
+  if (typeof script !== "string" || !/\bkit\.scenes\s*\(/.test(script)) return void 0;
+  const parts = [];
+  for (const [path20, data2] of documents) {
+    if (!path20.startsWith(`${MODULES_COLLECTION}/`)) continue;
+    const name = path20.slice(MODULES_COLLECTION.length + 1);
+    if (isScenesPart(name) && typeof data2.text === "string") parts.push({ name, kind: isModuleKind(data2.kind) ? data2.kind : "json", text: data2.text });
+  }
+  return joinSplitModules(parts).find((module) => module.name === SCENES_MODULE)?.text;
+}
+function sizeOf(record) {
+  if (record === null) return null;
+  const { width, height } = record;
+  return typeof width === "number" && typeof height === "number" && width > 0 && height > 0 ? { width, height } : null;
+}
+function filmExtraRatios(documents) {
+  const record = parseJsonRecord(filmScenesText(documents), Number.MAX_SAFE_INTEGER);
+  const own = sizeOf(record);
+  if (record === null || own === null || !Array.isArray(record.ratios)) return [];
+  const out = [];
+  for (const ratio of record.ratios) {
+    const shape = shapeOfRatio(ratio);
+    if (shape !== null && !sameRatio(shape, own) && !out.some((other) => other.id === shape.id)) out.push(shape);
+  }
+  return out;
+}
+function viewRatioShape(documents, view2) {
+  const shape = view2.ratio === null ? null : shapeOfRatio(view2.ratio);
+  return shape !== null && filmExtraRatios(documents).some((other) => other.id === shape.id) ? shape : null;
+}
+function withScenesSize(documents, size2) {
+  const text = filmScenesText(documents);
+  const record = parseJsonRecord(text, Number.MAX_SAFE_INTEGER);
+  const own = sizeOf(record);
+  const out = new Map(documents);
+  if (record === null || own === null || own.width === size2.width && own.height === size2.height) return out;
+  for (const path20 of documents.keys()) if (path20.startsWith(`${MODULES_COLLECTION}/`) && isScenesPart(path20.slice(MODULES_COLLECTION.length + 1))) out.delete(path20);
+  out.set(`${MODULES_COLLECTION}/${SCENES_MODULE}`, { kind: "json", text: JSON.stringify({ ...record, width: size2.width, height: size2.height }) });
+  return out;
+}
+function documentsInViewRatio(documents, view2) {
+  const shape = viewRatioShape(documents, view2);
+  return shape === null ? documents : withScenesSize(documents, shape);
+}
+var RATIO_SHAPES, RATIO_NAMES, sameRatio, isScenesPart;
+var init_ratios = __esm({
+  "packages/motion-core/src/ratios.ts"() {
+    "use strict";
+    init_split();
+    init_json2();
+    init_names();
+    init_scenes();
+    RATIO_SHAPES = { "16:9": "wide", "9:16": "vertical", "1:1": "square", "4:5": "portrait" };
+    RATIO_NAMES = Object.keys(RATIO_SHAPES);
+    sameRatio = (a, b) => a.width * b.height === a.height * b.width;
+    isScenesPart = (name) => name === SCENES_MODULE || modulePartOf(name)?.base === SCENES_MODULE;
+  }
+});
+
+// packages/motion-core/src/subrip.ts
+var init_subrip = __esm({
+  "packages/motion-core/src/subrip.ts"() {
+    "use strict";
   }
 });
 
@@ -41012,6 +42265,7 @@ var init_src13 = __esm({
     init_anchors2();
     init_requests();
     init_writes();
+    init_store_budget();
     init_check6();
     init_view_context4();
     init_settings2();
@@ -41022,6 +42276,12 @@ var init_src13 = __esm({
     init_flags();
     init_clip_sound();
     init_video_clips();
+    init_band();
+    init_enter();
+    init_upgrade();
+    init_versions3();
+    init_ratios();
+    init_subrip();
   }
 });
 
@@ -41059,8 +42319,8 @@ function withFileData(write) {
     return write;
   }
 }
-function motionTypeWritesProblem(writes, read) {
-  return videoWritesProblem(writes.map(withFileData), read);
+function motionTypeWritesProblem(writes, read, collection) {
+  return videoWritesProblem(writes.map(withFileData), read, {}, collection);
 }
 function motionUploadProblem(name, contentType, size2) {
   if (!contentType.startsWith("video/") || size2 <= MAX_VIDEO_UPLOAD_BYTES) return null;
@@ -41151,6 +42411,21 @@ var init_type2 = __esm({
 });
 
 // packages/whiteboard-core/src/schema.ts
+function namedTextSize(size2) {
+  return typeof size2 === "string" ? size2 : TEXT_SIZES.findLast((name) => TEXT_SIZE_STYLES[name].px <= size2) ?? "small";
+}
+function textStyleForSize(size2) {
+  if (typeof size2 === "string") return TEXT_SIZE_STYLES[size2];
+  const { weight, bold } = TEXT_SIZE_STYLES[namedTextSize(size2)];
+  return { px: size2, weight, bold };
+}
+function normalizeBoardTextSize(value2) {
+  if (typeof value2 !== "number") return TEXT_SIZES.find((name) => name === value2);
+  if (!Number.isFinite(value2)) return void 0;
+  const px2 = Math.round(value2);
+  if (px2 < TEXT_SIZE_PIXEL_RANGE.min || px2 > TEXT_SIZE_PIXEL_RANGE.max) return void 0;
+  return TEXT_SIZES.find((name) => TEXT_SIZE_STYLES[name].px === px2) ?? px2;
+}
 function isBoxElement(element) {
   return BOX_TYPES.has(element.type);
 }
@@ -41166,10 +42441,10 @@ function sameArrowEnd(a, b) {
 }
 function normalizeTurnDegrees(degrees) {
   if (typeof degrees !== "number" || !Number.isFinite(degrees)) return 0;
-  const wrapped = (Math.round(degrees) % 360 + 360) % 360;
-  return wrapped > 180 ? wrapped - 360 : wrapped;
+  const wrapped2 = (Math.round(degrees) % 360 + 360) % 360;
+  return wrapped2 > 180 ? wrapped2 - 360 : wrapped2;
 }
-var MAX_BOARD_ELEMENTS, MAX_TEXT_CHARS, MAX_LABEL_CHARS, MAX_STROKE_POINTS, MAX_RASTER_DATA_URL_CHARS, COORDINATE_LIMIT, MIN_ELEMENT_SIZE, MAX_ELEMENT_SIZE, DEFAULT_STICKER_SIZE, MAX_NOTE_TILT, MAX_ELEMENT_GROUPS, MAX_ARROW_BENDS, MAX_ARROW_JOG, MAX_HTML_CHARS, MAX_HTML_STATE_CHARS, MAX_TIMER_MS, DEFAULT_TIMER_MS, MAX_CLAIMS_WITH_AREA, MAX_CLAIM_IDS, MAX_BARE_CLAIMS, MAX_AUTHOR_ID_CHARS, MAX_LINK_HREF_CHARS, MAX_LINK_TITLE_CHARS, MAX_IMAGE_HREF_CHARS, MAX_PLACEHOLDER_CHARS, ELEMENT_ID_PATTERN, HEX_COLOR_PATTERN2, WORDS_PATTERN, NOTE_COLORS, INK_COLOR_NAMES, TEXT_SIZES, TEXT_SIZE_STYLES, TEXT_ALIGNMENTS, SHAPE_KINDS2, ARROW_SIDES, ARROW_HEAD_MODES, ARROW_HEAD_KINDS, LINK_KINDS, DRAWING_STYLES, DRAWING_STYLE_PATTERN, ROTATABLE_ELEMENT_TYPES, FACE_STICKER_ART, BOX_TYPES, ROTATABLE;
+var MAX_BOARD_ELEMENTS, MAX_TEXT_CHARS, MAX_LABEL_CHARS, MAX_STROKE_POINTS, MAX_RASTER_DATA_URL_CHARS, COORDINATE_LIMIT, MIN_ELEMENT_SIZE, MAX_ELEMENT_SIZE, DEFAULT_STICKER_SIZE, MAX_NOTE_TILT, MAX_ELEMENT_GROUPS, MAX_ARROW_BENDS, MAX_ARROW_JOG, MAX_HTML_CHARS, MAX_HTML_STATE_CHARS, MAX_TIMER_MS, DEFAULT_TIMER_MS, MAX_CLAIMS_WITH_AREA, MAX_CLAIM_IDS, MAX_BARE_CLAIMS, MAX_AUTHOR_ID_CHARS, MAX_LINK_HREF_CHARS, MAX_LINK_TITLE_CHARS, MAX_IMAGE_HREF_CHARS, MAX_PLACEHOLDER_CHARS, ELEMENT_ID_PATTERN, HEX_COLOR_PATTERN2, WORDS_PATTERN, NOTE_COLORS, INK_COLOR_NAMES, TEXT_SIZES, TEXT_SIZE_STYLES, TEXT_SIZE_PIXEL_RANGE, TEXT_ALIGNMENTS, SHAPE_KINDS2, ARROW_SIDES, ARROW_HEAD_MODES, ARROW_HEAD_KINDS, LINK_KINDS, DRAWING_STYLES, DRAWING_STYLE_PATTERN, ROTATABLE_ELEMENT_TYPES, FACE_STICKER_ART, BOX_TYPES, ROTATABLE;
 var init_schema = __esm({
   "packages/whiteboard-core/src/schema.ts"() {
     "use strict";
@@ -41211,6 +42486,7 @@ var init_schema = __esm({
       title: { label: "Title", px: 48, weight: 500, bold: 600 },
       huge: { label: "Huge", px: 96, weight: 500, bold: 600 }
     };
+    TEXT_SIZE_PIXEL_RANGE = { min: 8, max: 400 };
     TEXT_ALIGNMENTS = ["left", "center", "right"];
     SHAPE_KINDS2 = [
       "rect",
@@ -41314,8 +42590,8 @@ function checkSvgSource(svg) {
   const viewBox = /\sviewBox\s*=\s*["']\s*(-?[\d.]+)[\s,]+(-?[\d.]+)[\s,]+([\d.]+)[\s,]+([\d.]+)\s*["']/.exec(rootTag);
   const [x, y, w, h] = [Number(viewBox?.[1]), Number(viewBox?.[2]), Number(viewBox?.[3]), Number(viewBox?.[4])];
   if (!(w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h))) return "svg";
-  const parsed2 = typeof DOMParser === "undefined" ? null : parseSvgDocument(svg);
-  return parsed2 !== "broken" && !SVG_CONTROL_CHAR_PATTERN.test(svg) && !SVG_ATTR_WITH_LT_PATTERN.test(svg) ? { x, y, w, h } : "broken";
+  const parsed3 = typeof DOMParser === "undefined" ? null : parseSvgDocument(svg);
+  return parsed3 !== "broken" && !SVG_CONTROL_CHAR_PATTERN.test(svg) && !SVG_ATTR_WITH_LT_PATTERN.test(svg) ? { x, y, w, h } : "broken";
 }
 function svgTextToBase64DataUrl(src) {
   const prefix = SVG_TEXT_DATA_URL_PATTERN.exec(src)?.[0];
@@ -42106,7 +43382,7 @@ var init_stickers = __esm({
 
 // packages/whiteboard-core/src/table.ts
 function tableFontSize(table) {
-  return TABLE_FONT_SIZES[table.size ?? "body"];
+  return textStyleForSize(table.size ?? "body").px;
 }
 function isTableKey(key) {
   return typeof key === "string" && TABLE_KEY_PATTERN.test(key) && key !== "at" && !(key in Object.prototype);
@@ -42190,7 +43466,7 @@ function longestColumnPiece(table, columnId, separator) {
   return longest;
 }
 function suggestedColumnWidth(table, columnId) {
-  const scale = tableFontSize(table) / TABLE_FONT_SIZES.body;
+  const scale = tableFontSize(table) / TEXT_SIZE_STYLES.body.px;
   return clampColumnWidth((COLUMN_WIDTH_GUIDE.perLetter * longestColumnPiece(table, columnId, /\s+/) + COLUMN_WIDTH_GUIDE.pad) * scale);
 }
 function sortedEntriesObject(entries) {
@@ -42262,7 +43538,7 @@ function normalizeTable2(raw, cellText) {
     ...heatCols !== void 0 || heatRows !== void 0 ? { heat } : {}
   };
 }
-var TABLE_LIMITS, MAX_TABLE_KEYS, COLUMN_WIDTH_LIMITS, TABLE_FONT_SIZES, TABLE_KEY_PATTERN, sortedKeysCache, columnPlainTextCache, COLUMN_WIDTH_GUIDE;
+var TABLE_LIMITS, MAX_TABLE_KEYS, COLUMN_WIDTH_LIMITS, TABLE_KEY_PATTERN, sortedKeysCache, columnPlainTextCache, COLUMN_WIDTH_GUIDE;
 var init_table = __esm({
   "packages/whiteboard-core/src/table.ts"() {
     "use strict";
@@ -42270,7 +43546,6 @@ var init_table = __esm({
     TABLE_LIMITS = { cells: 3e3, bytes: 194560 };
     MAX_TABLE_KEYS = 4 * TABLE_LIMITS.cells;
     COLUMN_WIDTH_LIMITS = { min: 48, max: 800, fresh: 160, fitMin: 96, fitMax: 280 };
-    TABLE_FONT_SIZES = { small: 14, body: 16, large: 28, title: 48, huge: 96 };
     TABLE_KEY_PATTERN = /^[^\u0000-\u001f\u007f]{1,64}$/;
     sortedKeysCache = /* @__PURE__ */ new WeakMap();
     columnPlainTextCache = /* @__PURE__ */ new WeakMap();
@@ -42315,7 +43590,7 @@ function pickTextAlign(input) {
   return textAlign !== void 0 ? { textAlign } : {};
 }
 function normalizeTextStyleFields(input) {
-  const size2 = TEXT_SIZES.find((value2) => value2 === input.size);
+  const size2 = normalizeBoardTextSize(input.size);
   return {
     ...size2 !== void 0 ? { size: size2 } : {},
     ...typeof input.ink === "string" ? { ink: normalizePaletteColor(input.ink, INK_COLOR_NAMES, "ink") } : {},
@@ -42494,7 +43769,7 @@ function normalizeElementFields(raw, takenIds) {
         x,
         y,
         text: placeholder !== void 0 && text.trim() === "" ? "" : text,
-        size: parseEnumValue2(input.size, TEXT_SIZES, "body"),
+        size: normalizeBoardTextSize(input.size) ?? "body",
         color: ink(input.color),
         ...wrap !== void 0 ? { wrap } : {},
         ...pickTextAlign(input),
@@ -42881,8 +44156,8 @@ __export(open_artifact_wb_geom_exports, {
   wrap_label_words: () => wrap_label_words,
   zoom_camera_at: () => zoom_camera_at
 });
-function align_arrow_end_point(from_x, from_y, side, x, y, snap_px) {
-  const ret = wasm3.align_arrow_end_point(from_x, from_y, side, x, y, snap_px);
+function align_arrow_end_point(from_x, from_y, side2, x, y, snap_px) {
+  const ret = wasm3.align_arrow_end_point(from_x, from_y, side2, x, y, snap_px);
   var v1 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
   wasm3.__wbindgen_free(ret[0], ret[1] * 8, 8);
   return v1;
@@ -42987,10 +44262,10 @@ function arrow_polyline(elbow, head_from, head_to) {
   wasm3.__wbindgen_free(ret[0], ret[1] * 8, 8);
   return v2;
 }
-function arrow_rotated_outline_inset(element, side, at2) {
+function arrow_rotated_outline_inset(element, side2, at2) {
   const ptr0 = passArrayF64ToWasm0(element, wasm3.__wbindgen_malloc);
   const len0 = WASM_VECTOR_LEN3;
-  const ret = wasm3.arrow_rotated_outline_inset(ptr0, len0, side, at2);
+  const ret = wasm3.arrow_rotated_outline_inset(ptr0, len0, side2, at2);
   return ret;
 }
 function arrow_route_elbow(arrow, bends, ends, exit_from, exit_to, stagger, turns) {
@@ -43125,10 +44400,10 @@ function container_title_band_height_at(scale, z) {
   const ret = wasm3.container_title_band_height_at(scale, z);
   return ret;
 }
-function container_title_bounds(section, text_length, measured, scale, z, has_measured) {
+function container_title_bounds(section, text_length, measured2, scale, z, has_measured) {
   const ptr0 = passArrayF64ToWasm0(section, wasm3.__wbindgen_malloc);
   const len0 = WASM_VECTOR_LEN3;
-  const ret = wasm3.container_title_bounds(ptr0, len0, text_length, measured, scale, z, has_measured);
+  const ret = wasm3.container_title_bounds(ptr0, len0, text_length, measured2, scale, z, has_measured);
   var v2 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
   wasm3.__wbindgen_free(ret[0], ret[1] * 8, 8);
   return v2;
@@ -43141,10 +44416,10 @@ function container_title_scale_for_zoom(z, max_scale) {
   const ret = wasm3.container_title_scale_for_zoom(z, max_scale);
   return ret;
 }
-function container_title_text_bounds(section, measured, scale, z) {
+function container_title_text_bounds(section, measured2, scale, z) {
   const ptr0 = passArrayF64ToWasm0(section, wasm3.__wbindgen_malloc);
   const len0 = WASM_VECTOR_LEN3;
-  const ret = wasm3.container_title_text_bounds(ptr0, len0, measured, scale, z);
+  const ret = wasm3.container_title_text_bounds(ptr0, len0, measured2, scale, z);
   var v2 = getArrayF64FromWasm0(ret[0], ret[1]).slice();
   wasm3.__wbindgen_free(ret[0], ret[1] * 8, 8);
   return v2;
@@ -44164,6 +45439,23 @@ var init_routing = __esm({
   }
 });
 
+// packages/whiteboard-core/src/text/placeholder.ts
+var init_placeholder = __esm({
+  "packages/whiteboard-core/src/text/placeholder.ts"() {
+    "use strict";
+  }
+});
+
+// packages/whiteboard-core/src/arrows/steer.ts
+var init_steer = __esm({
+  "packages/whiteboard-core/src/arrows/steer.ts"() {
+    "use strict";
+    init_schema();
+    init_placeholder();
+    init_routing();
+  }
+});
+
 // packages/whiteboard-core/src/arrows/layout.ts
 var init_layout = __esm({
   "packages/whiteboard-core/src/arrows/layout.ts"() {
@@ -44172,6 +45464,7 @@ var init_layout = __esm({
     init_schema();
     init_geom_codec();
     init_routing();
+    init_steer();
   }
 });
 
@@ -44245,13 +45538,6 @@ var init_markup2 = __esm({
     };
     DEFAULT_TEXT_PROFILE = TEXT_PROFILES.block;
     TEXT_CUT_NOTICE = textCutNotice(MAX_TEXT_CHARS);
-  }
-});
-
-// packages/whiteboard-core/src/text/placeholder.ts
-var init_placeholder = __esm({
-  "packages/whiteboard-core/src/text/placeholder.ts"() {
-    "use strict";
   }
 });
 
@@ -45834,6 +47120,13 @@ function tableTintFindings(fills, heat, table) {
   }
   return findings;
 }
+function textSizeFinding(size2, element) {
+  if (size2 === void 0) return void 0;
+  const hasText = element.type === "text" || element.type === "note" || element.type === "shape" || element.type === "table";
+  if (hasText ? normalizeBoardTextSize(size2) !== void 0 : TEXT_SIZES.includes(size2)) return void 0;
+  const range = TEXT_SIZE_PIXEL_RANGE;
+  return `"size" is ${JSON.stringify(size2)}; size is one of ${TEXT_SIZES.join(", ")}${hasText ? `, or a pixel size from ${range.min} to ${range.max}` : ""}. The board ignores it.`;
+}
 function arrowFlowFindings(arrow) {
   if (arrow.flow === void 0) return [];
   if (arrow.flow !== true) return [["warning", `"flow" is ${JSON.stringify(arrow.flow)}; it is true or left out. The board drops it and the line stands still.`]];
@@ -45915,6 +47208,8 @@ function checkBoardDocuments(documents, options = {}) {
       continue;
     }
     if (element.id !== raw.id) add(path20, "warning", `The id ${raw.id} is taken: the board gives this element the id ${element.id}.`);
+    const size2 = textSizeFinding(stored?.size, element);
+    if (size2 !== void 0) add(path20, "error", size2);
     if (element.type === "table") {
       for (const [level, message] of [...tableColumnFindings(stored?.cols, element), ...tableTintFindings(stored?.fills, stored?.heat, element)]) add(path20, level, message);
     }
@@ -48157,8 +49452,8 @@ var init_connector_shares = __esm({
         if (this.#data !== null) return this.#data;
         let data2 = { version: 1, artifacts: {} };
         try {
-          const parsed2 = JSON.parse(readFileSync14(this.#file, "utf8"));
-          if (isPlainObject(parsed2) && isPlainObject(parsed2.artifacts)) data2 = { version: 1, artifacts: parsed2.artifacts };
+          const parsed3 = JSON.parse(readFileSync14(this.#file, "utf8"));
+          if (isPlainObject(parsed3) && isPlainObject(parsed3.artifacts)) data2 = { version: 1, artifacts: parsed3.artifacts };
         } catch {
         }
         this.#data = data2;
@@ -48288,6 +49583,149 @@ var init_mcp_client2 = __esm({
   "packages/type-server/src/mcp-client.ts"() {
     "use strict";
     init_mcp_client();
+  }
+});
+
+// packages/type-server/src/upgrade-cli.ts
+import { existsSync as existsSync12 } from "node:fs";
+import { readdir as readdir5 } from "node:fs/promises";
+import { join as join20, resolve as resolve9 } from "node:path";
+async function writeOnDisk(root, writes) {
+  const history = new History(root);
+  const tracks = historyTracksOf("motion");
+  await catchUpHistory(history, root, true, void 0, tracks);
+  new DbStore(root).writeDb([...writes]);
+  await catchUpHistory(history, root, true, void 0, tracks);
+}
+async function upgradeFilm(root, { dryRun = false, write } = {}) {
+  const type = await detectType(root);
+  if (type !== "motion") return { root, upgraded: false, already: false, wrote: [], findings: [], notes: [], reason: `${root} is not a motion artifact.`, failed: true };
+  const files = readDbFiles(root);
+  const plan = planFilmUpgrade(files);
+  const base = { root, notes: plan.notes, wrote: [] };
+  switch (plan.kind) {
+    case "already":
+      return { ...base, upgraded: false, already: true, findings: (await runCheck(root, type)).findings };
+    case "no-scenes":
+      return { ...base, upgraded: false, already: false, findings: (await runCheck(root, type)).findings, reason: NO_SCENES_REASON };
+    case "unreadable":
+      return { ...base, upgraded: false, already: false, findings: (await runCheck(root, type)).findings, reason: `${plan.reason} Nothing was written.`, failed: true };
+    case "upgrade":
+      break;
+    default: {
+      const never = plan;
+      return never;
+    }
+  }
+  const writes = [{ op: "set", path: plan.write.path, data: plan.write.data }];
+  const store = new DbStore(root);
+  const refusal2 = TYPES.motion.writesProblem?.(writes, (path20) => store.readDoc(path20), (collection) => store.listCollection(collection).map((doc) => doc.data)) ?? null;
+  if (refusal2) return { ...base, upgraded: false, already: false, findings: [], reason: `${refusal2.message} Nothing was written.`, failed: true };
+  if (dryRun) {
+    const after = new Map(files);
+    after.set(plan.write.path, `${JSON.stringify(plan.write.data, null, 2)}
+`);
+    return { ...base, upgraded: true, already: false, findings: TYPES.motion.check(after, await checkContextOf(root, type)) };
+  }
+  await (write ?? ((list) => writeOnDisk(root, list)))(writes);
+  return { ...base, upgraded: true, already: false, wrote: [plan.write.path], findings: (await runCheck(root, type)).findings };
+}
+async function filmsUnder(root) {
+  if (await detectType(root) === "motion") return [root];
+  if (existsSync12(join20(root, "db"))) return [];
+  let entries;
+  try {
+    entries = (await readdir5(root, { withFileTypes: true })).filter((entry) => entry.isDirectory() && !entry.name.startsWith(".")).map((entry) => entry.name);
+  } catch {
+    return [];
+  }
+  const films = [];
+  for (const name of entries.sort((a, b) => a.localeCompare(b, "en", { numeric: true }))) {
+    const dir = join20(root, name);
+    if (await detectType(dir) === "motion") films.push(dir);
+  }
+  return films;
+}
+function upgradeText(report, dryRun) {
+  const lines = [report.root];
+  if (report.already) lines.push('  Already in the current format ("prompt":"2"); nothing was written.');
+  else if (report.upgraded)
+    lines.push(dryRun ? '  Would mark it current: "prompt":"2" in modules/scenes.json (--dry-run: nothing was written).' : `  Marked it current: "prompt":"2" in ${report.wrote.join(", ")}. The version before is in its history.`);
+  if (report.reason) lines.push(`  ${report.reason}`);
+  const errors = errorsOf(report);
+  const warnings = report.findings.length - errors.length;
+  if (report.findings.length > 0 || report.upgraded || report.already) lines.push(`  check: ${errors.length} error(s), ${warnings} warning(s)`);
+  for (const finding of report.findings) lines.push(`    ${finding.level}: ${finding.file ? `${finding.file}: ` : ""}${finding.message}`);
+  const older = report.notes.filter((note) => note.kind === "older");
+  const kept = report.notes.filter((note) => note.kind === "keep");
+  if (older.length > 0) {
+    lines.push("  Still written the older way (change these as you next work on it):");
+    for (const note of older) lines.push(`    - ${note.message}`);
+  }
+  if (kept.length > 0) {
+    lines.push("  Also in this film (nothing to change):");
+    for (const note of kept) lines.push(`    - ${note.message}`);
+  }
+  return lines.join("\n");
+}
+async function cmdUpgrade(positional, flags) {
+  const [dir, extra] = positional;
+  if (dir === void 0) {
+    console.error(`Pass the artifact folder: ${UPGRADE_USAGE}`);
+    return 1;
+  }
+  if (extra !== void 0) {
+    console.error(`Unexpected argument: ${extra}`);
+    return 1;
+  }
+  const root = resolve9(dir);
+  const dryRun = flags.has("dry-run");
+  const films = await filmsUnder(root);
+  if (films.length === 0) {
+    console.error(`${root} is not a motion artifact, and no folder in it is one.`);
+    return 1;
+  }
+  const reports = [];
+  for (const film of films) reports.push(await upgradeFilm(film, { dryRun }));
+  const batch = films.length > 1 || films[0] !== root;
+  if (flags.has("json")) {
+    const out = batch ? { films: reports.map((report) => ({ root: report.root, ...asJson(report) })) } : asJson(reports[0]);
+    console.log(JSON.stringify(out, null, 2));
+  } else {
+    console.log(reports.map((report) => upgradeText(report, dryRun)).join("\n\n"));
+    if (batch) {
+      const count = (test) => reports.filter(test).length;
+      console.log(
+        `
+${reports.length} film(s): ${count((r) => r.upgraded)} ${dryRun ? "to upgrade" : "upgraded"}, ${count((r) => r.already)} current already, ${count((r) => !r.upgraded && !r.already && !r.failed)} with no scenes.json, ${count((r) => r.failed === true)} not upgraded.`
+      );
+    }
+  }
+  return reports.some((report) => report.failed === true) ? 1 : 0;
+}
+var UPGRADE_USAGE, NO_SCENES_REASON, errorsOf, asJson;
+var init_upgrade_cli = __esm({
+  "packages/type-server/src/upgrade-cli.ts"() {
+    "use strict";
+    init_src13();
+    init_db();
+    init_db_host();
+    init_history_host();
+    init_history4();
+    init_project_check();
+    init_server();
+    init_types2();
+    UPGRADE_USAGE = "upgrade <dir> [--dry-run] [--json]";
+    NO_SCENES_REASON = "This film has no modules/scenes.json: it sets window.CUT itself, an older form still. Nothing was written; rewrite it into scenes by the guide for older films (later.md).";
+    errorsOf = (report) => report.findings.filter((finding) => finding.level === "error");
+    asJson = ({ upgraded, already, wrote, findings, notes, reason }) => ({
+      upgraded,
+      already,
+      wrote,
+      findings,
+      notes,
+      ...reason !== void 0 ? { reason } : {}
+    });
   }
 });
 
@@ -48700,6 +50138,10 @@ function outlineBlock(block) {
   if (block.inline) return `${head}>${outlineText(block)}</${block.type}>`;
   if (block.children) return `${head}><gap blocks='${block.children.length}'/></${block.type}>`;
   return `${head}/>`;
+}
+function positiveRev(value2) {
+  if (typeof value2 === "number" && Number.isSafeInteger(value2) && value2 >= 1) return value2;
+  throw new CallRefusal("bad_request", "atRev must be a positive integer", {}, 400);
 }
 function suggestionList(doc, ids, me) {
   return ids.map((id) => {
@@ -49199,15 +50641,19 @@ ${blocks.map((block) => blockXml(block, { hashes: true, form: "agent" })).join("
         const kind = String(payload.kind ?? payload.projection ?? "outline");
         if (kind === "outline") return { rev: doc.rev, tab: tabId, xml: outlineXml(doc, this.user.id) };
         if (kind === "suggestions") {
+          const asOf = payload.atRev === void 0 ? doc : this.standingAt(tabId, positiveRev(payload.atRev)).state;
           const wanted = Array.isArray(payload.ids) ? new Set(payload.ids.filter(isId2)) : null;
-          const ids = proposalIds(doc.blocks).filter((id) => !wanted || wanted.has(id));
-          return { rev: doc.rev, tab: tabId, suggestions: suggestionList(doc, ids, this.user.id) };
+          const ids = proposalIds(asOf.blocks).filter((id) => !wanted || wanted.has(id));
+          return { rev: asOf.rev, tab: tabId, suggestions: suggestionList(asOf, ids, this.user.id) };
         }
         if (kind === "markdown") return { rev: doc.rev, tab: tabId, markdown: this.markdown(tabId) };
         if (kind === "search") return { rev: doc.rev, tab: tabId, ...this.search(doc, payload) };
         if (kind === "history") return this.historyOf(tabId);
         if (kind !== "view") throw new CallRefusal("bad_read", `unknown read kind ${JSON.stringify(kind)}: outline, view, search, markdown, history or suggestions`, {}, 400);
-        if (payload.atRev !== void 0) return this.readAt(tabId, Number(payload.atRev));
+        if (payload.atRev !== void 0) {
+          const { state, version: version2 } = this.standingAt(tabId, Number(payload.atRev));
+          return { rev: state.rev, latest: doc.rev, tab: tabId, ...version2 ? { ...authorOf(version2), at: version2.at } : {}, xml: viewXml(state, state.blocks, this.user.id) };
+        }
         if (payload.sinceRev !== void 0) {
           const since = Number(payload.sinceRev);
           if (since === doc.rev) return { rev: doc.rev, tab: tabId, unchanged: true };
@@ -49221,13 +50667,13 @@ ${blocks.map((block) => blockXml(block, { hashes: true, form: "agent" })).join("
         return { rev: doc.rev, tab: tabId, xml: viewXml(doc, doc.blocks, this.user.id) };
       }
       /**
-       * The tab as it stood at `rev` (`latest` = its rev now). The history keeps versions, not every rev: a rev between two
-       * is answered with the newest version at or before it, and `rev` says which one that is.
+       * The tab as it stood at `rev`: the tab itself from its own rev on. The history keeps versions, not every rev: a rev
+       * between two is answered with the newest version at or before it, which the reads name as their `rev`.
        */
-      readAt(tabId, rev) {
+      standingAt(tabId, rev) {
         const doc = this.store.doc(tabId);
         if (!Number.isInteger(rev) || rev < 1) throw new CallRefusal("bad_rev", "atRev is a rev: a whole number from 1", {}, 400);
-        if (rev >= doc.rev) return { rev: doc.rev, latest: doc.rev, tab: tabId, xml: viewXml(doc, doc.blocks, this.user.id) };
+        if (rev >= doc.rev) return { state: doc };
         const index = this.store.history(tabId);
         const version2 = index ? versionAt(index, rev) : void 0;
         const old = version2 ? this.store.snapshot(tabId, version2.rev) : null;
@@ -49235,7 +50681,7 @@ ${blocks.map((block) => blockXml(block, { hashes: true, form: "agent" })).join("
           const oldest = index?.versions[0]?.rev;
           throw new CallRefusal("no_history", oldest === void 0 ? `the tab keeps no version before rev ${doc.rev}` : `the tab keeps no version at or before rev ${rev}; the oldest is rev ${oldest}`, { latest: doc.rev, ...oldest !== void 0 ? { oldest } : {} });
         }
-        return { rev: old.rev, latest: doc.rev, tab: tabId, ...authorOf(version2), at: version2.at, xml: viewXml(old, old.blocks, this.user.id) };
+        return { state: old, version: version2 };
       }
       /** The tab's kept versions, newest first: each one's rev (for `atRev` and `restore`), who made it and when. */
       historyOf(tabId) {
@@ -49703,7 +51149,7 @@ function touchedBlocks(before, store, tabs) {
   }
   return touched;
 }
-var MAX_REPLAYS, DocRequestError, isRecord12, deny, DocHost;
+var MAX_REPLAYS, NOTICE_MS, DocRequestError, isRecord12, deny, DocHost;
 var init_host = __esm({
   "packages/type-server/src/docs/host.ts"() {
     "use strict";
@@ -49714,6 +51160,7 @@ var init_host = __esm({
     init_calls();
     init_store3();
     MAX_REPLAYS = 500;
+    NOTICE_MS = 1e3;
     DocRequestError = class extends Error {
       status;
       code;
@@ -49735,10 +51182,43 @@ var init_host = __esm({
       decisions = new DecisionJournal();
       /** Who the ids in versions and suggestions are, by name. */
       people;
+      noticeTimer = null;
       constructor(options) {
         this.options = options;
-        this.store = DocStore.open(docDirOf(options.root), new WorkspaceDirectory(options.root));
+        this.store = DocStore.open(docDirOf(options.root), new WorkspaceDirectory(options.root), { lock: options.lock ?? "file" });
         this.people = DocPeople.open(this.store);
+        this.store.onOutsideWrite = (write) => this.heardOutside(write);
+      }
+      /**
+       * Runs `fn` as the doc's only writer ({@link DocStore.exclusive}): what another process wrote meanwhile is read
+       * first, and the pages hear of it.
+       */
+      exclusive(fn) {
+        return this.store.exclusive(fn);
+      }
+      /** Another process wrote the doc: the pages hear it as the agent's work. */
+      heardOutside(write) {
+        this.options.log(`doc written outside the server${write.tabs.length ? ` (${write.tabs.length} tab(s))` : ""}; read again`);
+        this.announce({ project: true, tabs: write.tabs, enums: write.enums }, { by: "agent", touched: touchedBlocks(write.before, this.store, write.tabs) });
+        this.options.outsideWrite?.();
+      }
+      /** Looks for another process's writes now (cheaply: it takes the lock only when the doc's files changed). */
+      notice() {
+        try {
+          if (this.store.changedOnDisk()) this.store.sync();
+        } catch (error) {
+          this.options.log(`reading the doc again failed: ${error instanceof Error ? error.message : String(error)}`);
+        }
+      }
+      /** Looks for other processes' writes every {@link NOTICE_MS} while pages are open (no-op when already looking). */
+      startNoticing() {
+        if (this.noticeTimer) return;
+        this.noticeTimer = setInterval(() => this.notice(), NOTICE_MS);
+        this.noticeTimer.unref?.();
+      }
+      stopNoticing() {
+        if (this.noticeTimer) clearInterval(this.noticeTimer);
+        this.noticeTimer = null;
       }
       get title() {
         return this.store.manifest.name;
@@ -49749,6 +51229,9 @@ var init_host = __esm({
       }
       // ---- reads ----
       project() {
+        return this.exclusive(() => this.projectNow());
+      }
+      projectNow() {
         const { manifest } = this.store;
         return {
           id: this.store.id,
@@ -49781,9 +51264,12 @@ var init_host = __esm({
       }
       /** A page's session: made once per connection, kept while it holds one (a reader gets none). */
       session(client, viewer) {
+        return this.exclusive(() => this.sessionNow(client, viewer));
+      }
+      sessionNow(client, viewer) {
         const me = { id: viewer.id, name: viewer.name };
         if (viewer.role !== "viewer") this.people.remember(viewer.id, viewer.name);
-        const base = { me, writable: canEdit(viewer.role), commentable: viewer.role !== "viewer", project: this.project(), people: this.people.all() };
+        const base = { me, writable: canEdit(viewer.role), commentable: viewer.role !== "viewer", project: this.projectNow(), people: this.people.all() };
         if (!canEdit(viewer.role)) return { sess: null, next: 0, ...base };
         const held = this.sessions.get(client);
         if (held && held.who !== viewer.id) throw new DocRequestError(403, "not_writer", "The connection belongs to another viewer.");
@@ -49809,11 +51295,17 @@ var init_host = __esm({
         });
       }
       read(tab, viewer) {
+        return this.exclusive(() => this.readNow(tab, viewer));
+      }
+      readNow(tab, viewer) {
         const tabId = this.tabOf(tab);
         const doc = this.store.doc(tabId);
         return { tab: tabId, rev: doc.rev, doc: docToDisk(doc), suggestions: this.suggestions(doc, viewer.id) };
       }
       history(tab) {
+        return this.exclusive(() => this.historyNow(tab));
+      }
+      historyNow(tab) {
         const tabId = this.tabOf(tab);
         const versions = [...this.store.history(tabId)?.versions ?? []].reverse().map((version2) => ({
           rev: version2.rev,
@@ -49825,10 +51317,13 @@ var init_host = __esm({
         return { tab: tabId, rev: this.store.doc(tabId).rev, versions };
       }
       version(tab, rev) {
+        return this.exclusive(() => this.versionNow(tab, rev));
+      }
+      versionNow(tab, rev) {
         const tabId = this.tabOf(tab);
         const doc = this.store.snapshot(tabId, rev) ?? this.firstSaved(tabId, rev);
         if (!doc) throw new DocRequestError(404, "not_found", `This tab keeps no version at rev ${rev}.`);
-        return { tab: tabId, rev: doc.rev, doc: docToDisk(committed(doc)) };
+        return { tab: tabId, rev: doc.rev, doc: docToDisk(doc) };
       }
       /**
        * A tab that was blank when its history began keeps no state at its first rev; read for a comparison, it is an empty
@@ -49838,6 +51333,9 @@ var init_host = __esm({
         return rev === FIRST_REV && startedBlank(this.store.history(tabId)) ? { rev: FIRST_REV, blocks: [] } : null;
       }
       restore(tab, rev, ifRev, viewer) {
+        return this.exclusive(() => this.restoreNow(tab, rev, ifRev, viewer));
+      }
+      restoreNow(tab, rev, ifRev, viewer) {
         if (!canEdit(viewer.role)) throw new DocRequestError(403, "not_writer", "Only editors can restore a version.");
         if (this.store.manifest.locked) throw new DocRequestError(409, "locked", LOCKED_WORDS);
         const tabId = this.tabOf(tab);
@@ -49857,6 +51355,9 @@ var init_host = __esm({
       // ---- the page's calls ----
       /** A page's call. A call sent again with the same `opId` gets the first answer back when that one was allowed. */
       call(request, client, viewer) {
+        return this.exclusive(() => this.callNow(request, client, viewer));
+      }
+      callNow(request, client, viewer) {
         const opId = typeof request.opId === "string" && request.opId ? request.opId : "";
         const replayKey = JSON.stringify([viewer.id, viewer.role, opId]);
         if (opId && canEdit(viewer.role)) {
@@ -49889,7 +51390,7 @@ var init_host = __esm({
         const payload = isRecord12(member.payload) ? member.payload : {};
         if (member.verb === "read" && object === "node") return this.readNode(id, payload, viewer);
         if (member.verb === "read" && object === "project" && payload.kind === "deleted" && !canEdit(viewer.role)) return deny("not_writer", "Only editors can see and restore deleted tabs.");
-        if (member.verb === "read" && object === "project" && payload.kind !== "deleted") return { verdict: "allow", value: this.project() };
+        if (member.verb === "read" && object === "project" && payload.kind !== "deleted") return { verdict: "allow", value: this.projectNow() };
         if (member.verb === "update" && object === "node") return this.writeNode(id, payload, request.sess, client, viewer, opId);
         if (!canEdit(viewer.role) && member.verb !== "read") return deny("not_writer", "This link cannot edit the doc.");
         const session = this.sessionFor(request.sess, client, viewer) ?? (member.verb === "read" ? { sess: "read", next: 0 } : null);
@@ -49917,9 +51418,15 @@ var init_host = __esm({
         }
         if (payload.kind === "suggestions") {
           const ids = Array.isArray(payload.ids) ? new Set(payload.ids.filter((item) => typeof item === "string")) : void 0;
-          return { verdict: "allow", rev: doc.rev, suggestions: this.suggestions(doc, viewer.id, ids) };
+          const shown = payload.atRev === void 0 ? doc : this.exactVersion(tabId, payload.atRev);
+          if (!shown) return deny("absent", `This tab keeps no version at rev ${String(payload.atRev)}.`);
+          return { verdict: "allow", rev: shown.rev, suggestions: this.suggestions(shown, viewer.id, ids) };
         }
         return { verdict: "allow", rev: doc.rev, doc: docToDisk(doc) };
+      }
+      exactVersion(tabId, rev) {
+        if (typeof rev !== "number" || !Number.isSafeInteger(rev) || rev < 1) return null;
+        return rev === this.store.doc(tabId).rev ? this.store.doc(tabId) : this.store.snapshot(tabId, rev);
       }
       /** What the doc's chips name: its dropdown options, its tabs, and the people it knows (the names its pages get too). */
       chipLookup() {
@@ -49988,6 +51495,9 @@ var init_host = __esm({
       // ---- the agent's calls ----
       /** A call by the agent (the CLI's while the doc is open): the open pages hear its edits as the agent's. */
       agentCall(call) {
+        return this.exclusive(() => this.agentCallNow(call));
+      }
+      agentCallNow(call) {
         const before = new Map(this.store.tabIds().map((tabId) => [tabId, this.store.doc(tabId)]));
         const outcome = runCall(this.store, call, this.options.owner);
         if (outcome.changes) this.announce(outcome.changes, { by: "agent", touched: touchedBlocks(before, this.store, outcome.changes.tabs ?? []) });
@@ -49995,6 +51505,9 @@ var init_host = __esm({
       }
       /** The agent's birth of the doc on the blank one opening its folder made: the pages see it at once. */
       agentBirth(call) {
+        return this.exclusive(() => this.agentBirthNow(call));
+      }
+      agentBirthNow(call) {
         const before = new Map(this.store.tabIds().map((tabId) => [tabId, this.store.doc(tabId)]));
         const outcome = rebirth(this.store, call, this.options.owner);
         if (outcome.changes) this.announce(outcome.changes, { by: "agent", touched: touchedBlocks(before, this.store, outcome.changes.tabs ?? []) });
@@ -50024,7 +51537,7 @@ var init_host = __esm({
           );
         }
         if (changes.enums?.length) this.options.emit({ kind: "enums", enums: this.enums(changes.enums) });
-        if (changes.project) this.options.emit({ kind: "project", project: this.project() });
+        if (changes.project) this.options.emit({ kind: "project", project: this.projectNow() });
       }
     };
   }
@@ -50142,6 +51655,18 @@ var init_duplicate = __esm({
 import fs10 from "node:fs";
 import os from "node:os";
 import path10 from "node:path";
+function wordFont(font, language) {
+  if (language === "en") return fontsXml(LATIN[font], LATIN[font]);
+  return fontsXml(LATIN[font], EAST_ASIAN[language][fontKindOf(font) === "serif" ? "serif" : "sans"]);
+}
+function spacingOf(attrs2, cell2) {
+  const points = (key) => storedBlockStyle("paragraph", key, attrs2[key]) ?? (cell2 ? 2 : void 0);
+  const before = points("spaceBefore");
+  const after = points("spaceAfter");
+  const line = storedBlockStyle("paragraph", "lineSpacing", attrs2.lineSpacing);
+  const parts = [before === void 0 ? "" : ` w:before="${before * 20}"`, after === void 0 ? "" : ` w:after="${after * 20}"`, line === void 0 ? "" : ` w:line="${Math.round(line * 240 / 100)}" w:lineRule="auto"`].join("");
+  return parts ? `<w:spacing${parts}/>` : "";
+}
 function paragraphProps(props) {
   const parts = [
     props.style ? `<w:pStyle w:val="${props.style}"/>` : "",
@@ -50157,19 +51682,22 @@ function paragraphProps(props) {
 function textXml(text) {
   return text.split(/(\t|\n)/).map((part) => part === "	" ? "<w:tab/>" : part === "\n" ? "<w:br/>" : part ? `<w:t xml:space="preserve">${escapeXml(part)}</w:t>` : "").join("");
 }
-function runXml(segment, linked) {
+function runXml(segment, linked, language) {
   const marks = segment.marks ?? {};
   const highlight = marks.highlight === void 0 ? void 0 : hexColor(marks.highlight) ?? DEFAULT_HIGHLIGHT;
   const color = linked ? void 0 : TEXT_COLORS[textColorOf(marks.textColor) ?? ""];
   const props = [
     marks.code ? '<w:rStyle w:val="CodeChar"/>' : linked ? '<w:rStyle w:val="Hyperlink"/>' : "",
+    isDocFont(marks.fontFamily) ? wordFont(marks.fontFamily, language) : "",
     marks.bold ? "<w:b/><w:bCs/>" : "",
     marks.italic ? "<w:i/><w:iCs/>" : "",
     marks.strike ? "<w:strike/>" : "",
     // Code keeps its own style, so a link in code takes the link's look directly; the Hyperlink style underlines already.
     marks.code && linked ? '<w:color w:val="0563C1"/>' : color ? `<w:color w:val="${color.toUpperCase()}"/>` : "",
+    isFontSize(marks.fontSize) ? halfPoints(Number(marks.fontSize) * 2) : "",
     marks.code && linked || marks.underline && !linked ? '<w:u w:val="single"/>' : "",
-    highlight ? `<w:shd w:val="clear" w:color="auto" w:fill="${highlight.toUpperCase()}"/>` : ""
+    highlight ? `<w:shd w:val="clear" w:color="auto" w:fill="${highlight.toUpperCase()}"/>` : "",
+    marks.baseline === "super" || marks.baseline === "sub" ? `<w:vertAlign w:val="${marks.baseline}script"/>` : ""
   ].join("");
   return `<w:r>${props ? `<w:rPr>${props}</w:rPr>` : ""}${textXml(segment.text)}</w:r>`;
 }
@@ -50211,7 +51739,7 @@ function tableLayout(block) {
   }
   return { rows, columns };
 }
-function columnsOf(layout, available) {
+function columnsOf(layout, available, aligned) {
   const { columns, rows } = layout;
   if (!columns) return [];
   const room = Math.max(available, 720 * columns);
@@ -50228,12 +51756,17 @@ function columnsOf(layout, available) {
       if (slot.span === 1) words3[slot.col] = Math.max(words3[slot.col], textWidth(slot.cell));
     }
   }
+  if (aligned) return fitted(given.map((width, index) => width ? width * 15 : Math.max(720, words3[index] * 100 + CELL_PADDING)), room);
   const weights = given.every((width) => width > 0) ? given : words3.map((width) => Math.sqrt(Math.min(Math.max(width, 4), 200)));
   const total = weights.reduce((sum, weight) => sum + weight, 0);
   const floor = Math.min(720, Math.floor(room / columns));
   const widths = weights.map((weight) => Math.max(floor, Math.round(room * weight / total)));
   widths[widths.indexOf(Math.max(...widths))] -= widths.reduce((sum, width) => sum + width, 0) - room;
   return widths;
+}
+function fitted(widths, room) {
+  const scale = Math.min(1, room / widths.reduce((sum, width) => sum + width, 0));
+  return widths.map((width) => Math.max(1, Math.round(width * scale)));
 }
 function abstractNums() {
   const level = (index, format, text, font = "") => `<w:lvl w:ilvl="${index}"><w:start w:val="1"/><w:numFmt w:val="${format}"/><w:lvlText w:val="${text}"/><w:lvlJc w:val="left"/><w:pPr><w:ind w:left="${INDENT * (index + 1)}" w:hanging="${HANGING}"/></w:pPr>${font}</w:lvl>`;
@@ -50246,15 +51779,13 @@ function abstractNums() {
 }
 function stylesXml(source) {
   const { fonts, language } = source;
-  const eastAsianOf = (font) => language === "en" ? LATIN[font] : EAST_ASIAN[language][font === "serif" ? "serif" : "sans"];
-  const bodyLatin = LATIN[fonts.text];
-  const body = fontsXml(bodyLatin, eastAsianOf(fonts.text));
-  const headingFonts = fonts.headings === "serif" && fonts.text === "sans" ? "" : fontsXml(LATIN[fonts.headings], eastAsianOf(fonts.headings));
-  const code = fontsXml(LATIN.mono, language === "en" ? LATIN.mono : EAST_ASIAN[language].sans);
+  const body = wordFont(fonts.text, language);
+  const headingFonts = fonts.headings === "serif" && fonts.text === "sans" ? "" : wordFont(fonts.headings, language);
+  const code = wordFont("mono", language);
   const lang = language === "en" ? '<w:lang w:val="en-US"/>' : `<w:lang w:val="en-US" w:eastAsia="${LANG_TAG[language]}"/>`;
-  const size2 = (half) => `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
-  const heading = (level, before, after, half, italic = false) => `<w:style w:type="paragraph" w:styleId="Heading${level}"><w:name w:val="heading ${level}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>${before ? `<w:spacing w:before="${before}" w:after="${after}"/>` : ""}<w:outlineLvl w:val="${level - 1}"/></w:pPr><w:rPr>${headingFonts}${italic ? "<w:i/><w:iCs/>" : "<w:b/><w:bCs/>"}${size2(half)}</w:rPr></w:style>`;
-  const border = (side) => `<w:${side} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`;
+  const size2 = halfPoints;
+  const heading = (level, before, after, half, italic = false) => `<w:style w:type="paragraph" w:styleId="Heading${level}"><w:name w:val="heading ${level}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/>${before ? `<w:spacing w:before="${before}" w:after="${after}"/>` : ""}<w:outlineLvl w:val="${level - 1}"/></w:pPr><w:rPr>${level > 3 ? "" : headingFonts}${italic ? "<w:i/><w:iCs/>" : "<w:b/><w:bCs/>"}${size2(half)}</w:rPr></w:style>`;
+  const border = (side2) => `<w:${side2} w:val="single" w:sz="4" w:space="0" w:color="BFBFBF"/>`;
   const quoteLine = '<w:pBdr><w:left w:val="single" w:sz="12" w:space="8" w:color="A0A0A0"/></w:pBdr>';
   return `${XML}<w:styles xmlns:w="${W}"><w:docDefaults><w:rPrDefault><w:rPr>${body}${size2(22)}${lang}</w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="160" w:line="259" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>` + heading(1, 360, 120, 32) + heading(2, 280, 100, 26) + heading(3, 240, 80, 24) + heading(4, 0, 0, 22) + heading(5, 0, 0, 22) + heading(6, 0, 0, 22, true) + `<w:style w:type="paragraph" w:styleId="Title"><w:name w:val="Title"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:spacing w:after="80"/><w:contextualSpacing/></w:pPr><w:rPr>${headingFonts}${size2(56)}</w:rPr></w:style><w:style w:type="paragraph" w:styleId="Quote"><w:name w:val="Quote"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr>${quoteLine}<w:ind w:left="${INDENT}"/></w:pPr><w:rPr><w:color w:val="404040"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="Code"><w:name w:val="Code"/><w:basedOn w:val="Normal"/><w:link w:val="CodeChar"/><w:pPr><w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/><w:spacing w:after="160" w:line="240" w:lineRule="auto"/></w:pPr><w:rPr>${code}${size2(20)}</w:rPr></w:style><w:style w:type="character" w:styleId="CodeChar"><w:name w:val="Code Char"/><w:link w:val="Code"/><w:rPr>${code}${size2(20)}<w:shd w:val="clear" w:color="auto" w:fill="F5F5F5"/></w:rPr></w:style><w:style w:type="paragraph" w:styleId="ListParagraph"><w:name w:val="List Paragraph"/><w:basedOn w:val="Normal"/><w:qFormat/><w:pPr><w:ind w:left="${INDENT}"/><w:contextualSpacing/></w:pPr></w:style><w:style w:type="character" w:styleId="Hyperlink"><w:name w:val="Hyperlink"/><w:rPr><w:color w:val="0563C1"/><w:u w:val="single"/></w:rPr></w:style><w:style w:type="table" w:default="1" w:styleId="TableNormal"><w:name w:val="Normal Table"/><w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="108" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr></w:style><w:style w:type="table" w:styleId="TableGrid"><w:name w:val="Table Grid"/><w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>${["top", "left", "bottom", "right", "insideH", "insideV"].map(border).join("")}</w:tblBorders></w:tblPr></w:style></w:styles>`;
 }
@@ -50306,7 +51837,7 @@ async function renderDocx(source) {
   }
   return { bytes: Buffer.concat(chunks), notes: notes.list() };
 }
-var W, R, WP, A, PIC, XML, DOCX_MIME, PAGE, MARGIN, EMU_PER_TWIP, EMU_PER_PIXEL, IMAGE_EXTENSION, INDENT, HANGING, CELL_PADDING, MAX_LEVEL, LATIN, EAST_ASIAN, LANG_TAG, fontsXml, contentLeft, CELL_SPACING, JC, DocumentWriter, textWidth;
+var W, R, WP, A, PIC, XML, DOCX_MIME, PAGE, MARGIN, EMU_PER_TWIP, EMU_PER_PIXEL, IMAGE_EXTENSION, INDENT, HANGING, CELL_PADDING, MAX_LEVEL, LATIN, EAST_ASIAN, LANG_TAG, fontsXml, halfPoints, WORD_JC, contentLeft, CELL_SPACING, DocumentWriter, HIDDEN_LINES, textWidth;
 var init_docx = __esm({
   "packages/type-server/src/docs/docx.ts"() {
     "use strict";
@@ -50328,7 +51859,12 @@ var init_docx = __esm({
     HANGING = 360;
     CELL_PADDING = 216;
     MAX_LEVEL = 8;
-    LATIN = { sans: "Calibri", serif: "Cambria", mono: "Consolas" };
+    LATIN = {
+      sans: "Calibri",
+      serif: "Cambria",
+      mono: "Consolas",
+      ...Object.fromEntries(Object.entries(DEVICE_FONTS).map(([key, font]) => [key, font.name]))
+    };
     EAST_ASIAN = {
       zh: { sans: "Microsoft YaHei", serif: "SimSun" },
       ja: { sans: "Yu Gothic", serif: "Yu Mincho" },
@@ -50336,9 +51872,10 @@ var init_docx = __esm({
     };
     LANG_TAG = { zh: "zh-CN", ja: "ja-JP", ko: "ko-KR" };
     fontsXml = (latin, eastAsia) => `<w:rFonts w:ascii="${latin}" w:hAnsi="${latin}" w:eastAsia="${eastAsia}" w:cs="${latin}"/>`;
+    halfPoints = (half) => `<w:sz w:val="${half}"/><w:szCs w:val="${half}"/>`;
+    WORD_JC = { left: "left", center: "center", right: "right", justify: "both" };
     contentLeft = (place) => place.left + (place.level >= 0 ? INDENT * (place.level + 1) : 0);
-    CELL_SPACING = '<w:spacing w:before="40" w:after="40"/>';
-    JC = { center: "center", right: "right" };
+    CELL_SPACING = spacingOf({}, true);
     DocumentWriter = class {
       /** External links, in order: rId4 and on (the first three are the styles, the numbering and the settings). */
       links = /* @__PURE__ */ new Map();
@@ -50363,7 +51900,7 @@ var init_docx = __esm({
         const several = this.source.tabs.length > 1;
         return this.source.tabs.map((tab, index) => {
           this.mark(this.source.anchors?.tabs[index]);
-          const title = several && !opensWithName(tab) ? `<w:p>${paragraphProps({ style: "Title", pageBreak: index > 0 })}${this.bookmarks()}${runXml({ text: tab.name }, false)}</w:p>` : "";
+          const title = several && !opensWithName(tab) ? `<w:p>${paragraphProps({ style: "Title", pageBreak: index > 0 })}${this.bookmarks()}${runXml({ text: tab.name }, false, this.source.language)}</w:p>` : "";
           if (several && !title && index > 0) this.breakNext = true;
           return title + this.blocks(tab.blocks, place);
         }).join("");
@@ -50432,7 +51969,13 @@ var init_docx = __esm({
         const left = contentLeft(place);
         return left === styled ? void 0 : `<w:ind w:left="${left}"/>`;
       }
-      paragraph(block, place, num) {
+      paragraph(block, within2, num) {
+        const attrs2 = block.attrs ?? {};
+        const indent = storedBlockStyle("paragraph", "indent", attrs2.indent);
+        const place = indent === void 0 ? within2 : { ...within2, left: within2.left + indent * 20 };
+        const aligned = storedBlockStyle("paragraph", "align", attrs2.align) ?? place.align;
+        const jc = typeof aligned === "string" ? WORD_JC[aligned] : void 0;
+        const spacing = spacingOf(attrs2, place.cell);
         const heading = headingOf(block);
         const style = heading ? `Heading${heading}` : num ? "ListParagraph" : place.quote > 0 ? "Quote" : place.level >= 0 ? "ListParagraph" : void 0;
         const styled = style === "Quote" ? INDENT : style === "ListParagraph" ? INDENT : 0;
@@ -50443,9 +51986,9 @@ var init_docx = __esm({
           ...style ? { style } : {},
           ...this.takeBreak(),
           ...num ? { num } : {},
-          ...place.cell ? { spacing: CELL_SPACING } : {},
+          ...spacing ? { spacing } : {},
           ...ind ? { ind } : {},
-          ...place.align && JC[place.align] ? { jc: JC[place.align] } : {}
+          ...jc ? { jc } : {}
         })}${this.bookmarks()}${this.runs(block.inline ?? [])}</w:p>`;
       }
       /**
@@ -50455,7 +51998,7 @@ var init_docx = __esm({
       runs(inline) {
         const segments = segmentsOf2(inline, this.source, this.notes);
         let out = "";
-        const run2 = (segment, linked) => segment.image ? this.imageRun(segment.image) : runXml(segment, linked);
+        const run2 = (segment, linked) => segment.image ? this.imageRun(segment.image) : runXml(segment, linked, this.source.language);
         const keyOf = (to) => to ? "href" in to ? `href ${to.href}` : `anchor ${to.anchor.bookmark}` : "";
         for (let index = 0; index < segments.length; ) {
           const to = linkOf(segments[index].marks?.link, this.source);
@@ -50476,8 +52019,8 @@ var init_docx = __esm({
       imageRun(image) {
         const extension = IMAGE_EXTENSION[image.mime];
         if (!extension) {
-          this.notes.add("kept_as_text", "image (a format Word does not open)");
-          return image.alt ? runXml({ text: image.alt, marks: { italic: true } }, false) : "";
+          this.notes.add("kept_as_text", "image (could not be converted)");
+          return image.alt ? runXml({ text: image.alt, marks: { italic: true } }, false, this.source.language) : "";
         }
         const index = this.images.length + 1;
         const id = `rIdImage${index}`;
@@ -50514,7 +52057,7 @@ var init_docx = __esm({
         const lines = this.source.anchors?.contents?.get(block.id) ?? [];
         return lines.map((line) => {
           const left = contentLeft(place) + line.indent * INDENT / 2;
-          const run2 = runXml({ text: line.text, ...line.group ? { marks: { bold: true } } : {} }, !!line.anchor);
+          const run2 = runXml({ text: line.text, ...line.group ? { marks: { bold: true } } : {} }, !!line.anchor, this.source.language);
           const linked = line.anchor ? `<w:hyperlink w:anchor="${line.anchor.bookmark}" w:history="1">${run2}</w:hyperlink>` : run2;
           return `<w:p>${paragraphProps({ ...this.takeBreak(), ...place.cell ? { spacing: CELL_SPACING } : {}, ...left ? { ind: `<w:ind w:left="${left}"/>` } : {} })}${this.bookmarks()}${linked}</w:p>`;
         }).join("");
@@ -50555,7 +52098,8 @@ var init_docx = __esm({
       table(block, place) {
         const layout = tableLayout(block);
         const left = contentLeft(place);
-        const widths = columnsOf(layout, place.width - left);
+        const align = storedBlockStyle("table", "align", block.attrs?.align);
+        const widths = columnsOf(layout, place.width - left, align !== void 0);
         const sum = (from2, span) => widths.slice(from2, from2 + span).reduce((total, width) => total + width, 0);
         let leading = true;
         const rows = layout.rows.map((row) => {
@@ -50571,18 +52115,26 @@ var init_docx = __esm({
               slot.merged ? "<w:vMerge/>" : slot.restart ? '<w:vMerge w:val="restart"/>' : "",
               fill2 ? `<w:shd w:val="clear" w:color="auto" w:fill="${fill2.toUpperCase()}"/>` : ""
             ].join("");
-            const align = slot.cell?.attrs?.align;
-            const body = slot.cell ? this.blocks(slot.cell.children ?? [], { width: width - CELL_PADDING, left: 0, level: -1, quote: 0, cell: true, ...typeof align === "string" ? { align } : {} }) : "";
+            const align2 = slot.cell?.attrs?.align;
+            const body = slot.cell ? this.blocks(slot.cell.children ?? [], { width: width - CELL_PADDING, left: 0, level: -1, quote: 0, cell: true, ...typeof align2 === "string" ? { align: align2 } : {} }) : "";
             return `<w:tc><w:tcPr>${props2}</w:tcPr>${body.endsWith("</w:p>") || body.endsWith("<w:p/>") ? body : `${body}<w:p/>`}</w:tc>`;
           });
           return `<w:tr>${leading ? "<w:trPr><w:tblHeader/></w:trPr>" : ""}${cells.join("")}</w:tr>`;
         });
         if (!rows.length) return "";
-        const props = `<w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/>${left ? `<w:tblInd w:w="${left}" w:type="dxa"/>` : ""}<w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>`;
+        const lines = HIDDEN_LINES[String(storedBlockStyle("table", "borders", block.attrs?.borders))] ?? [];
+        const props = [
+          '<w:tblStyle w:val="TableGrid"/>',
+          align ? `<w:tblW w:w="${sum(0, widths.length)}" w:type="dxa"/><w:jc w:val="${align}"/>` : '<w:tblW w:w="0" w:type="auto"/>',
+          left ? `<w:tblInd w:w="${left}" w:type="dxa"/>` : "",
+          lines.length ? `<w:tblBorders>${lines.map((side2) => `<w:${side2} w:val="nil"/>`).join("")}</w:tblBorders>` : "",
+          '<w:tblLayout w:type="fixed"/><w:tblLook w:val="04A0" w:firstRow="1" w:lastRow="0" w:firstColumn="0" w:lastColumn="0" w:noHBand="0" w:noVBand="1"/>'
+        ].join("");
         const after = '<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="200" w:lineRule="exact"/></w:pPr></w:p>';
         return `<w:tbl><w:tblPr>${props}</w:tblPr><w:tblGrid>${widths.map((width) => `<w:gridCol w:w="${width}"/>`).join("")}</w:tblGrid>${rows.join("")}</w:tbl>${after}`;
       }
     };
+    HIDDEN_LINES = { none: ["top", "left", "bottom", "right", "insideH", "insideV"], horizontal: ["left", "right", "insideV"] };
     textWidth = (block) => {
       let width = 0;
       for (const item of block.inline ?? []) width += "ch" in item ? /[⺀-힯豈-﫿＀-￯]/.test(item.ch) ? 2 : 1 : 4;
@@ -50625,7 +52177,7 @@ async function launchChrome(chrome, args = []) {
   const removeProfile = () => fs11.rmSync(profile, { recursive: true, force: true, maxRetries: 3 });
   let endpoint;
   try {
-    endpoint = await new Promise((resolve18, reject2) => {
+    endpoint = await new Promise((resolve19, reject2) => {
       let text = "";
       const timer = setTimeout(() => reject2(new Error(`Chrome did not start in 30 s: ${text.slice(-400)}`)), 3e4);
       child2.stderr.on("data", (chunk) => {
@@ -50633,7 +52185,7 @@ async function launchChrome(chrome, args = []) {
         const found = /DevTools listening on (ws:\/\/\S+)/.exec(text);
         if (found) {
           clearTimeout(timer);
-          resolve18(found[1]);
+          resolve19(found[1]);
         }
       });
       child2.on("error", (error) => {
@@ -50651,8 +52203,8 @@ async function launchChrome(chrome, args = []) {
     throw error;
   }
   const ws = new WebSocket(endpoint);
-  await new Promise((resolve18, reject2) => {
-    ws.addEventListener("open", () => resolve18(), { once: true });
+  await new Promise((resolve19, reject2) => {
+    ws.addEventListener("open", () => resolve19(), { once: true });
     ws.addEventListener("error", () => reject2(new Error("could not connect to Chrome")), { once: true });
   });
   let nextId = 1;
@@ -50672,9 +52224,9 @@ async function launchChrome(chrome, args = []) {
     for (const waiting of pending2.values()) waiting.reject(new Error("Chrome closed"));
     pending2.clear();
   });
-  const send2 = (method, params = {}, sessionId2) => new Promise((resolve18, reject2) => {
+  const send2 = (method, params = {}, sessionId2) => new Promise((resolve19, reject2) => {
     const id = nextId++;
-    pending2.set(id, { resolve: resolve18, reject: reject2, method });
+    pending2.set(id, { resolve: resolve19, reject: reject2, method });
     ws.send(JSON.stringify({ id, method, params, ...sessionId2 ? { sessionId: sessionId2 } : {} }));
   });
   async function page2() {
@@ -50754,9 +52306,10 @@ function styleOf(source) {
 @page { size: ${PAGE_SIZE[source.paper]}; margin: ${MARGIN_MM.y}mm ${MARGIN_MM.x}mm; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { margin: 0; background: #fff; color: #1f1e1d; font: 12pt/1.5 ${FACES[source.fonts.text]}; overflow-wrap: break-word; }
+body { margin: 0; background: #fff; color: #1f1e1d; font: 12pt/1.5 ${faceOf(source.fonts.text)}; overflow-wrap: break-word; }
 @media screen { body { max-width: 760px; margin: 40px auto; padding: 0 24px; } }
-h1, h2, h3, h4, h5, h6 { font-family: ${FACES[source.fonts.headings]}; font-weight: 400; break-after: avoid; break-inside: avoid; }
+h1, h2, h3, h4, h5, h6 { font-weight: 400; break-after: avoid; break-inside: avoid; }
+h1, h2, h3 { font-family: ${faceOf(source.fonts.headings)}; }
 h1 { font-size: 26pt; line-height: 1.2; margin: 0 0 10pt; }
 h2 { font-size: 17pt; line-height: 1.25; margin: 18pt 0 6pt; }
 h3 { font-size: 13.5pt; line-height: 1.3; margin: 14pt 0 5pt; }
@@ -50774,8 +52327,8 @@ ul.check { list-style: none; padding-left: 22pt; }
 ul.check > li { position: relative; }
 .box { position: absolute; left: -18pt; }
 blockquote { margin: 0 0 8pt; padding-left: 12pt; border-left: 2.5pt solid #d9d8d2; color: #4a4945; }
-pre { margin: 0 0 10pt; padding: 8pt 10pt; background: #f5f4f0; border-radius: 4pt; font: 9.5pt/1.45 ${FACES.mono}; white-space: pre-wrap; overflow-wrap: anywhere; }
-code { font-family: ${FACES.mono}; font-size: .88em; background: #f5f4f0; border-radius: 3pt; padding: .08em .3em; }
+pre { margin: 0 0 10pt; padding: 8pt 10pt; background: #f5f4f0; border-radius: 4pt; font: 9.5pt/1.45 ${KIND_FACES.mono}; white-space: pre-wrap; overflow-wrap: anywhere; }
+code { font-family: ${KIND_FACES.mono}; font-size: .88em; background: #f5f4f0; border-radius: 3pt; padding: .08em .3em; }
 pre code { font: inherit; background: none; padding: 0; }
 nav.contents { margin: 0 0 10pt; }
 nav.contents div { margin: 0 0 2pt; }
@@ -50786,6 +52339,12 @@ nav.contents a { text-decoration: none; }
 /* A collapsed border stands half outside its table: a full-width table would lose its right edge to the page margin. */
 table { width: calc(100% - 1pt); margin: 0 0 10pt .5pt; border-collapse: collapse; font-size: 10.5pt; line-height: 1.45; }
 table.sized { table-layout: fixed; }
+table[data-align] { width: auto; max-width: calc(100% - 1pt); }
+table[data-align="left"] { margin-inline: .5pt auto; }
+table[data-align="center"] { margin-inline: auto; }
+table[data-align="right"] { margin-inline: auto .5pt; }
+table[data-borders="none"] > * > tr > :is(th, td) { border: 0; }
+table[data-borders="horizontal"] > * > tr > :is(th, td) { border-left: 0; border-right: 0; }
 thead { display: table-header-group; }
 tr { break-inside: avoid; }
 th, td { padding: 5pt 7pt; border: .75pt solid #e3e2dc; vertical-align: top; text-align: left; font-weight: 400; overflow-wrap: anywhere; }
@@ -50795,6 +52354,7 @@ hr { margin: 12pt 0; border: 0; border-top: .75pt solid #d9d8d2; }
 a { color: #1a5fb4; }
 mark { color: inherit; }
 img { max-width: 100%; height: auto; }
+figure { margin: 0 0 8pt; break-inside: avoid; }
 .chip { padding: .1em .45em; background: #f0efea; border-radius: 3pt; font-size: .84em; }
 section + section { break-before: page; }
 `;
@@ -50818,8 +52378,25 @@ function inlineHtml(inline, source, notes) {
     const href = to ? "href" in to ? to.href : `#${to.anchor.id}` : void 0;
     const color = href ? void 0 : TEXT_COLORS[textColorOf(marks.textColor) ?? ""];
     if (color) html = `<span style="color:#${color}">${html}</span>`;
+    html = styledRun(html, marks);
     return href ? `<a href="${escapeAttr2(href)}">${html}</a>` : html;
   }).join("");
+}
+function styledRun(html, marks) {
+  const shift = marks.baseline === "super" ? "sup" : marks.baseline === "sub" ? "sub" : void 0;
+  let out = shift ? `<${shift} style="font-size:.75em;line-height:0">${html}</${shift}>` : html;
+  const style = [];
+  if (isDocFont(marks.fontFamily)) style.push(`font-family:${faceOf(marks.fontFamily)}`);
+  if (isFontSize(marks.fontSize)) style.push(`font-size:${marks.fontSize}pt`);
+  if (style.length) out = `<span style="${escapeAttr2(style.join(";"))}">${out}</span>`;
+  return out;
+}
+function paragraphStyle(block) {
+  const css = Object.keys(PARAGRAPH_CSS).flatMap((key) => {
+    const value2 = storedBlockStyle("paragraph", key, block.attrs?.[key]);
+    return value2 === void 0 ? [] : [PARAGRAPH_CSS[key](value2)];
+  });
+  return css.length ? ` style="${css.join(";")}"` : "";
 }
 function blockHtml(block, source, notes) {
   const children = () => blocksHtml(block.children ?? [], source, notes);
@@ -50827,9 +52404,8 @@ function blockHtml(block, source, notes) {
   switch (block.type) {
     case "paragraph": {
       const html = inlineHtml(block.inline ?? [], source, notes);
-      const level = headingOf(block);
-      if (!html) return `<p${id}><br></p>`;
-      return level ? `<h${level}${id}>${html}</h${level}>` : `<p${id}>${html}</p>`;
+      const tag = headingOf(block) ? `h${headingOf(block)}` : "p";
+      return `<${tag}${id}${paragraphStyle(block)}>${html || "<br>"}</${tag}>`;
     }
     case "codeBlock": {
       if (isContents(block)) return contentsHtml(source.anchors?.contents?.get(block.id), idOf(block, source));
@@ -50846,6 +52422,8 @@ function blockHtml(block, source, notes) {
       return "";
     case "blockquote":
       return `<blockquote${id}>${children()}</blockquote>`;
+    case "figure":
+      return `<figure${id}>${children()}</figure>`;
     case "list":
       return listHtml(block, source, notes);
     case "table":
@@ -50893,13 +52471,17 @@ function tableHtml(block, source, notes) {
     const tag = cell2.attrs?.header === true ? "th" : "td";
     const colspan = spanOf(cell2.attrs?.colspan);
     const rowspan = spanOf(cell2.attrs?.rowspan);
-    const align = cell2.attrs?.align === "center" || cell2.attrs?.align === "right" ? `text-align:${cell2.attrs.align};` : "";
+    const align2 = cell2.attrs?.align === "center" || cell2.attrs?.align === "right" ? `text-align:${cell2.attrs.align};` : "";
     const fill2 = hexColor(cell2.attrs?.background);
-    const style = align + (fill2 ? `background:#${fill2};` : "");
+    const style = align2 + (fill2 ? `background:#${fill2};` : "");
     return `<${tag}${idOf(cell2, source)}${colspan > 1 ? ` colspan="${colspan}"` : ""}${rowspan > 1 ? ` rowspan="${rowspan}"` : ""}${style ? ` style="${style}"` : ""}>${blocksHtml(cell2.children ?? [], source, notes)}</${tag}>`;
   }).join("")}</tr>`;
   const head = leading ? `<thead>${rows.slice(0, leading).map(rowHtml).join("")}</thead>` : "";
-  return `<table${idOf(block, source)}${sized ? ' class="sized"' : ""}>${columns}${head}<tbody>${rows.slice(leading).map(rowHtml).join("")}</tbody></table>`;
+  const align = storedBlockStyle("table", "align", block.attrs?.align);
+  const borders = storedBlockStyle("table", "borders", block.attrs?.borders);
+  const placed = align === void 0 ? "" : ` data-align="${align}"${sized ? ` style="width:${total}px"` : ""}`;
+  const lines = borders === void 0 ? "" : ` data-borders="${borders}"`;
+  return `<table${idOf(block, source)}${sized ? ' class="sized"' : ""}${placed}${lines}>${columns}${head}<tbody>${rows.slice(leading).map(rowHtml).join("")}</tbody></table>`;
 }
 function printHtml(source, notes) {
   const several = source.tabs.length > 1;
@@ -50983,7 +52565,7 @@ async function renderPdf(source) {
     fs12.rmSync(dir, { recursive: true, force: true });
   }
 }
-var MARGIN_MM, PAPER_INCHES, PAGE_SIZE, LANG, RENDER_TIMEOUT_MS, FACES, idOf, blocksHtml, printing, headerStyle;
+var MARGIN_MM, PAPER_INCHES, PAGE_SIZE, LANG, RENDER_TIMEOUT_MS, KIND_FACES, faceOf, PARAGRAPH_CSS, idOf, blocksHtml, printing, headerStyle;
 var init_print = __esm({
   "packages/type-server/src/docs/print.ts"() {
     "use strict";
@@ -50994,10 +52576,18 @@ var init_print = __esm({
     PAGE_SIZE = { a4: "A4", letter: "letter" };
     LANG = { en: "en", zh: "zh-CN", ja: "ja", ko: "ko" };
     RENDER_TIMEOUT_MS = 12e4;
-    FACES = {
+    KIND_FACES = {
       sans: 'ui-sans-serif, system-ui, "Segoe UI", Roboto, Helvetica, Arial, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif',
       serif: 'ui-serif, Georgia, "Times New Roman", Times, "Songti SC", "Noto Serif CJK SC", SimSun, serif',
       mono: 'ui-monospace, "SF Mono", Menlo, Monaco, Consolas, "Courier New", "PingFang SC", "Microsoft YaHei", monospace'
+    };
+    faceOf = (font) => isDeviceFont(font) ? DEVICE_FONTS[font].stack : KIND_FACES[font];
+    PARAGRAPH_CSS = {
+      indent: (value2) => `padding-inline-start:${value2}pt`,
+      lineSpacing: (value2) => `line-height:${Number(value2) / 100}`,
+      spaceBefore: (value2) => `margin-top:${value2}pt`,
+      spaceAfter: (value2) => `margin-bottom:${value2}pt`,
+      align: (value2) => `text-align:${value2}`
     };
     idOf = (block, source) => {
       const anchor = source.anchors?.blocks.get(block.id);
@@ -51005,7 +52595,7 @@ var init_print = __esm({
     };
     blocksHtml = (blocks, source, notes) => blocks.map((block) => blockHtml(block, source, notes)).join("");
     printing = Promise.resolve();
-    headerStyle = `font: 7pt ${FACES.sans.replaceAll('"', "'")}; color: #7a7a75; width: 100%; padding: 0 ${MARGIN_MM.x}mm;`;
+    headerStyle = `font: 7pt ${KIND_FACES.sans.replaceAll('"', "'")}; color: #7a7a75; width: 100%; padding: 0 ${MARGIN_MM.x}mm;`;
   }
 });
 
@@ -51081,7 +52671,7 @@ var init_export2 = __esm({
     isPaper = (value2) => value2 === "a4" || value2 === "letter";
     EXTENSION = { markdown: "md", docx: "docx", pdf: "pdf", html: "html" };
     MIME2 = { markdown: "text/markdown; charset=utf-8", docx: DOCX_MIME, pdf: "application/pdf", html: "text/html; charset=utf-8" };
-    fontOf = (value2, fallback) => value2 === "serif" || value2 === "sans" || value2 === "mono" ? value2 : fallback;
+    fontOf = (value2, fallback) => isDocFont(value2) ? value2 : fallback;
   }
 });
 
@@ -52126,8 +53716,8 @@ function codeFrom(runs, pageRight) {
     const previous = lines[index - 1];
     const word = new RegExp("^\\P{Script=Han}+?(?=\\s|$|\\p{Script=Han})", "u").exec(line.text)?.[0] ?? "";
     const wanted = (word ? word.length * 0.6 : 1) * line.size;
-    const wrapped = previous && line.x <= left + line.size * 0.5 && !/[;,{}()[\]]\s*$/.test(previous.text) && previous.end + wanted + previous.size * 0.6 > pageRight - previous.size * 1.5;
-    if (wrapped) out += (wantsSpace(out, line.text) ? " " : "") + line.text;
+    const wrapped2 = previous && line.x <= left + line.size * 0.5 && !/[;,{}()[\]]\s*$/.test(previous.text) && previous.end + wanted + previous.size * 0.6 > pageRight - previous.size * 1.5;
+    if (wrapped2) out += (wantsSpace(out, line.text) ? " " : "") + line.text;
     else {
       const indent = /^\s/.test(line.text) ? 0 : Math.round((line.x - left) / (line.size * 0.6));
       out += `${index ? "\n" : ""}${" ".repeat(Math.max(0, indent))}${line.text}`;
@@ -52540,16 +54130,16 @@ var init_import_pdf = __esm({
       }
       async pixels(id) {
         const store = id.startsWith("g_") ? this.page.commonObjs : this.page.objs;
-        return await new Promise((resolve18) => {
-          const timer = setTimeout(() => resolve18(null), 5e3);
+        return await new Promise((resolve19) => {
+          const timer = setTimeout(() => resolve19(null), 5e3);
           try {
             store.get(id, (image) => {
               clearTimeout(timer);
-              resolve18(image);
+              resolve19(image);
             });
           } catch {
             clearTimeout(timer);
-            resolve18(null);
+            resolve19(null);
           }
         });
       }
@@ -53189,9 +54779,11 @@ async function importThroughHost(host, name, tabName, bytes) {
   checkSize(bytes);
   try {
     const imported = await readImport(name, bytes);
-    const { answer, changes } = importIntoDoc(host.store, imported, { tabName, bytes: bytes.length });
-    host.announce(changes, { by: "person" });
-    return answer;
+    return host.exclusive(() => {
+      const { answer, changes } = importIntoDoc(host.store, imported, { tabName, bytes: bytes.length });
+      host.announce(changes, { by: "person" });
+      return answer;
+    });
   } catch (error) {
     const refused4 = transferError(error);
     throw refused4 instanceof DocTransferError ? refused4 : readFailure(error);
@@ -53210,7 +54802,10 @@ async function importIntoFolder(context, source) {
   const dir = docDirOf(context.root);
   try {
     const imported = await readImport(fileName, bytes);
-    if (isDocFolder(dir)) return importIntoDoc(DocStore.open(dir), imported, { tabName: source.name, bytes: bytes.length }).answer;
+    if (isDocFolder(dir)) {
+      const store = DocStore.open(dir);
+      return store.exclusive(() => importIntoDoc(store, imported, { tabName: source.name, bytes: bytes.length }).answer);
+    }
     const made = docFromImport(dir, imported, { name: source.name, bytes: bytes.length });
     return { ...made, created: { ...made.created, root: context.root } };
   } catch (error) {
@@ -53260,7 +54855,8 @@ async function runDocAction(name, args, context) {
     case "duplicate": {
       if (typeof args.name !== "string" || !args.name.trim() || args.name.length > 256) return refused2(400, "bad_name", "Enter a document name of up to 256 characters.");
       const store = host?.store ?? openStore(root);
-      return store instanceof DocStore ? { status: 201, body: duplicateDoc(store, args.name.trim(), context.workspace) } : store;
+      const name2 = args.name.trim();
+      return store instanceof DocStore ? { status: 201, body: store.exclusive(() => duplicateDoc(store, name2, context.workspace)) } : store;
     }
     case "create": {
       const call = args.call;
@@ -53268,7 +54864,7 @@ async function runDocAction(name, args, context) {
       const dir = docDirOf(root);
       if (!isDocFolder(dir)) return answerOf(birth(dir, call, owner));
       const store = openStore(root);
-      return store instanceof DocStore ? answerOf(rebirth(store, call, owner)) : store;
+      return store instanceof DocStore ? answerOf(store.exclusive(() => rebirth(store, call, owner))) : store;
     }
     case "read":
     case "update":
@@ -53278,7 +54874,7 @@ async function runDocAction(name, args, context) {
       const call = { ...given, tool: name };
       if (host) return answerOf(host.agentCall(call));
       const store = openStore(root);
-      return store instanceof DocStore ? answerOf(runCall(store, call, owner)) : store;
+      return store instanceof DocStore ? answerOf(store.exclusive(() => runCall(store, call, owner))) : store;
     }
     case "export":
       return exportAction(args, context);
@@ -53296,6 +54892,7 @@ async function exportAction(args, { root, owner, host, workspace }) {
   const out = requested === void 0 ? void 0 : workspace?.resolve(requested) ?? requested;
   const store = host?.store ?? openStore(root);
   if (!(store instanceof DocStore)) return store;
+  store.sync();
   if (format === "markdown") {
     let markdown;
     try {
@@ -53423,6 +55020,135 @@ var init_actions = __esm({
     isRecord13 = (value2) => typeof value2 === "object" && value2 !== null && !Array.isArray(value2);
     refused2 = (status, code, message) => ({ status, body: { ok: false, code, message } });
     answerOf = (outcome) => ({ status: outcome.status, body: outcome.body });
+  }
+});
+
+// packages/type-server/src/show.ts
+function strings(value2, what, max, longest) {
+  if (value2 === void 0) return [];
+  const list = Array.isArray(value2) ? value2 : [value2];
+  const out = [];
+  for (const item of list) {
+    if (typeof item !== "string") throw new ShowArgsError(`${what}: strings only.`);
+    const clean2 = item.replace(/\s+/g, " ").trim();
+    if (!clean2) continue;
+    if (clean2.length > longest) throw new ShowArgsError(`${what}: "${clean2.slice(0, 40)}\u2026" is longer than ${longest} characters.`);
+    if (!out.includes(clean2)) out.push(clean2);
+  }
+  if (out.length > max) throw new ShowArgsError(`${what}: at most ${max}.`);
+  return out;
+}
+function areaOf(value2) {
+  if (value2 === void 0) return void 0;
+  const box = typeof value2 === "object" && value2 !== null ? value2 : {};
+  const within2 = (n, low) => typeof n === "number" && Number.isFinite(n) && n >= low && n <= MAX_COORDINATE2;
+  const { x, y, w, h } = box;
+  if (!within2(x, -MAX_COORDINATE2) || !within2(y, -MAX_COORDINATE2) || !within2(w, 1) || !within2(h, 1)) {
+    throw new ShowArgsError("area: {x, y, w, h} in canvas px, with w and h at least 1.");
+  }
+  return { x, y, w, h };
+}
+function showPlaceOf(args) {
+  const boards = strings(args.boards, "boards", MAX_BOARDS, MAX_NAME4);
+  const page2 = strings(args.page, "page", 1, MAX_NAME4)[0];
+  const area = areaOf(args.area);
+  const text = strings(args.text, "text", MAX_TEXTS, MAX_TEXT);
+  const present = args.present === true;
+  if ((text.length || present) && boards.length !== 1) throw new ShowArgsError("text and present need exactly one artboard in boards.");
+  if (text.length && present) throw new ShowArgsError("Give text or present, not both.");
+  if (!boards.length && page2 === void 0 && !area) throw new ShowArgsError("Name what to show: boards, a page or an area.");
+  return {
+    ...boards.length ? { boards } : {},
+    ...page2 !== void 0 ? { page: page2 } : {},
+    ...area ? { area } : {},
+    ...text.length ? { text } : {},
+    ...present ? { present: true } : {}
+  };
+}
+function showArgsOf(argv) {
+  const boards = [];
+  const text = [];
+  const args = {};
+  let dir;
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    const value2 = () => {
+      const next = argv[++i];
+      if (next === void 0) throw new ShowArgsError(`${arg} needs a value.`);
+      return next;
+    };
+    if (arg === "--page") args.page = value2();
+    else if (arg === "--text") text.push(value2());
+    else if (arg === "--area") {
+      const numbers = value2().split(",").map(Number);
+      if (numbers.length !== 4) throw new ShowArgsError("--area takes x,y,w,h.");
+      const [x, y, w, h] = numbers;
+      args.area = { x, y, w, h };
+    } else if (arg === "--present") args.present = true;
+    else if (arg === "--done") args.done = true;
+    else if (arg.startsWith("--")) throw new ShowArgsError(`Unknown option ${arg}.`);
+    else if (dir === void 0) dir = arg;
+    else boards.push(arg);
+  }
+  if (dir === void 0) throw new ShowArgsError("Pass the artifact folder: show <dir> [artboard\u2026].");
+  if (boards.length) args.boards = boards;
+  if (text.length) args.text = text;
+  return { dir, args };
+}
+var SHOW_HOLD_MS, MAX_BOARDS, MAX_TEXTS, MAX_NAME4, MAX_TEXT, MAX_COORDINATE2, ShowArgsError, DESIGN_ACTIONS, ShownPlace;
+var init_show = __esm({
+  "packages/type-server/src/show.ts"() {
+    "use strict";
+    SHOW_HOLD_MS = 6e4;
+    MAX_BOARDS = 64;
+    MAX_TEXTS = 3;
+    MAX_NAME4 = 512;
+    MAX_TEXT = 200;
+    MAX_COORDINATE2 = 1e7;
+    ShowArgsError = class extends Error {
+    };
+    DESIGN_ACTIONS = [
+      {
+        name: "show",
+        title: "Bring a place into view on the open pages while they follow you: artboards, a page, an area, or words inside one artboard (the view zooms to the smallest element showing them). args.done: true takes it back",
+        effect: "read",
+        schema: {
+          type: "object",
+          properties: {
+            boards: { type: "array", items: { type: "string" }, description: "Artboard paths under project/ (Main.dc.html)." },
+            page: { type: "string", description: "A page id or name." },
+            area: { type: "object", description: "{x, y, w, h} in canvas px." },
+            text: { type: "array", items: { type: "string" }, description: "With one artboard: up to three pieces of its text." },
+            present: { type: "boolean", description: "With one artboard: open it on its own." },
+            done: { type: "boolean", description: "true: nothing is shown any more." }
+          }
+        }
+      }
+    ];
+    ShownPlace = class {
+      view = null;
+      until = 0;
+      last = 0;
+      /** Records a request (`null`: nothing is shown any more). */
+      set(place, now2 = Date.now()) {
+        if (!place) {
+          this.view = null;
+          return;
+        }
+        this.last = Math.max(now2, this.last + 1);
+        this.view = { n: this.last, ...place };
+        this.until = now2 + SHOW_HOLD_MS;
+      }
+      /** The request while it holds. */
+      current(now2 = Date.now()) {
+        if (this.view && now2 >= this.until) this.view = null;
+        return this.view ?? void 0;
+      }
+      /** When the request stops holding (ms since the epoch), or null with none. */
+      endsAt() {
+        return this.view ? this.until : null;
+      }
+    };
   }
 });
 
@@ -53605,8 +55331,8 @@ async function handleSample(api, id, route, req, res, url, log) {
     }
     case API.sample: {
       if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
-      const parsed2 = await readJson(req, BODY_MAX);
-      const body = isObject5(parsed2) ? parsed2 : {};
+      const parsed3 = await readJson(req, BODY_MAX);
+      const body = isObject5(parsed3) ? parsed3 : {};
       res.writeHead(200, { ...SAMPLE_STREAM_HEADERS });
       const line = (error) => void res.end(sampleLine({ t: "error", ...error }));
       const client = body.client;
@@ -53655,10 +55381,13 @@ var init_sample2 = __esm({
 // packages/type-server/src/server.ts
 import { randomBytes as randomBytes15 } from "node:crypto";
 import { watch as watch2 } from "node:fs";
-import { mkdir as mkdir5, readFile as readFile6, readdir as readdir5, rm as rm6, stat as stat5, writeFile as writeFile3 } from "node:fs/promises";
+import { mkdir as mkdir5, readFile as readFile6, readdir as readdir6, rm as rm6, stat as stat5, writeFile as writeFile3 } from "node:fs/promises";
 import { createServer as createServer2 } from "node:http";
 import { homedir as homedir2 } from "node:os";
-import { basename as basename6, dirname as dirname9, isAbsolute as isAbsolute5, join as join20, normalize, relative as relative2, resolve as resolve9, sep as sep5 } from "node:path";
+import { basename as basename6, dirname as dirname9, isAbsolute as isAbsolute5, join as join21, normalize, relative as relative2, resolve as resolve10, sep as sep5 } from "node:path";
+function uploadLimitOf(type, hosted) {
+  return type === "design" && !hosted ? LOCAL_DESIGN_MAX_UPLOAD : MAX_UPLOAD;
+}
 function mcpHttpError(error) {
   if (error instanceof McpError) return new HttpError(MCP_STATUS[error.code] ?? 502, error.code, error.message, error.retryable ? { retryable: true } : void 0);
   if (error instanceof HttpError) return error;
@@ -53701,11 +55430,11 @@ function pinReferrerPolicy(res) {
   };
 }
 function folderId(root) {
-  return sha256(resolve9(root)).slice(0, 16);
+  return sha256(resolve10(root)).slice(0, 16);
 }
 async function readArtifactMeta(root, files) {
   try {
-    const path20 = join20(root, ".artifact.json");
+    const path20 = join21(root, ".artifact.json");
     const meta = JSON.parse(await readFile6(files?.resolve(path20) ?? path20, "utf8"));
     return {
       id: typeof meta.id === "string" ? meta.id : void 0,
@@ -53718,7 +55447,7 @@ async function readArtifactMeta(root, files) {
 }
 async function indexTitle(root, type, files) {
   try {
-    const path20 = join20(root, contentDirOf(type), TYPES[type].marker);
+    const path20 = join21(root, contentDirOf(type), TYPES[type].marker);
     const index = JSON.parse(await readFile6(files?.resolve(path20) ?? path20, "utf8"));
     return typeof index.title === "string" && index.title.trim() ? index.title.trim() : void 0;
   } catch {
@@ -53730,7 +55459,7 @@ async function detectType(root, files) {
   if (isTypeName(meta.type)) return meta.type;
   for (const type of Object.values(TYPES)) {
     try {
-      const path20 = join20(root, contentDirOf(type.name), type.marker);
+      const path20 = join21(root, contentDirOf(type.name), type.marker);
       await stat5(files?.resolve(path20) ?? path20);
       return type.name;
     } catch {
@@ -53739,7 +55468,7 @@ async function detectType(root, files) {
   for (const type of Object.values(TYPES)) {
     if (type.store !== "db" || !type.marker.includes("/")) continue;
     try {
-      const path20 = join20(root, contentDirOf(type.name), dirname9(type.marker));
+      const path20 = join21(root, contentDirOf(type.name), dirname9(type.marker));
       if ((await stat5(files?.resolve(path20) ?? path20)).isDirectory()) return type.name;
     } catch {
     }
@@ -53777,7 +55506,7 @@ function createTypeServer(options) {
   const connectors = () => options.connectors ?? viaDaemon ?? ownHost();
   let ownShares = null;
   const connectorShares = () => ownShares ??= new ConnectorShares({
-    file: join20(dirname9(connectors().file), "connector-shares.json"),
+    file: join21(dirname9(connectors().file), "connector-shares.json"),
     call: async (server2, tool, callArgs, timeoutMs) => ({ ...await connectors().callTool(server2, tool, callArgs, { timeoutMs }) }),
     log
   });
@@ -53865,6 +55594,12 @@ function createTypeServer(options) {
   const makeDocHost = (artifact) => new DocHost({
     root: artifact.root,
     owner: { id: viewer.id, name: ownerOf(artifact.id).name },
+    // The folder's only writer locks within this process; on this computer the agent's script may write it too.
+    lock: commentLock,
+    outsideWrite: () => {
+      artifact.externalAt = Date.now();
+      void refreshStatus(artifact).catch(() => void 0);
+    },
     emit: (frame, except) => {
       emit(artifact, "doc", frame, except);
       if (frame.kind === "project" && artifact.title !== frame.project.name) {
@@ -53953,9 +55688,11 @@ function createTypeServer(options) {
     return detach;
   };
   const refreshStatus = async (artifact) => {
-    const status = await agentStatus(artifact.root, daemon, Date.now() - artifact.externalAt < BUSY_MS, artifact.id, artifact.externalAt);
+    const said = await agentStatus(artifact.root, daemon, Date.now() - artifact.externalAt < BUSY_MS, artifact.id, artifact.externalAt);
+    const shows = artifact.shown.current();
+    const status = shows ? { ...said, shows } : said;
     const was = artifact.agent;
-    if (status.available !== was.available || status.busy !== was.busy || status.name !== was.name || status.wakesIdle !== was.wakesIdle || status.waitingForPerson !== was.waitingForPerson) {
+    if (status.available !== was.available || status.busy !== was.busy || status.name !== was.name || status.wakesIdle !== was.wakesIdle || status.waitingForPerson !== was.waitingForPerson || status.shows?.n !== was.shows?.n) {
       artifact.agent = status;
       emit(artifact, "agent", status);
     }
@@ -53973,6 +55710,8 @@ function createTypeServer(options) {
       const asked = await askedAt(artifact.root);
       if (asked !== null) at2 = Math.min(at2, asked + ASKING_MAX_MS);
     }
+    const showEnds = artifact.shown.endsAt();
+    if (showEnds !== null) at2 = Math.min(at2, showEnds);
     if (at2 === Infinity || artifact.clients.size === 0 || artifact.deadline) return;
     artifact.deadline = setTimeout(() => {
       artifact.deadline = null;
@@ -54002,12 +55741,16 @@ function createTypeServer(options) {
   const startWatching = async (artifact) => {
     if (artifact.watcher || artifact.statusTimer || artifact.watching) return;
     if (artifact.sheet || artifact.doc) {
-      if (eventsMode) artifact.watching = true;
-      else artifact.statusTimer = setInterval(() => refreshStatus(artifact).catch(() => void 0), 3e3);
+      if (eventsMode) {
+        artifact.watching = true;
+        return;
+      }
+      artifact.doc?.startNoticing();
+      artifact.statusTimer = setInterval(() => refreshStatus(artifact).catch(() => void 0), 3e3);
       return;
     }
     artifact.listing = await artifact.store.list();
-    const project = join20(artifact.root, PROJECT_DIR);
+    const project = join21(artifact.root, PROJECT_DIR);
     await mkdir5(project, { recursive: true });
     if (artifact.watcher || artifact.statusTimer || artifact.watching || artifact.clients.size === 0) return;
     try {
@@ -54032,6 +55775,7 @@ function createTypeServer(options) {
   };
   const stopWatching = (artifact) => {
     artifact.watching = false;
+    artifact.doc?.stopNoticing();
     artifact.watcher?.close();
     artifact.watcher = null;
     if (artifact.statusTimer) clearInterval(artifact.statusTimer);
@@ -54057,7 +55801,7 @@ function createTypeServer(options) {
     if (!request || typeof request.root !== "string" || !request.root) throw new HttpError(400, "invalid", "root is required.");
     const identity = request.workspaceDirectory;
     const workspace = identity ? new WorkspaceDirectory(identity.root, identity) : request.id ? byId.get(request.id)?.workspace : void 0;
-    const root = workspace?.resolve(request.root) ?? resolve9(request.root);
+    const root = workspace?.resolve(request.root) ?? resolve10(request.root);
     const files = workspace ? new WorkspaceDirectory(root) : void 0;
     const meta = await readArtifactMeta(root, files);
     const type = request.type ?? await detectType(root, files) ?? (hosted.size === 1 ? [...hosted][0] : null);
@@ -54071,14 +55815,14 @@ function createTypeServer(options) {
         throw new HttpError(400, "invalid", "shell must be an origin.");
       }
     }
-    const marker = join20(root, contentDirOf(type), TYPES[type].marker);
+    const marker = join21(root, contentDirOf(type), TYPES[type].marker);
     try {
       await stat5(files?.resolve(marker) ?? marker);
     } catch {
       const title2 = request.title?.trim() || meta.title || basename6(root);
-      const dir = join20(root, contentDirOf(type));
+      const dir = join21(root, contentDirOf(type));
       for (const [path20, content] of Object.entries(TYPES[type].scaffold(title2, dir))) {
-        const target = join20(dir, path20);
+        const target = join21(dir, path20);
         await writeAtomic(files?.resolve(target, false) ?? target, content);
       }
     }
@@ -54193,11 +55937,11 @@ function createTypeServer(options) {
     else send(res, 200, bytes, mimeOf(file), headers);
   };
   const inside = (dir, rel) => {
-    const target = normalize(join20(dir, rel));
+    const target = normalize(join21(dir, rel));
     if (target !== dir && !target.startsWith(dir.endsWith(sep5) ? dir : dir + sep5)) throw new HttpError(404, "not_found", "Not found.");
     return target;
   };
-  const editorDir = (type) => resolve9(options.assetsDir, "editors", type);
+  const editorDir = (type) => resolve10(options.assetsDir, "editors", type);
   const shellOriginOf = (artifact, req) => {
     const origin = req.headers.origin;
     return origin && artifact.shells.has(origin) ? origin : null;
@@ -54258,6 +56002,7 @@ function createTypeServer(options) {
         if (req.method !== "GET") throw new HttpError(405, "invalid", "GET required.");
         if (hosting && url.searchParams.get("format") === "pdf") throw unsupported("A PDF export");
         const owner = ownerOf(artifact.id);
+        doc.store.sync();
         const file = await exportDocFile(doc.store, { id: owner.id, name: owner.name }, url.searchParams);
         return send(res, 200, file.bytes, file.mime, {
           "content-disposition": `attachment; filename="${file.name.replace(/[^\x20-\x7e]|"/g, "_")}"; filename*=UTF-8''${encodeURIComponent(file.name)}`,
@@ -54357,6 +56102,7 @@ function createTypeServer(options) {
           artifact: { id: artifact.id, title: artifact.title, type: artifact.type },
           viewer: who2,
           agent,
+          uploadMaxBytes: uploadLimitOf(artifact.type, hosting !== null),
           stores: {
             ...artifact.type === "design" && who2.role === "owner" && !hosting ? { systemCopy: true } : {},
             ...artifact.db ? { db: artifact.db.documents, comments: TYPES[artifact.type].comments === true } : {},
@@ -54403,7 +56149,7 @@ function createTypeServer(options) {
         const name = url.searchParams.get("name") ?? "";
         const declared = String(req.headers["content-type"] ?? "");
         const type = declared && declared !== "application/octet-stream" ? declared : mimeOf(name);
-        const bytes = await readBody(req, artifact.type === "design-system" ? systemUploadLimit(name, type) : MAX_UPLOAD);
+        const bytes = await readBody(req, artifact.type === "design-system" ? systemUploadLimit(name, type) : uploadLimitOf(artifact.type, hosting !== null));
         if (!bytes.length) throw new HttpError(400, "invalid", "Empty upload.");
         const blob = await artifact.store.putBlob(bytes, type);
         return sendJson(res, 200, { id: blob.id, url: `${BLOB_PREFIX}${blob.id}`, sizeBytes: blob.size, contentType: blob.contentType });
@@ -54541,7 +56287,7 @@ data: ${JSON.stringify(payload)}
       }
       case API.downloads: {
         if (method !== "POST") throw new HttpError(405, "invalid", "POST only.");
-        const dir = options.downloadsDir ?? join20(homedir2(), "Downloads");
+        const dir = options.downloadsDir ?? join21(homedir2(), "Downloads");
         const savedTo = await saveDownload(req, dir, downloadName(url.searchParams.get("name")), options.maxDownloadBytes);
         return sendJson(res, 200, { savedTo });
       }
@@ -54600,7 +56346,7 @@ data: ${JSON.stringify(payload)}
   };
   const runReserved = async (name, body, res) => {
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve9(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve10(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const open3 = opened?.root === root ? opened : [...byId.values()].find((a) => a.root === root);
     if (open3) requireAuthorized(open3);
@@ -54692,15 +56438,15 @@ data: ${JSON.stringify(payload)}
     const files = new WorkspaceDirectory(root);
     const dir = files.resolve("_agent/snapshots");
     await mkdir5(dir, { recursive: true });
-    const image = files.resolve(join20(dir, `snapshot-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}.png`), false);
+    const image = files.resolve(join21(dir, `snapshot-${(/* @__PURE__ */ new Date()).toISOString().replace(/[:.]/g, "-")}.png`), false);
     await writeFile3(image, png, { flag: "wx" });
-    const old = (await readdir5(dir)).filter((name) => /^snapshot-.*\.png$/.test(name)).sort();
-    for (const name of old.slice(0, Math.max(0, old.length - SNAPSHOTS_KEPT))) await rm6(files.resolve(join20(dir, name), false), { force: true });
-    return { image: join20(root, relative2(files.root, image)), width, height, bytes: png.length, note: SNAPSHOT_NOTE };
+    const old = (await readdir6(dir)).filter((name) => /^snapshot-.*\.png$/.test(name)).sort();
+    for (const name of old.slice(0, Math.max(0, old.length - SNAPSHOTS_KEPT))) await rm6(files.resolve(join21(dir, name), false), { force: true });
+    return { image: join21(root, relative2(files.root, image)), width, height, bytes: png.length, note: SNAPSHOT_NOTE };
   };
   const callTargetOf = async (body) => {
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve9(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve10(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const open3 = opened?.root === root ? opened : [...byId.values()].find((a) => a.root === root);
     if (open3) requireAuthorized(open3);
@@ -54773,6 +56519,23 @@ data: ${JSON.stringify(payload)}
     }
     return sendJson(res, answer.status, answer.body);
   };
+  const runShow = async (body, res) => {
+    const { root, open: open3, type } = await callTargetOf(body);
+    if (type !== "design" || !hosted.has(type)) throw new HttpError(404, "unknown_action", `No action show: ${root} is not a design.`);
+    if (!open3) throw new HttpError(409, "not_open", `${root} is not open here: open it first, then show.`);
+    const args = body.args && typeof body.args === "object" ? body.args : {};
+    if (args.done === true) open3.shown.set(null);
+    else {
+      try {
+        open3.shown.set(showPlaceOf(args));
+      } catch (error) {
+        if (error instanceof ShowArgsError) throw new HttpError(400, "invalid_argument", `show: ${error.message}`);
+        throw error;
+      }
+    }
+    await refreshStatus(open3);
+    return sendJson(res, 200, { shows: open3.shown.current() ?? null, pages: open3.clients.size });
+  };
   const runAction = async (name, req, res) => {
     const body = await readJson(req, 64 * 1024 * 1024);
     if (name.startsWith("open-artifact.")) return runReserved(name, body, res);
@@ -54782,9 +56545,11 @@ data: ${JSON.stringify(payload)}
       if (!sheetAction || (await callTargetOf(body)).type === "docs") return runDocCall(name, body, res);
       return runSheetAction(name, body, res);
     }
-    if (!SERVER_ACTIONS.some((action) => action.name === name)) throw new HttpError(404, "unknown_action", `No action ${name}.`);
+    if (name === "show") return runShow(body, res);
+    const motionAction = MOTION_ACTIONS.some((action) => action.name === name);
+    if (!motionAction && !SERVER_ACTIONS.some((action) => action.name === name)) throw new HttpError(404, "unknown_action", `No action ${name}.`);
     const opened = typeof body.id === "string" ? byId.get(body.id) : void 0;
-    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve9(body.root) : opened?.root;
+    const root = typeof body.root === "string" && isAbsolute5(body.root) ? resolve10(body.root) : opened?.root;
     if (!root) throw new HttpError(400, "invalid_argument", "root (an absolute path) is required.");
     const type = (opened?.root === root ? opened.type : null) ?? await detectType(root) ?? (hosted.size === 1 ? [...hosted][0] : null);
     if (!type || !hosted.has(type)) throw new HttpError(400, "invalid_argument", `${root} is not a ${[...hosted].join(" or ")} artifact.`);
@@ -54809,6 +56574,18 @@ data: ${JSON.stringify(payload)}
       if (hosting) throw unsupported("snapshot");
       return sendJson(res, 200, await snapshot(root, type, opened, args));
     }
+    if (motionAction) {
+      if (type !== "motion") throw new HttpError(404, "unknown_action", `No action ${name}: only a motion film has it.`);
+      const open3 = opened?.root === root ? opened : [...byId.values()].find((a) => a.root === root);
+      if (open3) requireAuthorized(open3);
+      const write = open3?.db ? async (writes) => {
+        const db = open3.db;
+        await open3.run(() => db.runReserved("open-artifact.db.write", { writes: [...writes] }));
+      } : void 0;
+      if (hosting && !write) throw unsupported("upgrade of a film that is not open");
+      const { root: _root, failed: _failed, ...report } = await upgradeFilm(root, { dryRun: args.dry_run === true, ...write ? { write } : {} });
+      return sendJson(res, 200, report);
+    }
     if (name === "check") {
       const { findings } = await runCheck(root, type, hosting ? { staleCopies: false } : {});
       return sendJson(res, 200, { check: { problems: findings.filter((f) => f.level === "error").length, findings } });
@@ -54822,7 +56599,8 @@ data: ${JSON.stringify(payload)}
     } catch {
       throw new HttpError(404, "not_found", `upload: cannot read ${file}.`);
     }
-    if (bytes.length === 0 || bytes.length > MAX_UPLOAD) throw new HttpError(400, "invalid_argument", "upload: the file is empty or larger than 25 MB.");
+    const limit = uploadLimitOf(type, false);
+    if (bytes.length === 0 || bytes.length > limit) throw new HttpError(400, "invalid_argument", `upload: the file is empty or larger than ${megabytes(limit)} MB.`);
     if (type === "design-system") {
       const name2 = basename6(file);
       const group3 = args.group;
@@ -54892,7 +56670,7 @@ data: ${JSON.stringify(payload)}
           artifacts: [...byId.values()].map((a) => ({ id: a.id, type: a.type, root: a.root, title: a.title, url: pageUrl(a), pages: a.clients.size }))
         });
       case "actions":
-        if (req.method === "GET") return sendJson(res, 200, { actions: [...SERVER_ACTIONS, ...hosted.has("sheets") ? SHEET_ACTIONS : [], ...hosted.has("docs") ? DOC_ACTIONS : []] });
+        if (req.method === "GET") return sendJson(res, 200, { actions: [...SERVER_ACTIONS, ...hosted.has("design") ? DESIGN_ACTIONS : [], ...hosted.has("sheets") ? SHEET_ACTIONS : [], ...hosted.has("docs") ? DOC_ACTIONS : [], ...hosted.has("motion") ? MOTION_ACTIONS : []] });
         throw new HttpError(404, "unknown_action", "Name the action: /__open-artifact/actions/<name>.");
       default:
         if (route.startsWith("actions/") && req.method === "POST") return runAction(route.slice("actions/".length), req, res);
@@ -54922,7 +56700,7 @@ data: ${JSON.stringify(payload)}
     const answer = await hosting.resolve(token2, type, req, use);
     if (!answer) return null;
     const { id, viewer: holder } = answer;
-    const root = resolve9(answer.root);
+    const root = resolve10(answer.root);
     let artifact = byId.get(id);
     if (artifact && artifact.type !== type) return null;
     if (!artifact || artifact.root !== root) {
@@ -55010,7 +56788,7 @@ data: ${JSON.stringify(payload)}
     }
     if (!artifact && hosting?.locate) {
       const located = await hosting.locate(hostId);
-      if (located) artifact = await openHosted(hostId, resolve9(located.root), located.title);
+      if (located) artifact = await openHosted(hostId, resolve10(located.root), located.title);
     }
     if (!artifact) throw new HttpError(404, "not_found", "No such upload.");
     const legacy = [];
@@ -55066,14 +56844,14 @@ data: ${JSON.stringify(payload)}
     }
     if (url.pathname.startsWith("/_open-artifact/shell/assets/")) {
       const file2 = segments.slice(3).join("/");
-      return serveFile(res, inside(resolve9(options.assetsDir, "shell/assets"), file2), assetHeaders(file2));
+      return serveFile(res, inside(resolve10(options.assetsDir, "shell/assets"), file2), assetHeaders(file2));
     }
     if (segments[0] === "_open-artifact" && segments[1] === "editors" && segments[3] === "assets") {
       const type2 = segments[2];
       if (!isTypeName(type2) || !hosted.has(type2)) throw new HttpError(404, "not_found", "Not found.");
       if (req.method !== "GET" && req.method !== "HEAD") throw new HttpError(405, "invalid", "GET required.");
       const file2 = segments.slice(4).join("/");
-      return serveFile(res, inside(resolve9(editorDir(type2), "assets"), file2), assetHeaders(file2));
+      return serveFile(res, inside(resolve10(editorDir(type2), "assets"), file2), assetHeaders(file2));
     }
     if (segments[0] === "__open-artifact") return handleOpenArtifact(segments.slice(1).join("/"), req, res);
     if (segments[0] === "s" && segments.length === 2) {
@@ -55172,7 +56950,7 @@ data: ${JSON.stringify(payload)}
       return sendJson(res, 200, await artifact.run(() => sharing.change(artifact.id, change)));
     }
     if (rel.startsWith("_api/")) return handleApi(artifact, rel, req, res, url, who2);
-    if (rest[rest.length - 1] === "support.js") return serveFile(res, resolve9(options.assetsDir, "support.js"));
+    if (rest[rest.length - 1] === "support.js") return serveFile(res, resolve10(options.assetsDir, "support.js"));
     if (rest[0] === PROJECT_DIR) {
       const { bytes, sha256: hash } = await artifact.store.read(rel).catch(async (error) => {
         if (artifact.type !== "design-system" || !(error instanceof HttpError) || error.status !== 404 || !/^project\/(?:fonts|assets)\//.test(rel)) throw error;
@@ -55191,7 +56969,7 @@ data: ${JSON.stringify(payload)}
       return send(res, 200, bytes, type2, headers);
     }
     if (OWN_SHELL_TYPES.has(artifact.type) && !rel && !url.searchParams.has(SHELL_PARAMS.shell) && !snapshot2) {
-      const template = await readFile6(resolve9(options.assetsDir, "shell/index.html"), "utf8");
+      const template = await readFile6(resolve10(options.assetsDir, "shell/index.html"), "utf8");
       const page2 = hosting ? new URL(`${artifact.type}/${encodeURIComponent(token2)}/index.html`, hosting.pageBase(artifact.id)).href : new URL("./index.html", "http://" + req.headers.host + url.pathname).href;
       const roleLink = who2.role === "owner" || hosting ? void 0 : sharing.view(artifact.id).links[who2.role]?.url;
       const invite = roleLink && new URL(new URL(roleLink).pathname, page2).href;
@@ -55403,7 +57181,7 @@ Content-Length: 0\r
     }
   };
 }
-var SERVER_VERSION, BUSY_MS, MAX_UPLOAD, MAX_MCP_ARGS, MCP_STATUS, DATA_REFRESH_CALL_MS, SERVER_ACTIONS, SNAPSHOTS_KEPT, STATUS_TEXT, SNAPSHOT_NOTE, CONTEXT_NOTE, NO_CONTEXT_NOTE, FRAME_SHARE_PATH, OWN_SHELL_TYPES, editorAssetsPath, withStableAssets, assetHeaders, LOOPBACK_ORIGIN, OpenArtifact;
+var SERVER_VERSION, BUSY_MS, MAX_UPLOAD, LOCAL_DESIGN_MAX_UPLOAD, megabytes, MAX_MCP_ARGS, MCP_STATUS, DATA_REFRESH_CALL_MS, SERVER_ACTIONS, MOTION_ACTIONS, SNAPSHOTS_KEPT, STATUS_TEXT, SNAPSHOT_NOTE, CONTEXT_NOTE, NO_CONTEXT_NOTE, FRAME_SHARE_PATH, OWN_SHELL_TYPES, editorAssetsPath, withStableAssets, assetHeaders, LOOPBACK_ORIGIN, OpenArtifact;
 var init_server = __esm({
   "packages/type-server/src/server.ts"() {
     "use strict";
@@ -55436,16 +57214,20 @@ var init_server = __esm({
     init_sheet_api();
     init_src6();
     init_store2();
+    init_upgrade_cli();
     init_cli();
     init_doc_api();
     init_host();
     init_actions();
+    init_show();
     init_transfer();
     init_import();
     init_sample2();
     SERVER_VERSION = "0.1.0";
     BUSY_MS = 8e3;
     MAX_UPLOAD = 25 * 1024 * 1024;
+    LOCAL_DESIGN_MAX_UPLOAD = 200 * 1024 * 1024;
+    megabytes = (bytes) => Math.round(bytes / (1024 * 1024));
     MAX_MCP_ARGS = 8 * 1024 * 1024;
     MCP_STATUS = {
       server_not_connected: 404,
@@ -55466,7 +57248,7 @@ var init_server = __esm({
         name: "upload",
         title: "Store a file as an upload (args.file: an absolute path); returns its /_blob/<id> url",
         effect: "write",
-        schema: { type: "object", properties: { file: { type: "string", description: "Absolute path of the file, at most 25 MB." }, group: { type: "string", description: "Required asset group for a design system." } }, required: ["file"] }
+        schema: { type: "object", properties: { file: { type: "string", description: "Absolute path of the file, at most 25 MB (200 MB for a design)." }, group: { type: "string", description: "Required asset group for a design system." } }, required: ["file"] }
       },
       {
         name: "context",
@@ -55491,6 +57273,14 @@ var init_server = __esm({
             height: { type: "integer", description: "Viewport height in pixels, 240 to 2160 (default 900)." }
           }
         }
+      }
+    ];
+    MOTION_ACTIONS = [
+      {
+        name: "upgrade",
+        title: 'Mark a film written in the older format as current ("prompt":"2" in scenes.json, one write kept in its history); returns {upgraded, already, wrote, findings, notes}: the check, and per note whether it is still written the older way (kind "older") or stays as it is (kind "keep")',
+        effect: "write",
+        schema: { type: "object", properties: { dry_run: { type: "boolean", description: "true: say what it would do, and write nothing." } } }
       }
     ];
     SNAPSHOTS_KEPT = 20;
@@ -55525,6 +57315,8 @@ var init_server = __esm({
       externalAt = 0;
       /** Last agent status sent. */
       agent = { available: false, busy: false, name: "Agent" };
+      /** A design: the place the agent last asked its pages to show (`show`). */
+      shown = new ShownPlace();
       watcher = null;
       rescanTimer = null;
       statusTimer = null;
@@ -55589,10 +57381,10 @@ init_src5();
 init_types2();
 import { spawn as spawn5 } from "node:child_process";
 import { randomBytes as randomBytes16 } from "node:crypto";
-import { existsSync as existsSync16, openSync as openSync3 } from "node:fs";
-import { mkdir as mkdir6, readdir as readdir7, readFile as readFile9, rm as rm8, writeFile as writeFile5 } from "node:fs/promises";
+import { existsSync as existsSync17, openSync as openSync3 } from "node:fs";
+import { mkdir as mkdir6, readdir as readdir8, readFile as readFile9, rm as rm8, writeFile as writeFile5 } from "node:fs/promises";
 import { homedir as homedir4 } from "node:os";
-import { basename as basename8, delimiter, dirname as dirname11, join as join24, relative as relative4, resolve as resolve17 } from "node:path";
+import { basename as basename8, delimiter, dirname as dirname11, join as join25, relative as relative4, resolve as resolve18 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
 
 // packages/type-server/src/db-cli.ts
@@ -55601,8 +57393,8 @@ init_db();
 init_agent();
 init_server();
 init_types2();
-import { existsSync as existsSync12, readFileSync as readFileSync15 } from "node:fs";
-import { isAbsolute as isAbsolute6, resolve as resolve10 } from "node:path";
+import { existsSync as existsSync13, readFileSync as readFileSync15 } from "node:fs";
+import { isAbsolute as isAbsolute6, resolve as resolve11 } from "node:path";
 function fail2(message) {
   console.error(message);
   return 1;
@@ -55619,7 +57411,7 @@ function typeWrittenBy(writes) {
 }
 async function dbRoot(dir, writes) {
   if (!dir) return "Pass the artifact folder.";
-  const root = resolve10(dir);
+  const root = resolve11(dir);
   const type = await detectType(root) ?? typeWrittenBy(writes);
   if (!type || TYPES[type].store !== "db") {
     const kinds = Object.values(TYPES).filter((t) => t.store === "db").map((t) => `${t.name} (${contentDirOf(t.name)}/${t.marker})`);
@@ -55653,7 +57445,7 @@ async function cmdReadDb(positional, options = {}) {
   }
 }
 function readWrites(source) {
-  const text = source === "-" ? readFileSync15(0, "utf8") : /^\s*[[{]/.test(source) ? source : existsSync12(source) ? readFileSync15(source, "utf8") : null;
+  const text = source === "-" ? readFileSync15(0, "utf8") : /^\s*[[{]/.test(source) ? source : existsSync13(source) ? readFileSync15(source, "utf8") : null;
   if (text === null) throw new Error(`${source}: no such file (pass inline JSON, a file, or - for stdin).`);
   const value2 = JSON.parse(text);
   if (Array.isArray(value2)) return value2;
@@ -55674,7 +57466,7 @@ function resolveFileRefs(value2, where) {
   const keys = Object.keys(value2);
   if (keys.length === 1 && keys[0] === "$file") {
     if (typeof value2.$file !== "string" || !value2.$file) throw new Refusal2("INVALID_FILE_REF", `${where}: {"$file": \u2026} names a file path.`);
-    const file = resolve10(value2.$file);
+    const file = resolve11(value2.$file);
     try {
       return readFileSync15(file, "utf8");
     } catch {
@@ -55718,11 +57510,15 @@ async function cmdWriteDb(positional) {
     if (Array.isArray(writes)) {
       for (const [index, write] of writes.entries()) {
         if (!isPlain4(write)) continue;
-        if (typeof write.file_path === "string" && write.file_path && !isAbsolute6(write.file_path)) write.file_path = resolve10(write.file_path);
+        if (typeof write.file_path === "string" && write.file_path && !isAbsolute6(write.file_path)) write.file_path = resolve11(write.file_path);
         if (write.data !== void 0) write.data = resolveFileRefs(write.data, `writes[${index}].data`);
       }
       checkIdeas(store, writes);
-      const problem = TYPES[type].writesProblem?.(writes, (path20) => store.readDoc(path20));
+      const problem = TYPES[type].writesProblem?.(
+        writes,
+        (path20) => store.readDoc(path20),
+        (collection) => store.listCollection(collection).map((doc) => doc.data)
+      );
       if (problem) throw new Refusal2(problem.code, `${problem.message} Nothing was written.`);
     }
     console.log(JSON.stringify({ writes: store.writeDb(writes) }, null, 2));
@@ -55825,7 +57621,7 @@ init_history_host();
 init_history4();
 init_server();
 init_types2();
-import { resolve as resolve11 } from "node:path";
+import { resolve as resolve12 } from "node:path";
 var SHOWN = 30;
 function fail3(message) {
   console.error(message);
@@ -55851,7 +57647,7 @@ function historyPath(path20, state, known) {
 async function cmdHistory(positional, flags) {
   const dir = positional[0];
   if (!dir) return fail3("Pass the artifact folder.");
-  const root = resolve11(dir);
+  const root = resolve12(dir);
   const type = await detectType(root);
   if (!type) return fail3(`${root} is not an artifact folder.`);
   const documents = TYPES[type].store === "db";
@@ -55931,7 +57727,7 @@ ${result.changed.map((p) => `  ${p}`).join("\n")}`);
 // packages/type-server/src/comments-cli.ts
 init_comments();
 import { readFileSync as readFileSync16 } from "node:fs";
-import { resolve as resolve12 } from "node:path";
+import { resolve as resolve13 } from "node:path";
 
 // packages/type-server/src/docs/comment-target.ts
 init_src9();
@@ -56097,7 +57893,7 @@ function fail4(message) {
 }
 async function commentsRoot(dir) {
   if (!dir) return { error: "Pass the artifact folder." };
-  const root = resolve12(dir);
+  const root = resolve13(dir);
   const type = await detectType(root);
   if (!type) return { error: `${root} is not an artifact folder.` };
   const def = TYPES[type];
@@ -56233,14 +58029,14 @@ function printRefusal(code, message, data2 = {}) {
 
 // packages/type-server/src/more-cli.ts
 init_archive();
-import { resolve as resolve14 } from "node:path";
+import { resolve as resolve15 } from "node:path";
 
 // packages/type-server/src/artifact-files.ts
 init_workspace_files();
 init_store();
-import { existsSync as existsSync13 } from "node:fs";
-import { readdir as readdir6, readFile as readFile7, rm as rm7, stat as stat6, writeFile as writeFile4 } from "node:fs/promises";
-import { basename as basename7, join as join21, relative as relative3, resolve as resolve13, sep as sep6 } from "node:path";
+import { existsSync as existsSync14 } from "node:fs";
+import { readdir as readdir7, readFile as readFile7, rm as rm7, stat as stat6, writeFile as writeFile4 } from "node:fs/promises";
+import { basename as basename7, join as join22, relative as relative3, resolve as resolve14, sep as sep6 } from "node:path";
 var MAX_SEARCHED_BYTES = 16 * 1024 * 1024;
 var SEARCHED = ["project", "db"];
 var SEARCHED_FILES = ["comments.json", ".artifact.json"];
@@ -56250,7 +58046,7 @@ function blobIdOf2(given) {
   return match ? match[1] : null;
 }
 async function referencesTo(root, id) {
-  root = resolve13(root);
+  root = resolve14(root);
   const directory = new WorkspaceDirectory(root);
   const users = [];
   const needle = Buffer.from(id);
@@ -56263,19 +58059,19 @@ async function referencesTo(root, id) {
   const walk3 = async (dir) => {
     let entries;
     try {
-      entries = await readdir6(directory.resolve(dir), { withFileTypes: true });
+      entries = await readdir7(directory.resolve(dir), { withFileTypes: true });
     } catch {
       return;
     }
     for (const entry of entries) {
       if (entry.name === "node_modules" || entry.name === ".git") continue;
-      const file = join21(dir, entry.name);
+      const file = join22(dir, entry.name);
       if (entry.isDirectory()) await walk3(file);
       else if (entry.isFile()) await visit(file);
     }
   };
-  for (const dir of SEARCHED) await walk3(join21(root, dir));
-  for (const name of SEARCHED_FILES) await visit(join21(root, name));
+  for (const dir of SEARCHED) await walk3(join22(root, dir));
+  for (const name of SEARCHED_FILES) await visit(join22(root, name));
   return users.sort();
 }
 var AssetError = class extends Error {
@@ -56289,7 +58085,7 @@ async function deleteAsset(root, given) {
   const id = blobIdOf2(given);
   if (!id) throw new AssetError("INVALID_ASSET", "Give the upload as its url (/_blob/<id>) or its id (32 hex digits).");
   const blob = await new ArtifactStore(root).findBlob(id);
-  if (!blob) throw new AssetError("NOT_FOUND", `No upload ${id} in ${join21(root, "_blobs")}.`);
+  if (!blob) throw new AssetError("NOT_FOUND", `No upload ${id} in ${join22(root, "_blobs")}.`);
   const users = await referencesTo(root, id);
   if (users.length) throw new AssetError("IN_USE", `/_blob/${id} is still named by ${users.join(", ")}; change or delete those first. Nothing was removed.`);
   if (basename7(blob.file) === id) await rm7(blob.file + ".json", { force: true });
@@ -56306,7 +58102,7 @@ history/
 .DS_Store
 `;
 async function ensureGitignore(root) {
-  if (!existsSync13(root)) return false;
+  if (!existsSync14(root)) return false;
   try {
     const file = new WorkspaceDirectory(root).resolve(".gitignore", false);
     await writeFile4(file, ARTIFACT_GITIGNORE, { flag: "wx" });
@@ -56329,7 +58125,7 @@ var value = (flags, name) => {
 };
 async function folderOf(dir) {
   if (!dir) return { error: "Pass the artifact folder." };
-  const root = resolve14(dir);
+  const root = resolve15(dir);
   const type = await detectType(root);
   return type ? { root, type } : { error: `${root} is not an artifact folder.` };
 }
@@ -56393,16 +58189,18 @@ async function cmdDeleteAsset(positional) {
 init_project_check();
 
 // packages/type-server/src/stills-cli.ts
-import { existsSync as existsSync15 } from "node:fs";
+init_src13();
+import { existsSync as existsSync16 } from "node:fs";
 import { readFile as readFile8 } from "node:fs/promises";
-import { dirname as dirname10, join as join23, resolve as resolve16 } from "node:path";
+import { dirname as dirname10, join as join24, resolve as resolve17 } from "node:path";
 import { fileURLToPath as fileURLToPath3 } from "node:url";
 
 // packages/motion-stage/src/stills.ts
+init_src13();
 import { spawn as spawn4 } from "node:child_process";
-import { existsSync as existsSync14, lstatSync as lstatSync5, mkdirSync as mkdirSync6, mkdtempSync as mkdtempSync2, readFileSync as readFileSync17, readdirSync as readdirSync8, rmSync as rmSync7, writeFileSync as writeFileSync8 } from "node:fs";
+import { existsSync as existsSync15, lstatSync as lstatSync5, mkdirSync as mkdirSync6, mkdtempSync as mkdtempSync2, readFileSync as readFileSync17, readdirSync as readdirSync8, rmSync as rmSync7, writeFileSync as writeFileSync8 } from "node:fs";
 import { homedir as homedir3, tmpdir as tmpdir2 } from "node:os";
-import { join as join22, resolve as resolve15 } from "node:path";
+import { join as join23, resolve as resolve16 } from "node:path";
 import { pathToFileURL as pathToFileURL2 } from "node:url";
 var StillsError = class extends Error {
 };
@@ -56420,15 +58218,15 @@ function parseStillScale(text) {
 var stillFileName = (t) => "t_" + t.toFixed(3) + ".png";
 var plainFile = (path20) => lstatSync5(path20, { throwIfNoEntry: false })?.isFile() === true;
 function readStillsFilm(root, warn = () => void 0) {
-  const db = join22(root, "db");
-  if (!plainFile(join22(db, "film", "meta.json"))) throw new StillsError(root + " is not a motion artifact: it has no db/film/meta.json.");
+  const db = join23(root, "db");
+  if (!plainFile(join23(db, "film", "meta.json"))) throw new StillsError(root + " is not a motion artifact: it has no db/film/meta.json.");
   const documents = {};
-  for (const collection of ["film", "modules", "assets"]) {
-    const folder = join22(db, collection);
-    if (!existsSync14(folder)) continue;
+  for (const collection of [...FILM_COLLECTIONS, ...VERSION_COLLECTIONS]) {
+    const folder = join23(db, collection);
+    if (!existsSync15(folder)) continue;
     for (const name of readdirSync8(folder)) {
       if (!name.endsWith(".json")) continue;
-      const path20 = join22(folder, name);
+      const path20 = join23(folder, name);
       if (!plainFile(path20)) {
         warn("skipped " + path20 + ": not a plain file");
         continue;
@@ -56437,8 +58235,8 @@ function readStillsFilm(root, warn = () => void 0) {
     }
   }
   const blobs = {};
-  const uploads = join22(root, "_blobs");
-  const stored = existsSync14(uploads) ? readdirSync8(uploads) : [];
+  const uploads = join23(root, "_blobs");
+  const stored = existsSync15(uploads) ? readdirSync8(uploads) : [];
   for (const [path20, text] of Object.entries(documents)) {
     if (!path20.startsWith("assets/")) continue;
     let ref2 = "";
@@ -56450,9 +58248,40 @@ function readStillsFilm(root, warn = () => void 0) {
     const id = /^\/?_blob\/([0-9a-f]{32})$/.exec(ref2)?.[1];
     if (id === void 0 || id in blobs) continue;
     const file = stored.find((name) => name === id || name.startsWith(id + "."));
-    if (file !== void 0 && plainFile(join22(uploads, file))) blobs[id] = readFileSync17(join22(uploads, file)).toString("base64");
+    if (file !== void 0 && plainFile(join23(uploads, file))) blobs[id] = readFileSync17(join23(uploads, file)).toString("base64");
   }
   return { documents, blobs };
+}
+var parsed2 = (text) => {
+  try {
+    const value2 = JSON.parse(text);
+    return isPlainObject2(value2) ? value2 : null;
+  } catch {
+    return null;
+  }
+};
+function stillsDocumentsFor(documents, view2) {
+  const isFilm = (path20) => FILM_COLLECTIONS.some((collection) => path20.startsWith(collection + "/"));
+  if (view2.version === void 0 && view2.ratio === void 0) return Object.fromEntries(Object.entries(documents).filter(([path20]) => isFilm(path20)));
+  const stored = /* @__PURE__ */ new Map();
+  for (const [path20, text] of Object.entries(documents)) {
+    const value2 = parsed2(text);
+    if (value2 !== null) stored.set(path20, value2);
+  }
+  const versions = readFilmVersions(stored);
+  const version2 = view2.version ?? null;
+  if (version2 !== null && !versions.records.some((record) => record.id === version2)) {
+    const ids = versions.records.map((record) => record.id);
+    throw new StillsError(ids.length === 0 ? "The film has no other versions." : `No version ${version2}: the film's other versions are ${ids.join(", ")}.`);
+  }
+  const film = versionFilmDocuments(stored, version2, versions);
+  const ratio = view2.ratio ?? null;
+  if (ratio !== null) {
+    const listed = filmExtraRatios(film).map((shape) => shape.ratio);
+    if (!listed.includes(ratio)) throw new StillsError(listed.length === 0 ? "The film is laid out in its own aspect ratio only." : `The film is not laid out in ${ratio}: it lists ${listed.join(", ")}.`);
+  }
+  const drawn = documentsInViewRatio(film, { version: version2, ratio });
+  return Object.fromEntries([...drawn].filter(([path20]) => isFilm(path20)).map(([path20, value2]) => [path20, JSON.stringify(value2)]));
 }
 var safeList = (dir) => {
   try {
@@ -56463,20 +58292,20 @@ var safeList = (dir) => {
 };
 function findChromium(env = process.env) {
   if (env.CHROME_PATH) {
-    if (existsSync14(env.CHROME_PATH)) return env.CHROME_PATH;
+    if (existsSync15(env.CHROME_PATH)) return env.CHROME_PATH;
     throw new StillsError("CHROME_PATH does not exist: " + env.CHROME_PATH);
   }
-  const caches = [env.PLAYWRIGHT_BROWSERS_PATH, join22(homedir3(), "Library", "Caches", "ms-playwright"), join22(homedir3(), ".cache", "ms-playwright"), "/opt/pw-browsers"].filter(
-    (path20) => path20 !== void 0 && path20 !== "" && existsSync14(path20)
+  const caches = [env.PLAYWRIGHT_BROWSERS_PATH, join23(homedir3(), "Library", "Caches", "ms-playwright"), join23(homedir3(), ".cache", "ms-playwright"), "/opt/pw-browsers"].filter(
+    (path20) => path20 !== void 0 && path20 !== "" && existsSync15(path20)
   );
   const found = [];
   for (const cache of caches) {
     for (const build of safeList(cache).sort().reverse()) {
-      const home = join22(cache, build);
-      if (build.startsWith("chromium_headless_shell-")) for (const sub of safeList(home)) found.push(join22(home, sub, "chrome-headless-shell"));
+      const home = join23(cache, build);
+      if (build.startsWith("chromium_headless_shell-")) for (const sub of safeList(home)) found.push(join23(home, sub, "chrome-headless-shell"));
       else if (build.startsWith("chromium-")) {
-        found.push(join22(home, "chrome-linux", "chrome"), join22(home, "chrome-linux64", "chrome"));
-        for (const sub of safeList(home)) found.push(join22(home, sub, "Chromium.app", "Contents", "MacOS", "Chromium"));
+        found.push(join23(home, "chrome-linux", "chrome"), join23(home, "chrome-linux64", "chrome"));
+        for (const sub of safeList(home)) found.push(join23(home, sub, "Chromium.app", "Contents", "MacOS", "Chromium"));
       }
     }
   }
@@ -56488,7 +58317,7 @@ function findChromium(env = process.env) {
     "/usr/bin/chromium",
     "/usr/bin/chromium-browser"
   );
-  const binary = found.find((path20) => existsSync14(path20));
+  const binary = found.find((path20) => existsSync15(path20));
   if (binary === void 0) throw new StillsError("No Chromium found. Set CHROME_PATH to a Chrome or Chromium binary.");
   return binary;
 }
@@ -56570,43 +58399,69 @@ async function connect2(url) {
   };
 }
 var messageOf = (error) => error instanceof Error ? error.message : String(error);
+var signed = (db) => (db > 0 ? "+" : "") + String(db);
+var seconds = (t) => String(Math.round(t * 100) / 100);
+function levelsLine(scene) {
+  const tracks = BAND_TRACKS.flatMap((track) => {
+    const level = scene.tracks[track];
+    return level === void 0 ? [] : [track + " " + signed(level[0]) + " (loudest " + signed(level[1]) + ")"];
+  });
+  return "levels " + scene.scene + " " + seconds(scene.at) + "-" + seconds(scene.at + scene.dur) + "s: all " + signed(scene.all) + " dB; " + (tracks.length === 0 ? "no track heard" : tracks.join(", "));
+}
 async function drawStills(request, toolsPage2, say = (line) => console.log(line)) {
-  const root = resolve15(request.root);
-  const files = { ...readStillsFilm(root, (line) => console.warn(line)), mode: request.mode };
+  const root = resolve16(request.root);
+  const film = readStillsFilm(root, (line2) => console.warn(line2));
+  const view2 = { ...request.version !== void 0 ? { version: request.version } : {}, ...request.ratio !== void 0 ? { ratio: request.ratio } : {} };
+  const files = { documents: stillsDocumentsFor(film.documents, view2), blobs: film.blobs, mode: request.mode };
   const binary = findChromium();
-  const work = mkdtempSync2(join22(tmpdir2(), "film-tools-"));
-  const out = request.out === null ? mkdtempSync2(join22(tmpdir2(), "film-stills-")) : resolve15(request.out);
+  const work = mkdtempSync2(join23(tmpdir2(), "film-tools-"));
+  const out = request.out === null ? mkdtempSync2(join23(tmpdir2(), "film-stills-")) : resolve16(request.out);
   mkdirSync6(out, { recursive: true });
-  const page2 = join22(work, "tools.html");
+  const page2 = join23(work, "tools.html");
   writeFileSync8(page2, toolsPage2);
+  const json = request.json === true;
+  const report = { problems: [], film: null, view: { version: request.version ?? null, ratio: request.ratio ?? null }, stills: [], score: null, levels: null, log: [] };
+  const line = (text) => {
+    if (!json) say(text);
+  };
   let child2 = null;
   let browser = null;
   try {
-    const launched = await launch(binary, join22(work, "profile"));
+    const launched = await launch(binary, join23(work, "profile"));
     child2 = launched.child;
     browser = await connect2(launched.url);
     await browser.navigate(pathToFileURL2(page2).href);
     for (let i = 0; i < 100 && await browser.evaluate("typeof window.filmTools") !== "object"; i++) await new Promise((next) => setTimeout(next, 100));
     const loaded = await browser.evaluate("window.filmTools.load(" + JSON.stringify(files) + ")");
-    for (const problem of loaded.problems) say("problem: " + problem);
+    report.problems = loaded.problems;
+    for (const problem of loaded.problems) line("problem: " + problem);
     if ("error" in loaded) throw new Error("the film did not load: " + loaded.error.message);
     const { width, height, fps, duration, scenes } = loaded.meta;
-    say(JSON.stringify({ width, height, fps, duration, scenes }));
+    report.film = { width, height, fps, duration, scenes };
+    line(JSON.stringify(report.film));
     for (const t of request.times) {
       try {
         const png = await browser.evaluate("window.filmTools.frame(" + String(t) + ", { scale: " + String(request.scale) + " })");
-        const file = join22(out, stillFileName(t));
+        const file = join23(out, stillFileName(t));
         writeFileSync8(file, Buffer.from(png.slice(png.indexOf(",") + 1), "base64"));
-        say(file);
+        report.stills.push({ t, file });
+        line(file);
       } catch (error) {
-        say("frame " + String(t) + " failed: " + messageOf(error));
+        report.stills.push({ t, error: messageOf(error) });
+        line("frame " + String(t) + " failed: " + messageOf(error));
       }
     }
-    say("score: " + JSON.stringify(await browser.evaluate("window.filmTools.scoreReport()")));
-    for (const line of await browser.evaluate("window.filmTools.consoleLog()")) if (line.level !== "log") say("film " + line.level + ": " + line.text);
+    report.score = await browser.evaluate("window.filmTools.scoreReport()");
+    line("score: " + JSON.stringify(report.score));
+    report.levels = await browser.evaluate("window.filmTools.soundLevels?.() ?? null").catch(() => null);
+    for (const scene of report.levels ?? []) line(levelsLine(scene));
+    report.log = (await browser.evaluate("window.filmTools.consoleLog()")).filter((entry) => entry.level !== "log");
+    for (const entry of report.log) line("film " + entry.level + ": " + entry.text);
+    if (json) say(JSON.stringify(report));
     return 0;
   } catch (error) {
     console.error(messageOf(error));
+    if (json) say(JSON.stringify({ ...report, error: messageOf(error) }));
     return 1;
   } finally {
     await browser?.close();
@@ -56621,7 +58476,7 @@ async function drawStills(request, toolsPage2, say = (line) => console.log(line)
 }
 
 // packages/type-server/src/stills-cli.ts
-var STILLS_USAGE = "stills <dir> --at <t1,t2,\u2026> [--scale n] [--out dir] [--rough]";
+var STILLS_USAGE = "stills <dir> --at <t1,t2,\u2026> [--version id] [--ratio w:h] [--scale n] [--out dir] [--rough] [--json]";
 function stillsRequest(positional, flags) {
   const [root, given, extra] = positional;
   if (root === void 0) throw new StillsError(`Pass the artifact folder: ${STILLS_USAGE}`);
@@ -56638,11 +58493,24 @@ function stillsRequest(positional, flags) {
   if (scale === null) throw new StillsError("--scale is above 0 and at most 4");
   const out = flags.get("out");
   if (out === true) throw new StillsError("--out takes a folder.");
-  return { root: resolve16(root), times, scale, mode: flags.has("rough") ? "rough" : "final", out: out === void 0 ? null : resolve16(out) };
+  const version2 = flags.get("version");
+  if (version2 === true || version2 !== void 0 && !isVersionId(version2)) throw new StillsError("--version takes a version id, as the view context lists them: --version v1a2b3c");
+  const ratio = flags.get("ratio");
+  if (ratio === true || ratio !== void 0 && !RATIO_NAMES.includes(ratio)) throw new StillsError(`--ratio takes one of ${RATIO_NAMES.join(", ")}: --ratio 9:16`);
+  return {
+    root: resolve17(root),
+    times,
+    scale,
+    mode: flags.has("rough") ? "rough" : "final",
+    out: out === void 0 ? null : resolve17(out),
+    ...version2 !== void 0 ? { version: version2 } : {},
+    ...ratio !== void 0 ? { ratio } : {},
+    ...flags.has("json") ? { json: true } : {}
+  };
 }
 async function toolsPage() {
-  const beside = join23(dirname10(fileURLToPath3(import.meta.url)), STILLS_TOOLS_PAGE);
-  if (existsSync15(beside)) return readFile8(beside, "utf8");
+  const beside = join24(dirname10(fileURLToPath3(import.meta.url)), STILLS_TOOLS_PAGE);
+  if (existsSync16(beside)) return readFile8(beside, "utf8");
   const build = "@open-artifact/motion-stage/build";
   try {
     const { buildToolsPage } = await import(build);
@@ -56663,6 +58531,8 @@ async function cmdStills(positional, flags) {
 }
 
 // packages/type-server/src/cli.ts
+init_show();
+init_upgrade_cli();
 init_motion();
 init_agent();
 init_src6();
@@ -56765,8 +58635,10 @@ function docCommandOf(command, argv) {
       if (flags.has("search")) Object.assign(payload, { kind: "search", text: flags.get("search") });
       else if (flags.has("markdown")) payload.kind = "markdown";
       else if (flags.has("history")) payload.kind = "history";
-      else if (flags.has("suggestions")) payload.kind = "suggestions";
-      else if (flags.has("view") || flags.has("parent") || flags.has("since") || flags.has("at")) {
+      else if (flags.has("suggestions")) {
+        payload.kind = "suggestions";
+        if (flags.has("at")) payload.atRev = revisionOf(flags.get("at"), "at");
+      } else if (flags.has("view") || flags.has("parent") || flags.has("since") || flags.has("at")) {
         payload.kind = "view";
         if (flags.has("parent")) payload.parentId = flags.get("parent");
         if (flags.has("since")) payload.sinceRev = revisionOf(flags.get("since"), "since");
@@ -56852,7 +58724,7 @@ function parseArgs(argv) {
   }
   return { positional, flags };
 }
-var VALUE_FLAGS = /* @__PURE__ */ new Set(["type", "name", "title", "timeout", "port", "assets", "idle", "shell", "id", "group", "enable", "disable", "reset", "role", "remove", "out", "from", "tab", "on", "nth", "block", "suggestion", "at", "scale"]);
+var VALUE_FLAGS = /* @__PURE__ */ new Set(["type", "name", "title", "timeout", "port", "assets", "idle", "shell", "id", "group", "enable", "disable", "reset", "role", "remove", "out", "from", "tab", "on", "nth", "block", "suggestion", "at", "scale", "version", "ratio"]);
 var flag = (args, name) => {
   const value2 = args.flags.get(name);
   return typeof value2 === "string" ? value2 : void 0;
@@ -56860,11 +58732,11 @@ var flag = (args, name) => {
 var UsageError = class extends Error {
 };
 function stateDir() {
-  return process.env.OPEN_ARTIFACT_TYPE_SERVER_HOME || join24(homedir4(), ".open-artifact");
+  return process.env.OPEN_ARTIFACT_TYPE_SERVER_HOME || join25(homedir4(), ".open-artifact");
 }
 async function readRecord() {
   try {
-    return JSON.parse(await readFile9(join24(stateDir(), "server.json"), "utf8"));
+    return JSON.parse(await readFile9(join25(stateDir(), "server.json"), "utf8"));
   } catch {
     return null;
   }
@@ -56893,7 +58765,7 @@ async function liveServer() {
 async function startServer(port) {
   const dir = stateDir();
   await mkdir6(dir, { recursive: true });
-  const logFile = openSync3(join24(dir, "server.log"), "a");
+  const logFile = openSync3(join25(dir, "server.log"), "a");
   const child2 = spawn5(process.execPath, [SELF, "serve", "--record", ...port ? ["--port", String(port)] : []], {
     detached: true,
     stdio: ["ignore", logFile, logFile],
@@ -56905,12 +58777,12 @@ async function startServer(port) {
     const record = await liveServer();
     if (record && record.pid === child2.pid) return record;
   }
-  throw new UsageError(`The server did not start; see ${join24(dir, "server.log")}.`);
+  throw new UsageError(`The server did not start; see ${join25(dir, "server.log")}.`);
 }
 function artifactRoot(args) {
   const dir = args.positional[1];
   if (!dir) throw new UsageError("Pass the artifact folder.");
-  return resolve17(dir);
+  return resolve18(dir);
 }
 async function typeOf(root, args) {
   const given = flag(args, "type");
@@ -56976,7 +58848,7 @@ async function cmdGenerate(args) {
   let changed = 0;
   for (const [path20, content] of Object.entries(out)) {
     if (content === (files.get(path20) ?? null)) continue;
-    const file = join24(root, "project", ...path20.split("/"));
+    const file = join25(root, "project", ...path20.split("/"));
     if (content === null) await rm8(file, { force: true });
     else await writeAtomic(file, content);
     console.log(`${content === null ? "removed" : "wrote  "} project/${path20}`);
@@ -57017,7 +58889,7 @@ async function cmdUpload(args) {
   const store = new ArtifactStore(root);
   for (const file of files) {
     const bytes = await readFile9(file).catch((error) => {
-      throw error.code === "ENOENT" || error.code === "EISDIR" ? new UsageError(`No such file: ${resolve17(file)}`) : error;
+      throw error.code === "ENOENT" || error.code === "EISDIR" ? new UsageError(`No such file: ${resolve18(file)}`) : error;
     });
     const name = named ?? basename8(file);
     const tooLarge2 = detected === "motion" ? motionUploadProblem(name, mimeOf(name), bytes.length) : null;
@@ -57038,13 +58910,13 @@ function installFolder(namespace) {
 }
 var SKIP_DIRS = /* @__PURE__ */ new Set(["node_modules", ".git", "dist", "build", "_blobs", "_agent", "history"]);
 async function findSystems(dir, depth, out) {
-  const index = join24(dir, "project", "design-system.json");
-  if (existsSync16(index)) {
+  const index = join25(dir, "project", "design-system.json");
+  if (existsSync17(index)) {
     try {
       const raw = JSON.parse(await readFile9(index, "utf8"));
       if (hasMarker(raw)) {
         const system = normalizeSystemIndex(raw);
-        const at2 = (path20) => existsSync16(join24(dir, "project", path20)) ? join24(dir, "project", path20) : null;
+        const at2 = (path20) => existsSync17(join25(dir, "project", path20)) ? join25(dir, "project", path20) : null;
         const shown = relative4(process.cwd(), dir);
         out.set(dir, {
           title: system.title,
@@ -57062,20 +58934,20 @@ async function findSystems(dir, depth, out) {
   if (depth <= 0) return;
   let entries;
   try {
-    entries = await readdir7(dir, { withFileTypes: true });
+    entries = await readdir8(dir, { withFileTypes: true });
   } catch {
     return;
   }
   for (const entry of entries) {
     if (!entry.isDirectory() || entry.name.startsWith(".") || SKIP_DIRS.has(entry.name)) continue;
-    await findSystems(join24(dir, entry.name), depth - 1, out);
+    await findSystems(join25(dir, entry.name), depth - 1, out);
   }
 }
 async function cmdList(args) {
   const dirs = args.positional.slice(1);
   const extra = (process.env.OPEN_ARTIFACT_DESIGN_SYSTEMS ?? "").split(delimiter).filter(Boolean);
   const found = /* @__PURE__ */ new Map();
-  for (const dir of [...dirs.length ? dirs : [process.cwd()], ...extra]) await findSystems(resolve17(dir), 4, found);
+  for (const dir of [...dirs.length ? dirs : [process.cwd()], ...extra]) await findSystems(resolve18(dir), 4, found);
   console.log(JSON.stringify({ systems: [...found.values()] }, null, 2));
 }
 async function cmdWait(args) {
@@ -57114,6 +58986,27 @@ async function cmdAsking(args) {
   const root = artifactRoot(args);
   if (args.flags.has("done")) clearAsking(root);
   else await markAsking(root);
+  return 0;
+}
+async function cmdShow(argv) {
+  let call;
+  try {
+    call = showArgsOf(argv);
+    if (call.args.done !== true) showPlaceOf(call.args);
+  } catch (error) {
+    if (error instanceof ShowArgsError) throw new UsageError(error.message);
+    throw error;
+  }
+  const root = resolve18(call.dir);
+  const record = await liveServer();
+  const { artifacts } = record ? await openArtifact(record, "list") : { artifacts: [] };
+  const open2 = artifacts.find((a) => a.root === root);
+  if (!record || !open2) {
+    console.error(`No page of ${root} is open: open it first, then show.`);
+    return 2;
+  }
+  const answer = await openArtifact(record, "actions/show", { id: open2.id, root, args: call.args });
+  console.log(JSON.stringify(answer));
   return 0;
 }
 async function cmdContext(args) {
@@ -57162,7 +59055,7 @@ async function cmdSheet(command, argv) {
   try {
     const dir = argv[0];
     if (!dir) throw new SheetsCommandError("MISSING_FOLDER", `Pass the Sheet's folder: ${command} <dir>.`);
-    const root = resolve17(dir);
+    const root = resolve18(dir);
     const call = sheetCallOf(root, command, argv.slice(1).filter((arg) => arg !== "--json"));
     const record = await liveServer();
     const through = record ? await sheetCallThrough(record, root, call) : null;
@@ -57208,7 +59101,7 @@ async function cmdDoc(name, argv) {
   try {
     const dir = argv[0];
     if (!dir || dir.startsWith("--")) throw new DocsCommandError("MISSING_FOLDER", `Pass the doc's folder: ${name} <dir>.`);
-    const root = resolve17(dir);
+    const root = resolve18(dir);
     const command = docCommandOf(name, argv.slice(1));
     const record = await liveServer();
     let body = record ? await docActionThrough(record, root, command) : null;
@@ -57248,12 +59141,12 @@ async function cmdStop() {
   } catch {
     console.log("The recorded server was not running.");
   }
-  await rm8(join24(stateDir(), "server.json"), { force: true });
+  await rm8(join25(stateDir(), "server.json"), { force: true });
 }
 function defaultAssets() {
   const here = dirname11(SELF);
-  if (existsSync16(join24(here, "editors"))) return here;
-  return resolve17(here, "../../../dist/server");
+  if (existsSync17(join25(here, "editors"))) return here;
+  return resolve18(here, "../../../dist/server");
 }
 async function cmdServe(args) {
   const env = typeServerEnv();
@@ -57267,12 +59160,12 @@ async function cmdServe(args) {
     await server?.stop().catch(() => void 0);
     if (record) {
       const current2 = await readRecord();
-      if (current2?.pid === process.pid) await rm8(join24(stateDir(), "server.json"), { force: true });
+      if (current2?.pid === process.pid) await rm8(join25(stateDir(), "server.json"), { force: true });
     }
     process.exit(code);
   };
   server = createTypeServer({
-    assetsDir: resolve17(flag(args, "assets") ?? process.env.OPEN_ARTIFACT_ASSETS ?? defaultAssets()),
+    assetsDir: resolve18(flag(args, "assets") ?? process.env.OPEN_ARTIFACT_ASSETS ?? defaultAssets()),
     types: typeFlag ? [typeFlag] : void 0,
     secret,
     daemon: daemonFromEnv(env),
@@ -57290,7 +59183,7 @@ async function cmdServe(args) {
   if (record) {
     await mkdir6(stateDir(), { recursive: true });
     const value2 = { pid: process.pid, url, secret, version: 1 };
-    await writeFile5(join24(stateDir(), "server.json"), `${JSON.stringify(value2, null, 2)}
+    await writeFile5(join25(stateDir(), "server.json"), `${JSON.stringify(value2, null, 2)}
 `, { mode: 384 });
   }
   const ready3 = { openArtifact: "ready", url };
@@ -57315,6 +59208,9 @@ var USAGE = `open-artifact-type-server <command>
   asking <dir> [--done]         Just before asking the person something: open pages show that your
                                 work waits on them, until you next read, write or wait (--done: now).
   context <dir> [--json]        Print what the viewer has selected and on screen.
+  show <dir> [artboard\u2026] [--page P] [--text T]\u2026 [--area x,y,w,h] [--present] [--done]
+                                A design: open pages bring that place into view while they follow you;
+                                --text (with one artboard, up to three) zooms to the element showing it.
   history <dir> [--all] [--json]
                                 List versions, newest first (who changed which files when).
   history <dir> show <n> <path> Print a file (or db document) as version n left it.
@@ -57371,10 +59267,17 @@ var USAGE = `open-artifact-type-server <command>
                                 folders; --check only reports (exit 1 when a copy is behind).
   delete-asset <dir> </_blob/id>
                                 Remove an upload; refused ({"error":"IN_USE"}) while anything names it.
-  stills <dir> --at <t1,t2,\u2026> [--scale n] [--out dir] [--rough]
+  stills <dir> --at <t1,t2,\u2026> [--version id] [--ratio w:h] [--scale n] [--out dir] [--rough] [--json]
                                 PNG stills of a motion artifact at played seconds, drawn as its export draws them,
                                 by a headless Chrome or Chromium (CHROME_PATH, Playwright's cache or the system's);
-                                prints each PNG's path, the score's counts and the film's warnings and errors.
+                                --version draws another version (its id), --ratio an aspect ratio the film lists;
+                                prints each PNG's path, the score's counts, the band's levels per scene and the
+                                film's warnings and errors (--json: as one object).
+  upgrade <dir> [--dry-run] [--json]
+                                Mark a motion film written in the older format as current ("prompt":"2" in
+                                scenes.json, as one write kept in its history), check it and list what is still
+                                written the older way, apart from what it holds that stays as it is. A folder of
+                                films upgrades each; --dry-run writes nothing.
   share <dir> [--off] [--enable R] [--disable R] [--reset R] [--role G=R] [--remove G] [--json]
       Share on the local network (alone: turn it on) and print a link per
       role: editor, commenter, viewer (R: one, a comma list, or all). --off
@@ -57386,8 +59289,17 @@ var USAGE = `open-artifact-type-server <command>
 `;
 async function main(argv) {
   const call = argv[0];
+  if (call === "show") {
+    try {
+      return await cmdShow(argv.slice(1));
+    } catch (error) {
+      if (!(error instanceof UsageError)) throw error;
+      console.error(error.message);
+      return 1;
+    }
+  }
   if (call !== void 0 && (isSheetsCommand(call) || isDocsCommand(call))) {
-    const toDoc = isDocsCommand(call) && (!isSheetsCommand(call) || argv[1] !== void 0 && await detectType(resolve17(argv[1])) === "docs");
+    const toDoc = isDocsCommand(call) && (!isSheetsCommand(call) || argv[1] !== void 0 && await detectType(resolve18(argv[1])) === "docs");
     return toDoc ? cmdDoc(call, argv.slice(1)) : cmdSheet(call, argv.slice(1));
   }
   const args = parseArgs(argv);
@@ -57436,6 +59348,8 @@ async function main(argv) {
         return await cmdDsSync(args.positional.slice(1), args.flags);
       case "stills":
         return await cmdStills(args.positional.slice(1), args.flags);
+      case "upgrade":
+        return await cmdUpgrade(args.positional.slice(1), args.flags);
       case "delete-asset":
         return await cmdDeleteAsset(args.positional.slice(1));
       case "status":
@@ -57466,7 +59380,7 @@ ${USAGE}`);
     throw error;
   }
 }
-if (process.argv[1] && resolve17(process.argv[1]) === SELF) {
+if (process.argv[1] && resolve18(process.argv[1]) === SELF) {
   main(process.argv.slice(2)).then(
     (code) => {
       if (code >= 0) endProcess(code);

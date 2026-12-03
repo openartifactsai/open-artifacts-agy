@@ -362,7 +362,7 @@ var LIBRARY_ROUTES = {
 };
 
 // packages/protocol/src/harness.ts
-var HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy"]);
+var HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held"]);
 
 // packages/protocol/src/type-server.ts
 var TYPE_SERVER_ROUTES = {
@@ -2083,9 +2083,19 @@ var CommentStore = class {
       return thread;
     });
   }
-  move(threadId2, anchor, location) {
+  /**
+   * Re-anchors a thread. With `check` (a pin dragged in the page), the move is refused unless the one moving it
+   * started the thread or owns the artifact (403), and unless the thread is still open at the anchor the page saw,
+   * `check.from` (409 `comment_changed`): someone else moved, resolved or deleted it first.
+   */
+  move(threadId2, anchor, location, check) {
     return this.mutate((doc) => {
       const thread = this.find(doc, threadId2);
+      if (check) {
+        const first = thread.messages[0];
+        if (!check.owner && !(first && sameAuthor(first.author, check.by))) throw new FrameError("forbidden", "Only the person who started this comment, or the owner, can move it.", 403);
+        if (thread.anchor !== check.from || thread.status !== "open") throw new FrameError("comment_changed", "This comment changed before it could be moved.", 409);
+      }
       thread.anchor = typeof anchor === "string" ? anchor : JSON.stringify(anchor ?? null);
       if (isObject3(location)) thread.location = location;
       thread.updatedAt = now();
