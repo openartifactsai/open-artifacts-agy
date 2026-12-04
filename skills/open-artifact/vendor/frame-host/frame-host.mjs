@@ -458,6 +458,9 @@ var WAKE_HANDOFF_PREFIX = "[Open Artifact] ";
 var TYPES_PUBLISH_POLICIES = Object.freeze(["off", "admins", "members"]);
 var SITE_TYPE_VISIBILITIES = Object.freeze(["private", "site", "link"]);
 
+// packages/protocol/src/share.ts
+var WEB_SHARE_PREVIEW_MAX_BYTES = 1 << 20;
+
 // packages/protocol/src/shell.ts
 var MAX_CLIPBOARD_BYTES = 64 * 1024 * 1024;
 
@@ -1373,12 +1376,15 @@ function networkOrigins(manifest2) {
   if (!Array.isArray(list)) return [];
   return [...new Set(list.filter((x) => typeof x === "string" && isHttpsOrigin(x)).map((x) => x.toLowerCase()))];
 }
-function installedTypeCsp(network) {
+function installedTypeCsp(network, loads = []) {
   const extra = network.length ? ` ${network.join(" ")}` : "";
+  const load = loads.length ? ` ${loads.join(" ")}` : "";
   return [
     `default-src 'self' data: blob:${extra}`,
-    `script-src 'self' 'unsafe-inline' data: blob:${extra}`,
-    `style-src 'self' 'unsafe-inline' data: blob:${extra}`,
+    `script-src 'self' 'unsafe-inline' data: blob:${extra}${load}`,
+    `style-src 'self' 'unsafe-inline' data: blob:${extra}${load}`,
+    // Fonts otherwise fall back to default-src; given its own list only when there is something to add to it.
+    ...loads.length ? [`font-src 'self' data: blob:${extra}${load}`] : [],
     `connect-src 'self' data: blob:${extra}`,
     `frame-src 'self' data: blob:${extra}`,
     `worker-src 'self' data: blob:`,

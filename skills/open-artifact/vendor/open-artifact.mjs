@@ -143,8 +143,8 @@ var init_errors = __esm({
       status;
       /** For a conflict: what the conflicting thing is now. */
       current;
-      constructor(code, message4, options = {}) {
-        super(message4);
+      constructor(code, message5, options = {}) {
+        super(message5);
         this.name = "OpenArtifactError";
         this.code = code;
         if (options.fix !== void 0) this.fix = options.fix;
@@ -175,7 +175,7 @@ var init_comment_threads = __esm({
   "packages/protocol/src/comment-threads.ts"() {
     "use strict";
     init_errors();
-    toolError = (code, message4, status) => new OpenArtifactError(code, message4, { status, fix: 'ArtifactComments {action: "read", url, all: true} lists every thread.' });
+    toolError = (code, message5, status) => new OpenArtifactError(code, message5, { status, fix: 'ArtifactComments {action: "read", url, all: true} lists every thread.' });
   }
 });
 
@@ -186,8 +186,8 @@ function isServerEntry(entry2) {
 function isUrlEntry(entry2) {
   return !!entry2 && typeof entry2 === "object" && !isServerEntry(entry2) && typeof entry2.url === "string";
 }
-function isLoopbackHost(hostname) {
-  const host = hostname.toLowerCase().replace(/\.$/, "");
+function isLoopbackHost(hostname2) {
+  const host = hostname2.toLowerCase().replace(/\.$/, "");
   return host === "localhost" || host.endsWith(".localhost") || host === "[::1]" || host === "::1" || /^127(?:\.\d{1,3}){3}$/.test(host);
 }
 function entryLocation(entry2) {
@@ -308,7 +308,7 @@ function normalizeSampleCache(cache, hasTools) {
   if (cache.refresh !== void 0 && typeof cache.refresh !== "boolean") return { problem: "cache.refresh: true or false." };
   return { cache: cache.refresh ? { gcTime, refresh: true } : { gcTime } };
 }
-function parseSampleJson(text3) {
+function parseSampleJson(text4) {
   const attempt = (s) => {
     try {
       return { ok: true, value: JSON.parse(s) };
@@ -316,7 +316,7 @@ function parseSampleJson(text3) {
       return null;
     }
   };
-  const whole = text3.trim();
+  const whole = text4.trim();
   if (!whole) return { ok: false };
   const direct = attempt(whole);
   if (direct) return direct;
@@ -464,21 +464,21 @@ var init_sample = __esm({
 });
 
 // packages/protocol/src/library.ts
-function utf8Bytes(text3) {
-  return utf82.encode(text3).length;
+function utf8Bytes(text4) {
+  return utf82.encode(text4).length;
 }
 function askRequestText(value) {
-  const text3 = typeof value === "string" ? value.trim() : "";
-  if (!text3) throw new OpenArtifactError("invalid_argument", "Enter a message to send.");
-  if (utf8Bytes(text3) > MAX_ASK_BYTES) throw new OpenArtifactError("too_large", `Shorten the message to ${MAX_ASK_BYTES} bytes (UTF-8) or fewer.`);
-  return text3;
+  const text4 = typeof value === "string" ? value.trim() : "";
+  if (!text4) throw new OpenArtifactError("invalid_argument", "Enter a message to send.");
+  if (utf8Bytes(text4) > MAX_ASK_BYTES) throw new OpenArtifactError("too_large", `Shorten the message to ${MAX_ASK_BYTES} bytes (UTF-8) or fewer.`);
+  return text4;
 }
 function hasScreen(platform, env) {
   return platform === "darwin" || platform === "win32" || !!env.DISPLAY || !!env.WAYLAND_DISPLAY;
 }
 function shellComputer(platform, env) {
-  const asked = (env[DOWNLOADS_ENV] ?? "").trim().toLowerCase();
-  return { platform, screen: hasScreen(platform, env), ...asked === "browser" || asked === "folder" ? { downloads: asked } : {} };
+  const asked2 = (env[DOWNLOADS_ENV] ?? "").trim().toLowerCase();
+  return { platform, screen: hasScreen(platform, env), ...asked2 === "browser" || asked2 === "folder" ? { downloads: asked2 } : {} };
 }
 var SITE_TYPE_STANDINGS, MAX_ASK_BYTES, utf82, LIBRARY_ROUTES, DOWNLOADS_ENV;
 var init_library = __esm({
@@ -634,7 +634,7 @@ var init_library = __esm({
 function rpcErrorCode(code) {
   return code === "parse_error" ? RPC_ERRORS.parse : code === "method_not_found" ? RPC_ERRORS.methodNotFound : code === "invalid_argument" ? RPC_ERRORS.invalidParams : RPC_ERRORS.server;
 }
-var HARNESS_PATH, HARNESS_SUBPROTOCOL, PROTOCOL_MIN, PROTOCOL_MAX, HARNESS_FEATURES, PROFILE_START_TIMEOUT_MS, PROFILE_STARTER_PREFIX, PROFILE_RULES_MAX, INBOX_RETURN_MAX, SESSION_START_TIMEOUT_MS, SESSION_MODELS_TIMEOUT_MS, RPC_ERRORS, RECENT_SESSION_WINDOW_MS, RECENT_SESSIONS_MAX;
+var HARNESS_PATH, HARNESS_SUBPROTOCOL, PROTOCOL_MIN, PROTOCOL_MAX, HARNESS_FEATURES, PROFILE_MODELS_TIMEOUT_MS, PROFILE_MODELS_FROM_MAX, PROFILE_MODELS_TTL_MS, PROFILE_START_TIMEOUT_MS, PROFILE_STARTER_PREFIX, HOST_STARTER_PREFIX, SESSION_HOSTS, HOST_STARTERS_TTL_MS, HOST_STARTERS_WAIT_MS, PROFILE_RULES_MAX, INBOX_RETURN_MAX, SESSION_START_TIMEOUT_MS, SESSION_MODELS_TIMEOUT_MS, RPC_ERRORS, RECENT_SESSION_WINDOW_MS, RECENT_SESSIONS_MAX;
 var init_harness = __esm({
   "packages/protocol/src/harness.ts"() {
     "use strict";
@@ -643,8 +643,15 @@ var init_harness = __esm({
     PROTOCOL_MIN = 1;
     PROTOCOL_MAX = 1;
     HARNESS_FEATURES = Object.freeze(["hello.profile", "embed.origins", "shell.command", "shell.event", "view.context", "wake.from", "wake.drafted", "wake.session", "skill.get", "commands.list", "session.may", "tools.actions", "quickstart.steps", "types.remote", "hello.runtime", "runtime.update", "types.source", "view.open", "inbox.return", "wake.request.parts", "sample.create", "mcp.proxy", "wake.held", "session.start", "session.models"]);
+    PROFILE_MODELS_TIMEOUT_MS = 5e3;
+    PROFILE_MODELS_FROM_MAX = 100;
+    PROFILE_MODELS_TTL_MS = 6e4;
     PROFILE_START_TIMEOUT_MS = 3e4;
     PROFILE_STARTER_PREFIX = "profile:";
+    HOST_STARTER_PREFIX = "host:";
+    SESSION_HOSTS = ["paseo", "orca"];
+    HOST_STARTERS_TTL_MS = 6e4;
+    HOST_STARTERS_WAIT_MS = 1500;
     PROFILE_RULES_MAX = 4e3;
     INBOX_RETURN_MAX = 500;
     SESSION_START_TIMEOUT_MS = 3e4;
@@ -732,12 +739,12 @@ var init_type_server = __esm({
 // packages/protocol/src/wake.ts
 function snapshotString(value, max, oneLine4 = true) {
   if (typeof value !== "string") return void 0;
-  let text3 = value.replace(UNSAFE, "");
-  if (oneLine4) text3 = text3.replace(/\s+/g, " ");
-  text3 = text3.trim();
-  if (!text3) return void 0;
-  const chars = [...text3];
-  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : text3;
+  let text4 = value.replace(UNSAFE, "");
+  if (oneLine4) text4 = text4.replace(/\s+/g, " ");
+  text4 = text4.trim();
+  if (!text4) return void 0;
+  const chars = [...text4];
+  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : text4;
 }
 function normalizeSelectionSnapshot(value) {
   if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
@@ -745,8 +752,8 @@ function normalizeSelectionSnapshot(value) {
   const L = SELECTION_SNAPSHOT_LIMITS;
   const kind = snapshotString(given.kind, L.kind);
   const label = snapshotString(given.label, L.label);
-  const count3 = typeof given.count === "number" && Number.isFinite(given.count) ? Math.floor(given.count) : 0;
-  if (!kind || !label || count3 < 1) return void 0;
+  const count4 = typeof given.count === "number" && Number.isFinite(given.count) ? Math.floor(given.count) : 0;
+  if (!kind || !label || count4 < 1) return void 0;
   const items = [];
   if (Array.isArray(given.items)) {
     for (const raw of given.items) {
@@ -761,14 +768,14 @@ function normalizeSelectionSnapshot(value) {
     }
   }
   const where2 = snapshotString(given.where, L.where);
-  const text3 = snapshotString(given.text, L.text, false);
+  const text4 = snapshotString(given.text, L.text, false);
   const snapshot = {
     kind,
     label,
-    count: Math.max(count3, items.length),
+    count: Math.max(count4, items.length),
     ...items.length ? { items } : {},
     ...where2 ? { where: where2 } : {},
-    ...text3 ? { text: text3 } : {}
+    ...text4 ? { text: text4 } : {}
   };
   const fits = () => utf8Bytes2(JSON.stringify(snapshot)) <= L.bytes;
   if (!fits()) delete snapshot.text;
@@ -778,11 +785,11 @@ function normalizeSelectionSnapshot(value) {
   }
   return fits() ? snapshot : void 0;
 }
-function normalizeUserText(value, text3) {
+function normalizeUserText(value, text4) {
   if (typeof value !== "string") return void 0;
   const words2 = value.replace(UNSAFE, "").trim();
   if (!words2) return void 0;
-  return text3.trimStart().startsWith(words2) ? words2 : void 0;
+  return text4.trimStart().startsWith(words2) ? words2 : void 0;
 }
 function withRequestParts(request) {
   const { userText, selectionSnapshot, ...rest } = request;
@@ -793,17 +800,17 @@ function withRequestParts(request) {
 function isRequestSettled(state) {
   return state === "done" || state === "stopped" || state === "failed";
 }
-function wakeItemsOf(message4) {
+function wakeItemsOf(message5) {
   const items = [];
   const idOf = (item) => {
     const id = item && typeof item === "object" ? item.id : null;
     return typeof id === "string" && id.length > 0 && id.length <= 128 ? id : null;
   };
-  for (const request of Array.isArray(message4.source?.requests) ? message4.source.requests : []) {
+  for (const request of Array.isArray(message5.source?.requests) ? message5.source.requests : []) {
     const id = idOf(request);
     if (id) items.push({ id, kind: "request" });
   }
-  for (const thread of Array.isArray(message4.source?.threads) ? message4.source.threads : []) {
+  for (const thread of Array.isArray(message5.source?.threads) ? message5.source.threads : []) {
     const id = idOf(thread);
     if (id) items.push({ id, kind: "thread" });
   }
@@ -864,11 +871,11 @@ function wakeSentLine(sentAt, now2 = Date.now()) {
   const ago = hours >= 48 ? `${Math.floor(hours / 24)} days ago` : hours >= 2 ? `${hours} hours ago` : hours === 1 ? "an hour ago" : "";
   return ago ? `It was sent at ${when}, ${ago}: check that it still stands before acting on it.` : `It was sent at ${when}.`;
 }
-function withHandOffLine(text3, line) {
-  if (text3.startsWith(WAKE_HANDOFF_PREFIX)) return text3;
+function withHandOffLine(text4, line) {
+  if (text4.startsWith(WAKE_HANDOFF_PREFIX)) return text4;
   return `${line}
 
-${text3.replace(OLD_NO_OWNER_LINE, "")}`;
+${text4.replace(OLD_NO_OWNER_LINE, "")}`;
 }
 function wakeMessage(artifact, threads, requests, options) {
   const blocks = [...threads.map((t) => threadBlock(artifact.id, t)), ...requests.map((r) => requestBlock(artifact.id, r))];
@@ -914,9 +921,9 @@ function wakeFrom(senders) {
 function taskMessage(artifact, outcome, options) {
   const ok = outcome.error === void 0 || outcome.error === null;
   const body = ok ? outcome.result ?? null : { error: outcome.error };
-  const text3 = [TASK_HEADER, `Artifact: ${artifactUrl(artifact.id)}`, `Task: ${outcome.task} (${outcome.action})`, "", JSON.stringify(body, null, 2)].join("\n");
+  const text4 = [TASK_HEADER, `Artifact: ${artifactUrl(artifact.id)}`, `Task: ${outcome.task} (${outcome.action})`, "", JSON.stringify(body, null, 2)].join("\n");
   return {
-    text: text3,
+    text: text4,
     source: {
       kind: WAKE_SOURCE_KIND,
       artifactId: artifact.id,
@@ -957,9 +964,9 @@ var init_wake = __esm({
       itemLabel: 60
     });
     UNSAFE = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f‪-‮⁦-⁩]/g;
-    utf8Bytes2 = (text3) => new TextEncoder().encode(text3).length;
-    noLinks = (text3) => String(text3 ?? "").replace(/\bhttps?:\/\/\S+/g, "[link]");
-    quote = (text3) => text3.split("\n").map((line) => `> ${line}`).join("\n");
+    utf8Bytes2 = (text4) => new TextEncoder().encode(text4).length;
+    noLinks = (text4) => String(text4 ?? "").replace(/\bhttps?:\/\/\S+/g, "[link]");
+    quote = (text4) => text4.split("\n").map((line) => `> ${line}`).join("\n");
     WAKE_HANDOFF_PREFIX = "[Open Artifact] ";
     OLD_NO_OWNER_LINE = /^This artifact's original session is gone; you were picked to handle it\. Read the artifact before acting\.\n+/;
   }
@@ -1094,6 +1101,164 @@ var init_link = __esm({
   }
 });
 
+// packages/protocol/src/share.ts
+function webShareAccountUrl(endpoint) {
+  try {
+    return `${new URL(String(endpoint)).origin}${WEB_SHARE_ACCOUNT_PATH}`;
+  } catch {
+    return endpoint ?? "";
+  }
+}
+function webSharePreviewType(bytes) {
+  if (bytes.length > 8 && bytes[0] === 137 && bytes[1] === 80 && bytes[2] === 78 && bytes[3] === 71 && bytes[4] === 13 && bytes[5] === 10 && bytes[6] === 26 && bytes[7] === 10) {
+    return "image/png";
+  }
+  if (bytes.length > 3 && bytes[0] === 255 && bytes[1] === 216 && bytes[2] === 255) return "image/jpeg";
+  return null;
+}
+function webSharePathProblem(path4) {
+  const bytes = new TextEncoder().encode(path4).length;
+  if (bytes < 1 || bytes > 512) return "a path is 1 to 512 bytes";
+  if (/[\u0000-\u001f\u007f\\]/.test(path4)) return "a path has no backslash or control character";
+  if (path4.startsWith("/") || path4.endsWith("/")) return "a path has no leading or trailing slash";
+  const steps = path4.split("/");
+  for (const step of steps) {
+    if (!step || step === "." || step === "..") return "a path has no empty, . or .. step";
+    if (step.startsWith(".")) return "no step of a path starts with a dot";
+  }
+  if (WEB_SHARE_RESERVED_DIRS.includes(steps[0].toLowerCase())) return `${steps[0]}/ is the service's own`;
+  return null;
+}
+function webSharePathKey(path4) {
+  return path4.normalize("NFC").toLowerCase();
+}
+function compareRuntimeVersions(a, b) {
+  const split = (v) => {
+    const [main2 = "", pre = ""] = String(v).trim().replace(/^v/, "").split("-", 2);
+    return { parts: main2.split(".").map((n) => Number.parseInt(n, 10) || 0), pre };
+  };
+  const x = split(a);
+  const y = split(b);
+  for (let i = 0; i < Math.max(x.parts.length, y.parts.length, 3); i++) {
+    const d = (x.parts[i] ?? 0) - (y.parts[i] ?? 0);
+    if (d) return d < 0 ? -1 : 1;
+  }
+  if (x.pre === y.pre) return 0;
+  if (!x.pre) return 1;
+  if (!y.pre) return -1;
+  return x.pre < y.pre ? -1 : 1;
+}
+function webShareViewerFor(runtime2, viewers) {
+  const fit = viewers.filter((v) => compareRuntimeVersions(v, runtime2) >= 0).sort(compareRuntimeVersions);
+  return fit[0] ?? null;
+}
+var DEFAULT_SHARE_ENDPOINT, WEB_SHARE_API_PREFIX, WEB_SHARE_ACCOUNT_PATH, WEB_SHARE_UPLOADS_AT_ONCE, WEB_SHARE_PREVIEW_MAX_BYTES, WEB_SHARE_SHA256_HEADER, WEB_SHARE_RESERVED_DIRS, WEB_SHARE_ROUTES, WEB_SHARE_DISABLED;
+var init_share = __esm({
+  "packages/protocol/src/share.ts"() {
+    "use strict";
+    DEFAULT_SHARE_ENDPOINT = "https://openartifact.net";
+    WEB_SHARE_API_PREFIX = "/api/v1";
+    WEB_SHARE_ACCOUNT_PATH = "/account";
+    WEB_SHARE_UPLOADS_AT_ONCE = 6;
+    WEB_SHARE_PREVIEW_MAX_BYTES = 1 << 20;
+    WEB_SHARE_SHA256_HEADER = "x-oa-sha256";
+    WEB_SHARE_RESERVED_DIRS = ["_oa", "_share"];
+    WEB_SHARE_ROUTES = {
+      /** `GET [?endpoint=&fresh=1]` → {@link WebShareAccountView}; `fresh=1` asks the service (`/me`) for the limits and usage. */
+      account: "webshare.account",
+      /** `POST { endpoint?, browse?, app? }` → {@link WebShareSignInStart}: starts device approval; the daemon polls. */
+      signIn: "webshare.signin",
+      /** `POST { endpoint?, ms? }` → `{ status: "done", user } | { status: "pending" }`; a refusal or a code that ran out is thrown. */
+      signInWait: "webshare.signin.wait",
+      /** `POST { endpoint? }` → `{ cancelled }`: stops a sign-in waiting for approval. */
+      signInCancel: "webshare.signin.cancel",
+      /** `POST { endpoint? }` → `{ endpoint, signedOut }`: revokes this computer's token there and forgets it. */
+      signOut: "webshare.signout",
+      /** `GET ?id=` → {@link WebShareStatusView}: the artifact's share as kept here, its upload under way and its updates. */
+      status: "webshare.status",
+      /** `GET ?id=` → {@link WebShareFacts}: what a first share would upload and leave out, and whether it can go. */
+      facts: "webshare.facts",
+      /** `POST { id, allow_copy?, title? }` → {@link WebShareStatusView}: shares it (uploads, commits). */
+      start: "webshare.start",
+      /** `POST { id }` → {@link WebShareStatusView}: a new revision now (only what changed is uploaded). */
+      update: "webshare.update",
+      /** `POST { id }` → {@link WebShareStatusView}: stops sharing (the link answers 404 from then on). */
+      stop: "webshare.stop",
+      /** `POST { id, auto?, allow_copy?, title? }` → {@link WebShareStatusView}: updates by itself, the copy button, the title. */
+      settings: "webshare.settings",
+      /** `POST { id }` → {@link WebShareStatusView}: reads the share from the service again (stopped elsewhere, removed…). */
+      refresh: "webshare.refresh",
+      /** `GET [?all=1]` → `{ shares: WebShareListed[] }`: the signed-in person's shares at the service. */
+      list: "webshare.list"
+    };
+    WEB_SHARE_DISABLED = "share_disabled";
+  }
+});
+
+// packages/protocol/src/media-types.ts
+function mediaTypeOf(path4) {
+  const ext = path4.slice(path4.lastIndexOf(".") + 1).toLowerCase();
+  return MEDIA_TYPES[ext] ?? "application/octet-stream";
+}
+function blobFileNames(names) {
+  const all = new Set(names);
+  const files2 = /* @__PURE__ */ new Map();
+  for (const name of all) {
+    const match = /^([a-f0-9]{32})\.([a-z0-9]+)$/.exec(name);
+    if (!match) continue;
+    const id = match[1];
+    files2.set(id, all.has(id) && all.has(id + ".json") ? id : name);
+  }
+  return files2;
+}
+var MEDIA_TYPES, BLOB_RECORD_MEDIA_TYPES;
+var init_media_types = __esm({
+  "packages/protocol/src/media-types.ts"() {
+    "use strict";
+    MEDIA_TYPES = {
+      html: "text/html; charset=utf-8",
+      htm: "text/html; charset=utf-8",
+      js: "text/javascript; charset=utf-8",
+      mjs: "text/javascript; charset=utf-8",
+      css: "text/css; charset=utf-8",
+      json: "application/json; charset=utf-8",
+      md: "text/markdown; charset=utf-8",
+      mdx: "text/markdown; charset=utf-8",
+      txt: "text/plain; charset=utf-8",
+      csv: "text/csv; charset=utf-8",
+      tsv: "text/tab-separated-values; charset=utf-8",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      xls: "application/vnd.ms-excel",
+      ts: "text/plain; charset=utf-8",
+      svg: "image/svg+xml",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      avif: "image/avif",
+      ico: "image/x-icon",
+      mp4: "video/mp4",
+      webm: "video/webm",
+      mp3: "audio/mpeg",
+      wav: "audio/wav",
+      pdf: "application/pdf",
+      woff2: "font/woff2",
+      woff: "font/woff",
+      ttf: "font/ttf",
+      otf: "font/otf",
+      ttc: "font/collection",
+      wasm: "application/wasm",
+      glb: "model/gltf-binary",
+      fbx: "model/x-fbx",
+      stl: "model/stl",
+      usdz: "model/vnd.usdz+zip",
+      "3mf": "model/3mf"
+    };
+    BLOB_RECORD_MEDIA_TYPES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"]);
+  }
+});
+
 // packages/protocol/src/shell.ts
 function shellPath(id) {
   return `/a/${encodeURIComponent(id)}`;
@@ -1136,14 +1301,14 @@ function shellToHostOf(value) {
       return state === void 0 ? null : { openArtifact: "saved", state, leaveLosesWork: value.leaveLosesWork === true };
     }
     case "model_use": {
-      const count3 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
+      const count4 = (v) => typeof v === "number" && Number.isFinite(v) && v >= 0 ? Math.floor(v) : 0;
       return {
         openArtifact: "model_use",
         artifact: hostText(value.artifact, 200),
         source: hostText(value.source, 200),
-        running: count3(value.running),
-        calls: count3(value.calls),
-        tokens: value.tokens === null || value.tokens === void 0 ? null : count3(value.tokens),
+        running: count4(value.running),
+        calls: count4(value.calls),
+        tokens: value.tokens === null || value.tokens === void 0 ? null : count4(value.tokens),
         approx: value.approx === true
       };
     }
@@ -1426,12 +1591,12 @@ var init_tools = __esm({
 });
 
 // packages/protocol/src/prompt.ts
-function oneLine(text3, max = MAX_TYPE_TEXT) {
-  const flat = String(text3 ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
+function oneLine(text4, max = MAX_TYPE_TEXT) {
+  const flat = String(text4 ?? "").replace(/[<>]/g, "").replace(/\s+/g, " ").trim();
   return flat.length > max ? `${flat.slice(0, max - 1).trimEnd()}…` : flat;
 }
-function firstSentence(text3) {
-  const flat = oneLine(text3, Number.MAX_SAFE_INTEGER);
+function firstSentence(text4) {
+  const flat = oneLine(text4, Number.MAX_SAFE_INTEGER);
   const end = flat.search(/[.!?。！？](\s|$)/);
   return end >= 0 ? flat.slice(0, end + 1) : flat;
 }
@@ -1503,7 +1668,7 @@ var init_prompt = __esm({
     MAX_TYPE_TEXT = 300;
     MAX_FULL_TYPES = 12;
     TOOL_NAMES = ["Artifact", "ArtifactData", "ArtifactComments"];
-    withStop = (text3) => !text3 || /[.!?。！？…]$/.test(text3) ? text3 : `${text3}.`;
+    withStop = (text4) => !text4 || /[.!?。！？…]$/.test(text4) ? text4 : `${text4}.`;
     INTRO = "Open Artifact lets you make artifacts: typed folders of files (a slide deck, a design canvas, a whiteboard, a data dashboard, a spreadsheet, a doc, an animated motion piece, a free HTML page and more) that open as live pages the person can view, edit, comment on and export. You make and change them with the Artifact, ArtifactData and ArtifactComments tools.";
     WHERE_OUTPUT_GOES = `<where_output_goes>
 Decide where your output will live before you make anything.
@@ -1543,13 +1708,13 @@ Messages that start with "${COMMENT_HEADER}" or "${REQUEST_HEADER}" carry what a
 });
 
 // packages/protocol/src/skill.ts
-function fill(text3, o) {
+function fill(text4, o) {
   const values = {
     command: o.command || SKILL_COMMAND,
     agent: oneLine(o.agentName, 40) || "agent",
     cli: o.cli || SKILL_CLI
   };
-  return text3.replace(/\{\{(command|agent|cli)\}\}/g, (_, key) => values[key]);
+  return text4.replace(/\{\{(command|agent|cli)\}\}/g, (_, key) => values[key]);
 }
 function toolNamesLine2(names) {
   if (!names) return null;
@@ -1624,9 +1789,9 @@ function typesCli(o) {
   return o.tools === "native" || o.tools === "mcp" ? "open-artifact" : "{{cli}}";
 }
 function newTypeSection(o) {
-  const text3 = NEW_TYPE_TEXT.replace(/<oa>/g, typesCli(o));
-  if (o.tools !== "native" && o.tools !== "mcp") return text3;
-  return `${text3}
+  const text4 = NEW_TYPE_TEXT.replace(/<oa>/g, typesCli(o));
+  if (o.tools !== "native" && o.tools !== "mcp") return text4;
+  return `${text4}
 
 Those are commands of the \`open-artifact\` command line: when you cannot run it, give the person the commands.`;
 }
@@ -1646,8 +1811,8 @@ function skillFile(meta) {
   return ["---", `name: ${meta.name}`, `description: ${meta.description}`, `argument-hint: ${meta.argumentHint}`, ...extra, "---", "", `${meta.body.replace(/\s+$/, "")}
 `].join("\n");
 }
-function skillFileKey(text3, key) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text3);
+function skillFileKey(text4, key) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text4);
   if (!match) return null;
   for (const line of match[1].split(/\r?\n/)) {
     const kv = /^([A-Za-z0-9_-]+):\s*(.*)$/.exec(line);
@@ -1660,8 +1825,8 @@ function skillTypesSection(types3) {
     return '## Installed types\n\nThe list could not be read just now: call `Artifact {action: "quickstart", intent: "<the type id>"}` to see the installed types.';
   }
   if (!types3.length) return "## Installed types\n\nNone is installed: tell the person, and do not make one.";
-  const firstSentence2 = (text3) => {
-    const flat = oneLine(text3, 2e3);
+  const firstSentence2 = (text4) => {
+    const flat = oneLine(text4, 2e3);
     const end = flat.search(/[.!?。！？](\s|$)/);
     return oneLine(end >= 0 ? flat.slice(0, end + 1) : flat, 300);
   };
@@ -1925,6 +2090,11 @@ beyond it (running commands, sending things, opening links).`;
       `Publishing to a site, publishing a dashboard's data and connecting a site are the person's decisions too: do not run
   \`open-artifact publish\`, \`unpublish\` or \`remote\` commands, or call the daemon for them; ask the person, who does it
   from the Share panel or their own terminal.`,
+      `Sharing an artifact to the web (a read-only link anyone can open) is the person's alone: you have no tool for it, and
+  \`open-artifact share\` and \`open-artifact account login\` refuse inside your session. When they want a web link, open
+  the Share panel for them (\`panel: "share"\`, its "Anyone with the link" section) or tell them to run
+  \`open-artifact share <id>\` in their own terminal. Deleting a shared artifact keeps its link live: the delete answer's
+  \`web_share\` says so; tell the person.`,
       `**An artifact no session owns** (the person made it on the home page, or opened its folder) belongs to the first
   session that writes it through the tools (files, rows, a type action that writes): that result's \`notes\` say it is
   yours now, and its comments come to you from then on. What was sent from its page meanwhile comes along, starting
@@ -2018,14 +2188,14 @@ function isSupportedProtocol(version) {
 function negotiateProtocol(requested) {
   return isSupportedProtocol(requested) ? requested : MCP_PROTOCOL;
 }
-function mcpError(code, message4, id = null, data) {
-  return { jsonrpc: "2.0", id, error: { code, message: message4, ...data === void 0 ? {} : { data } } };
+function mcpError(code, message5, id = null, data) {
+  return { jsonrpc: "2.0", id, error: { code, message: message5, ...data === void 0 ? {} : { data } } };
 }
 function toolCallContent(result2, structured = false) {
   const isError = !!result2?.error && Object.keys(result2).filter((k) => k !== "messages").length === 1;
   const { messages, ...rest } = result2 ?? {};
   const content = [{ type: "text", text: JSON.stringify(rest, null, 2) }];
-  for (const text3 of messages ?? []) content.push({ type: "text", text: text3 });
+  for (const text4 of messages ?? []) content.push({ type: "text", text: text4 });
   return { content, isError, ...structured && !isError ? { structuredContent: rest } : {} };
 }
 function mcpTool(tool2) {
@@ -2034,10 +2204,10 @@ function mcpTool(tool2) {
   const meta = rest._meta && typeof rest._meta === "object" ? rest._meta : {};
   return { ...rest, _meta: { ...meta, ...actions ? { [MCP_ACTIONS_META]: actions } : {}, ...remoteActions ? { [MCP_REMOTE_ACTIONS_META]: remoteActions } : {} } };
 }
-async function serveMcp(message4, endpoint) {
-  const { id, method, params } = message4 ?? {};
+async function serveMcp(message5, endpoint) {
+  const { id, method, params } = message5 ?? {};
   const reply = (result2) => id === void 0 ? null : { jsonrpc: "2.0", id, result: result2 };
-  const fail3 = (code, text3) => id === void 0 ? null : mcpError(code, text3, id);
+  const fail3 = (code, text4) => id === void 0 ? null : mcpError(code, text4, id);
   switch (method) {
     case "initialize": {
       const apps = endpoint.apps(method, params?.capabilities);
@@ -2087,20 +2257,20 @@ var init_mcp = __esm({
 });
 
 // packages/protocol/src/network.ts
-function canonical(hostname) {
-  let text3 = hostname.trim();
-  if (!text3 || /[\s/?#@\\%]/.test(text3)) return null;
-  if (!text3.startsWith("[") && (text3.match(/:/g)?.length ?? 0) >= 2) text3 = `[${text3}]`;
+function canonical(hostname2) {
+  let text4 = hostname2.trim();
+  if (!text4 || /[\s/?#@\\%]/.test(text4)) return null;
+  if (!text4.startsWith("[") && (text4.match(/:/g)?.length ?? 0) >= 2) text4 = `[${text4}]`;
   let host;
   try {
-    host = new URL(`http://${text3}/`).hostname;
+    host = new URL(`http://${text4}/`).hostname;
   } catch {
     return null;
   }
   return host.replace(/^\[(.*)\]$/, "$1");
 }
-function ipv4(text3) {
-  const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(text3);
+function ipv4(text4) {
+  const match = /^(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(text4);
   if (!match) return null;
   const parts = match.slice(1).map(Number);
   return parts.every((n) => n <= 255) ? parts : null;
@@ -2110,9 +2280,9 @@ function ipv4Allowance([a, b]) {
   if (a === 10 || a === 172 && b >= 16 && b <= 31 || a === 192 && b === 168 || a === 169 && b === 254) return "private";
   return "refused";
 }
-function ipv6Words(text3) {
-  if (!/^[0-9a-f:]+$/.test(text3)) return null;
-  const halves = text3.split("::");
+function ipv6Words(text4) {
+  if (!/^[0-9a-f:]+$/.test(text4)) return null;
+  const halves = text4.split("::");
   if (halves.length > 2) return null;
   const words2 = (part) => part ? part.split(":").map((w) => /^[0-9a-f]{1,4}$/.test(w) ? Number.parseInt(w, 16) : Number.NaN) : [];
   const head = words2(halves[0]);
@@ -2140,9 +2310,9 @@ function addressesInName(host) {
   const hexes = [];
   const windows = (numbers) => {
     for (let i = 0; i + 4 <= numbers.length; i++) {
-      const text3 = numbers.slice(i, i + 4).join(".");
-      if (LEADING_ZERO.test(text3)) return false;
-      const address = ipv4(text3);
+      const text4 = numbers.slice(i, i + 4).join(".");
+      if (LEADING_ZERO.test(text4)) return false;
+      const address = ipv4(text4);
       if (address) found2.push(address);
     }
     return true;
@@ -2173,8 +2343,8 @@ function addressesInName(host) {
   }
   return found2.length ? [...found2, ...hexes] : [];
 }
-function httpAllowance(hostname) {
-  const host = canonical(hostname);
+function httpAllowance(hostname2) {
+  const host = canonical(hostname2);
   if (!host) return "refused";
   const v4 = ipv4(host);
   if (v4) return ipv4Allowance(v4);
@@ -2192,8 +2362,8 @@ function httpAllowance(hostname) {
   const spelled = addressesInName(name);
   return spelled?.length && spelled.every((address) => ipv4Allowance(address) !== "refused") ? "private" : "refused";
 }
-function isLoopbackHostName(hostname) {
-  return httpAllowance(hostname) === "loopback";
+function isLoopbackHostName(hostname2) {
+  return httpAllowance(hostname2) === "loopback";
 }
 var PRIVATE_NETWORK_HTTP_RULE, ADDRESS_IN_NAME_DOMAINS, PRIVATE_SUFFIXES, LEADING_ZERO;
 var init_network = __esm({
@@ -2231,16 +2401,16 @@ function valueAtPointer(value, pointer) {
   }
   return at;
 }
-function titleInJson(text3, pointer) {
+function titleInJson(text4, pointer) {
   try {
-    const value = valueAtPointer(JSON.parse(text3), pointer);
+    const value = valueAtPointer(JSON.parse(text4), pointer);
     return typeof value === "string" && value.trim() ? value.trim() : void 0;
   } catch {
     return void 0;
   }
 }
-function titleInHtml(text3) {
-  const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(text3);
+function titleInHtml(text4) {
+  const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(text4);
   if (!m) return void 0;
   const decoded = m[1].replace(/&(#x[0-9a-f]+|#\d+|[a-z]+);/gi, (all, name) => {
     if (name[0] === "#") {
@@ -2252,8 +2422,8 @@ function titleInHtml(text3) {
   const clean = decoded.replace(/\s+/g, " ").trim();
   return clean || void 0;
 }
-function titleInFile(file, text3, pointer) {
-  return /\.html?$/i.test(file) && pointer === "" ? titleInHtml(text3) : titleInJson(text3, pointer);
+function titleInFile(file, text4, pointer) {
+  return /\.html?$/i.test(file) && pointer === "" ? titleInHtml(text4) : titleInJson(text4, pointer);
 }
 var ENTITIES;
 var init_title_from = __esm({
@@ -2294,13 +2464,13 @@ var init_page_capabilities = __esm({
 
 // packages/protocol/src/page-mcp.ts
 function mcpConfirmArgumentsText(input) {
-  let text3;
+  let text4;
   try {
-    text3 = JSON.stringify(input ?? {}, null, 2) ?? "{}";
+    text4 = JSON.stringify(input ?? {}, null, 2) ?? "{}";
   } catch {
-    text3 = String(input);
+    text4 = String(input);
   }
-  return text3.replace(/[\p{Cc}\p{Cf}]/gu, (ch) => ch === "\n" ? ch : `\\u${ch.codePointAt(0).toString(16).padStart(4, "0")}`);
+  return text4.replace(/[\p{Cc}\p{Cf}]/gu, (ch) => ch === "\n" ? ch : `\\u${ch.codePointAt(0).toString(16).padStart(4, "0")}`);
 }
 function mcpDeclarationProblem(config2) {
   const example = 'capabilities.mcp: {"servers": [{"server": "github", "tools": ["search_issues"]}]}, naming every tool the page calls.';
@@ -2334,12 +2504,12 @@ function hostServerName(server) {
 }
 function mcpPayloadOf(result2) {
   if (isObject2(result2.structuredContent)) return result2.structuredContent;
-  const text3 = Array.isArray(result2.content) ? result2.content.find((c) => isObject2(c) && c.type === "text" && typeof c.text === "string") : void 0;
-  if (!text3) return null;
+  const text4 = Array.isArray(result2.content) ? result2.content.find((c) => isObject2(c) && c.type === "text" && typeof c.text === "string") : void 0;
+  if (!text4) return null;
   try {
-    return JSON.parse(text3.text);
+    return JSON.parse(text4.text);
   } catch {
-    return text3.text;
+    return text4.text;
   }
 }
 var MCP_HOST_PREFIX, MCP_CACHE_GC_MAX_MS, MCP_CALL_TIMEOUT_MS, MCP_INPUT_MAX_BYTES, MCP_CONFIRM_INPUT_MAX_BYTES, MCP_PAGE_MAX_RUNNING, MCP_PAGE_MAX_WAITING, MCP_PAGE_PER_ARTIFACT_PER_HOUR, MCP_DECLARED_SERVERS_MAX, MCP_DECLARED_TOOLS_MAX, PAGE_MCP_ERROR_CODES, isObject2, NAME, TOOL, FRAME_MCP_ROUTES, MCP_REMEMBER_CHOICES, HARNESS_MCP_CALL_TIMEOUT_MS;
@@ -2448,8 +2618,8 @@ ${indent}`);
 }
 function jsonValue(v) {
   if (v === void 0) return void 0;
-  const text3 = JSON.stringify(v);
-  return text3 === void 0 ? void 0 : JSON.parse(text3);
+  const text4 = JSON.stringify(v);
+  return text4 === void 0 ? void 0 : JSON.parse(text4);
 }
 function isObject3(v) {
   return typeof v === "object" && v !== null && !Array.isArray(v);
@@ -2466,8 +2636,8 @@ var init_declaration = __esm({
       /** 1-based, in the text that was parsed (the page, for `readStaticDeclaration`). */
       line;
       column;
-      constructor(message4, line, column) {
-        super(`${message4} (line ${line}, column ${column})`);
+      constructor(message5, line, column) {
+        super(`${message5} (line ${line}, column ${column})`);
         this.name = "DeclarationError";
         this.line = line;
         this.column = column;
@@ -2905,11 +3075,11 @@ var init_declaration = __esm({
         const c = this.src[this.i];
         return c === void 0 ? "the end of the block" : `\`${c}\``;
       }
-      fail(message4) {
+      fail(message5) {
         const before = this.src.slice(0, this.i).split(/\r\n|[\n\r\u2028\u2029]/);
         const line = this.baseLine + before.length;
         const column = (before.length === 1 ? this.baseColumn : 0) + before[before.length - 1].length + 1;
-        throw new DeclarationError(message4, line, column);
+        throw new DeclarationError(message5, line, column);
       }
     };
   }
@@ -3014,12 +3184,15 @@ function networkOrigins(manifest) {
   if (!Array.isArray(list)) return [];
   return [...new Set(list.filter((x) => typeof x === "string" && isHttpsOrigin(x)).map((x) => x.toLowerCase()))];
 }
-function installedTypeCsp(network) {
+function installedTypeCsp(network, loads = []) {
   const extra = network.length ? ` ${network.join(" ")}` : "";
+  const load = loads.length ? ` ${loads.join(" ")}` : "";
   return [
     `default-src 'self' data: blob:${extra}`,
-    `script-src 'self' 'unsafe-inline' data: blob:${extra}`,
-    `style-src 'self' 'unsafe-inline' data: blob:${extra}`,
+    `script-src 'self' 'unsafe-inline' data: blob:${extra}${load}`,
+    `style-src 'self' 'unsafe-inline' data: blob:${extra}${load}`,
+    // Fonts otherwise fall back to default-src; given its own list only when there is something to add to it.
+    ...loads.length ? [`font-src 'self' data: blob:${extra}${load}`] : [],
     `connect-src 'self' data: blob:${extra}`,
     `frame-src 'self' data: blob:${extra}`,
     `worker-src 'self' data: blob:`,
@@ -3086,19 +3259,19 @@ function sseDecoder(options = {}) {
   };
   const dispatch = (out2) => {
     if (data.length) {
-      const message4 = { data: data.join("\n") };
-      if (event !== void 0) message4.event = event;
-      if (id !== void 0) message4.id = id;
-      out2.push(message4);
+      const message5 = { data: data.join("\n") };
+      if (event !== void 0) message5.event = event;
+      if (id !== void 0) message5.id = id;
+      out2.push(message5);
     }
     reset();
   };
-  const line = (text3, out2) => {
-    if (text3 === "") return dispatch(out2);
-    if (text3.charCodeAt(0) === COLON) return;
-    const colon = text3.indexOf(":");
-    const field = colon < 0 ? text3 : text3.slice(0, colon);
-    let value = colon < 0 ? "" : text3.slice(colon + 1);
+  const line = (text4, out2) => {
+    if (text4 === "") return dispatch(out2);
+    if (text4.charCodeAt(0) === COLON) return;
+    const colon = text4.indexOf(":");
+    const field = colon < 0 ? text4 : text4.slice(0, colon);
+    let value = colon < 0 ? "" : text4.slice(colon + 1);
     if (value.charCodeAt(0) === SPACE) value = value.slice(1);
     if (field === "data") data.push(value);
     else if (field === "event") event = value;
@@ -3106,25 +3279,25 @@ function sseDecoder(options = {}) {
       if (!value.includes("\0")) id = value;
     }
   };
-  const feed = (text3, out2) => {
-    if (!text3) return;
+  const feed = (text4, out2) => {
+    if (!text4) return;
     let start = 0;
     if (skipLF) {
       skipLF = false;
-      if (text3.charCodeAt(0) === LF) start = 1;
+      if (text4.charCodeAt(0) === LF) start = 1;
     }
-    for (let i = start; i < text3.length; i++) {
-      const c = text3.charCodeAt(i);
+    for (let i = start; i < text4.length; i++) {
+      const c = text4.charCodeAt(i);
       if (c !== LF && c !== CR) continue;
-      line(partial + text3.slice(start, i), out2);
+      line(partial + text4.slice(start, i), out2);
       partial = "";
       if (c === CR) {
-        if (i + 1 === text3.length) skipLF = true;
-        else if (text3.charCodeAt(i + 1) === LF) i++;
+        if (i + 1 === text4.length) skipLF = true;
+        else if (text4.charCodeAt(i + 1) === LF) i++;
       }
       start = i + 1;
     }
-    partial += text3.slice(start);
+    partial += text4.slice(start);
   };
   return {
     push(chunk) {
@@ -3299,6 +3472,8 @@ var init_src = __esm({
     init_type_server();
     init_wake();
     init_link();
+    init_share();
+    init_media_types();
     init_archive_paths();
     init_shell();
     init_tools();
@@ -3389,9 +3564,9 @@ function comparatorsOf(token) {
   }
 }
 function parseRange(range) {
-  const text3 = range.trim();
-  if (!text3) throw new Error("an empty range");
-  return text3.split("||").map((set) => {
+  const text4 = range.trim();
+  if (!text4) throw new Error("an empty range");
+  return text4.split("||").map((set) => {
     const hyphen = /^\s*(\S+)\s+-\s+(\S+)\s*$/.exec(set);
     if (hyphen) return [...comparatorsOf(`>=${hyphen[1]}`), ...comparatorsOf(`<=${hyphen[2]}`)];
     const tokens = set.trim().replace(/(\^|~|>=|<=|>|<|=)\s+/g, "$1").split(/\s+/).filter(Boolean);
@@ -3488,18 +3663,18 @@ function runtimeCandidates(home2, own) {
   const out2 = [];
   const mine = ownCandidate(own);
   if (mine) out2.push(mine);
-  for (const record of readRuntimesFile(home2).runtimes) {
-    const info = runtimeInfo(record.dir);
-    if (!info || !parseVersion(record.version) || info.version && info.version !== record.version) continue;
-    out2.push({ source: "registered", dir: record.dir, bin: info.bin, version: record.version, protocols: info.protocols ?? LEGACY_PROTOCOLS, ...record.harness ? { harness: record.harness } : {} });
+  for (const record2 of readRuntimesFile(home2).runtimes) {
+    const info = runtimeInfo(record2.dir);
+    if (!info || !parseVersion(record2.version) || info.version && info.version !== record2.version) continue;
+    out2.push({ source: "registered", dir: record2.dir, bin: info.bin, version: record2.version, protocols: info.protocols ?? LEGACY_PROTOCOLS, ...record2.harness ? { harness: record2.harness } : {} });
   }
   out2.push(...sharedRuntimes(home2));
   return out2;
 }
 function missingRuntimes(home2) {
-  return readRuntimesFile(home2).runtimes.filter((record) => {
-    const info = runtimeInfo(record.dir);
-    return !info || !!info.version && info.version !== record.version;
+  return readRuntimesFile(home2).runtimes.filter((record2) => {
+    const info = runtimeInfo(record2.dir);
+    return !info || !!info.version && info.version !== record2.version;
   });
 }
 function runsOnThisNode(c) {
@@ -3879,59 +4054,59 @@ var init_client = __esm({
         }, delay);
         this.retry.unref?.();
       }
-      async onMessage(text3, ws) {
-        let message4;
+      async onMessage(text4, ws) {
+        let message5;
         try {
-          message4 = JSON.parse(text3);
+          message5 = JSON.parse(text4);
         } catch {
           return;
         }
-        if (message4.id !== void 0 && !message4.method) {
-          const id = String(message4.id);
+        if (message5.id !== void 0 && !message5.method) {
+          const id = String(message5.id);
           if (!this.pending.has(id)) return;
-          if (message4.error) {
-            const data = message4.error.data ?? {};
-            this.pending.reject(id, new OpenArtifactError(data.code ?? String(message4.error.code), message4.error.message, data.fix ? { fix: data.fix } : {}));
-          } else this.pending.resolve(id, message4.result);
+          if (message5.error) {
+            const data = message5.error.data ?? {};
+            this.pending.reject(id, new OpenArtifactError(data.code ?? String(message5.error.code), message5.error.message, data.fix ? { fix: data.fix } : {}));
+          } else this.pending.resolve(id, message5.result);
           return;
         }
-        if (message4.method === "event") {
+        if (message5.method === "event") {
           try {
-            this.options.onEvent?.(message4.params);
+            this.options.onEvent?.(message5.params);
           } catch (error) {
             this.options.log?.(`open-artifact event: ${error?.message ?? error}`);
           }
           return;
         }
-        if (message4.id === void 0) {
-          if (typeof message4.method !== "string") return;
+        if (message5.id === void 0) {
+          if (typeof message5.method !== "string") return;
           try {
-            this.options.onNotification?.(message4.method, message4.params ?? {});
+            this.options.onNotification?.(message5.method, message5.params ?? {});
           } catch (error) {
-            this.options.log?.(`open-artifact ${message4.method}: ${error?.message ?? error}`);
+            this.options.log?.(`open-artifact ${message5.method}: ${error?.message ?? error}`);
           }
           return;
         }
         const reply = (answer) => {
           if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(answer));
         };
-        const handler = this.options.handlers?.[message4.method];
+        const handler = this.options.handlers?.[message5.method];
         if (!handler) {
-          reply({ jsonrpc: "2.0", id: message4.id, error: { code: RPC_ERRORS.methodNotFound, message: `No handler for ${message4.method}` } });
+          reply({ jsonrpc: "2.0", id: message5.id, error: { code: RPC_ERRORS.methodNotFound, message: `No handler for ${message5.method}` } });
           return;
         }
         try {
-          const result2 = await handler(message4.params ?? {});
+          const result2 = await handler(message5.params ?? {});
           if (result2 === NO_REPLY) return;
-          reply({ jsonrpc: "2.0", id: message4.id, result: result2 ?? null });
+          reply({ jsonrpc: "2.0", id: message5.id, result: result2 ?? null });
         } catch (error) {
           if (error instanceof OpenArtifactError) {
-            reply({ jsonrpc: "2.0", id: message4.id, error: { code: rpcErrorCode(error.code), message: error.message, data: error.toJSON() } });
-          } else reply({ jsonrpc: "2.0", id: message4.id, error: { code: RPC_ERRORS.server, message: error?.message ?? String(error) } });
+            reply({ jsonrpc: "2.0", id: message5.id, error: { code: rpcErrorCode(error.code), message: error.message, data: error.toJSON() } });
+          } else reply({ jsonrpc: "2.0", id: message5.id, error: { code: RPC_ERRORS.server, message: error?.message ?? String(error) } });
         }
       }
-      send(message4) {
-        if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message4));
+      send(message5) {
+        if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(message5));
       }
       /**
        * Sends the daemon a notification on the current connection (`sample.delta`). Returns whether it went out: not while
@@ -4099,7 +4274,7 @@ var init_package = __esm({
   "packages/daemon/package.json"() {
     package_default = {
       name: "@open-artifact/daemon",
-      version: "0.21.2",
+      version: "0.22.0",
       private: true,
       type: "module",
       description: "The Open Artifact daemon (`open-artifact`): type registry, artifact library, type servers, agent tools, wake routing, the Harness API, MCP and the Shell.",
@@ -4111,10 +4286,10 @@ var init_package = __esm({
         "./client": "./src/client.ts"
       },
       dependencies: {
-        "@open-artifact/harness-kit": "0.21.2",
-        "@open-artifact/model-gateway": "0.21.2",
-        "@open-artifact/protocol": "0.21.2",
-        "@open-artifact/server-sdk": "0.21.2"
+        "@open-artifact/harness-kit": "0.22.0",
+        "@open-artifact/model-gateway": "0.22.0",
+        "@open-artifact/protocol": "0.22.0",
+        "@open-artifact/server-sdk": "0.22.0"
       },
       license: "Apache-2.0"
     };
@@ -4280,6 +4455,12 @@ var init_paths = __esm({
       servers: () => join5(openArtifactHome2(), "servers"),
       /** Cloud remotes and their tokens (`remotes.json`, mode 0600). */
       remotes: () => join5(openArtifactHome2(), "remotes.json"),
+      /** The share service's device tokens, by endpoint (mode 0600; `web-share.ts`). */
+      shareAccounts: () => join5(openArtifactHome2(), "share-accounts.json"),
+      /** First shares created at the share service and not committed yet: deleted at the next start (`web-share.ts`). */
+      sharePending: () => join5(openArtifactHome2(), "share-pending.json"),
+      /** Shares that ended without this computer stopping them (taken down, stopped elsewhere), by artifact (`web-share.ts`). */
+      shareEnded: () => join5(openArtifactHome2(), "share-ended.json"),
       /** Install-time cloud presets for machines that cannot set environment variables (`preset.json`, read at start). */
       preset: () => join5(openArtifactHome2(), "preset.json"),
       /** The installed types (`types install`): `$OPEN_ARTIFACT_INSTALLED_TYPES`, else `<home>/types`. */
@@ -4570,9 +4751,46 @@ function nudgeOf(name, log) {
   const shipped = readProfile(join7(shippedProfilesDir(), `${name}.json`));
   return shipped?.nudge === void 0 ? null : validNudge(shipped.nudge);
 }
+function modelsFromUrlAllowed(url) {
+  try {
+    const parsed = new URL(url);
+    return (parsed.protocol === "http:" || parsed.protocol === "https:") && MODELS_FROM_HOSTS.has(parsed.hostname) && !parsed.username && !parsed.password;
+  } catch {
+    return false;
+  }
+}
+function validModelsPath(value, id) {
+  if (typeof value !== "string" || !value.length || value.length > 400) return false;
+  const fields = value.split(".");
+  return fields.length <= 12 && fields.every((field) => MODELS_PATH_FIELD.test(field) || id && field === "${id}");
+}
+function validModelsFrom(value, hasEnvFile) {
+  if (!isObject4(value)) return null;
+  const { url, headers, body, ids, label } = value;
+  if (!shortString(url, 1024) || !validModelsPath(ids, false) || label !== void 0 && !validModelsPath(label, true)) return null;
+  const placeholders = (text4) => {
+    const rest = text4.replace(FILE_FIELD, "");
+    return !rest.includes("${") && (hasEnvFile || rest === text4);
+  };
+  if (!placeholders(url) || !modelsFromUrlAllowed(url.replace(FILE_FIELD, "1"))) return null;
+  if (headers !== void 0) {
+    if (!isObject4(headers) || Object.keys(headers).length > 16) return null;
+    for (const [name, field] of Object.entries(headers)) {
+      if (!HEADER_NAME.test(name) || typeof field !== "string" || field.length > 1024 || /[\x00-\x1f\x7f]/.test(field) || !placeholders(field)) return null;
+    }
+  }
+  if (body !== void 0 && (!isObject4(body) || JSON.stringify(body).length > 4096)) return null;
+  return {
+    url,
+    ...headers ? { headers: { ...headers } } : {},
+    ...body ? { body: JSON.parse(JSON.stringify(body)) } : {},
+    ids,
+    ...label !== void 0 ? { label } : {}
+  };
+}
 function validStart(value) {
   if (!isObject4(value)) return null;
-  const { command, args, env, envFile, session, models } = value;
+  const { command, args, env, envFile, session, models, modelsFrom } = value;
   const base = validNudge({ command, args: [], ...env !== void 0 ? { env } : {}, ...envFile !== void 0 ? { envFile } : {} });
   if (!base) return null;
   if (!Array.isArray(args) || !args.length || args.length > 64) return null;
@@ -4607,14 +4825,17 @@ function validStart(value) {
       listed3.push({ id: model.id, label: model.label });
     }
   }
-  if (seen.has("model") !== !!listed3) return null;
+  const from = modelsFrom === void 0 ? void 0 : validModelsFrom(modelsFrom, !!base.envFile);
+  if (from === null) return null;
+  if (seen.has("model") !== !!(listed3 || from)) return null;
   return {
     command: base.command,
     args: kept,
     ...base.env ? { env: base.env } : {},
     ...base.envFile ? { envFile: base.envFile } : {},
     ...typeof session === "string" ? { session } : {},
-    ...listed3 ? { models: listed3 } : {}
+    ...listed3 ? { models: listed3 } : {},
+    ...from ? { modelsFrom: from } : {}
   };
 }
 function startOf(name, log) {
@@ -4832,7 +5053,7 @@ function removeProfile(name) {
   rmSync(file, { force: true });
   return { file, source: existing.source === "adapter" ? "adapter" : "user" };
 }
-var ENV_NAME, COMMAND_NAME, TOOL_ALIAS, HOOK_EVENTS, HOOK_DIALECTS, ACTION_KINDS, NEVER_FROM_ADAPTER, LIST_MAX, isObject4, shortString, stringList, START_PLACEHOLDER, START_OPTIONAL, START_MODEL_ID, START_SESSION_PATH, GENERATE_OUTPUTS, GENERATE_PLACEHOLDER, GENERATE_ALWAYS, GENERATE_OPTIONAL, GENERATE_MODEL, MODEL_LIST_OUTPUTS, SESSION_WORKSPACES;
+var ENV_NAME, COMMAND_NAME, TOOL_ALIAS, HOOK_EVENTS, HOOK_DIALECTS, ACTION_KINDS, NEVER_FROM_ADAPTER, LIST_MAX, isObject4, shortString, stringList, START_PLACEHOLDER, START_OPTIONAL, START_MODEL_ID, START_SESSION_PATH, MODELS_PATH_FIELD, HEADER_NAME, FILE_FIELD, MODELS_FROM_HOSTS, GENERATE_OUTPUTS, GENERATE_PLACEHOLDER, GENERATE_ALWAYS, GENERATE_OPTIONAL, GENERATE_MODEL, MODEL_LIST_OUTPUTS, SESSION_WORKSPACES;
 var init_harness_profiles = __esm({
   "packages/daemon/src/harness-profiles.ts"() {
     "use strict";
@@ -4854,6 +5075,10 @@ var init_harness_profiles = __esm({
     START_OPTIONAL = /* @__PURE__ */ new Set(["model", "title"]);
     START_MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+-]{0,199}$/;
     START_SESSION_PATH = /^[A-Za-z0-9_]{1,64}(\.[A-Za-z0-9_]{1,64}){0,7}$/;
+    MODELS_PATH_FIELD = /^(?:[A-Za-z0-9_-]{1,64}|\*)$/;
+    HEADER_NAME = /^[A-Za-z0-9-]{1,64}$/;
+    FILE_FIELD = /\$\{file\.([A-Za-z0-9_]+)\}/g;
+    MODELS_FROM_HOSTS = /* @__PURE__ */ new Set(["127.0.0.1", "localhost", "[::1]"]);
     GENERATE_OUTPUTS = /* @__PURE__ */ new Set(["text", "claude-stream-json", "cursor-stream-json", "copilot-jsonl", "codex-jsonl"]);
     GENERATE_PLACEHOLDER = /\$\{([a-z]+)\}/g;
     GENERATE_ALWAYS = /* @__PURE__ */ new Set(["system", "prompt"]);
@@ -4878,9 +5103,9 @@ function expandHome2(path4, home2) {
   if (path4 === "~") return home2;
   return path4.startsWith("~/") ? join8(home2, path4.slice(2)) : path4;
 }
-function fillEnv(text3) {
+function fillEnv(text4) {
   let missing = false;
-  const filled = text3.replace(/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
+  const filled = text4.replace(/\$\{env:([A-Za-z_][A-Za-z0-9_]*)\}/g, (_, name) => {
     const value = process.env[name];
     if (!value) missing = true;
     return value ?? "";
@@ -4987,26 +5212,26 @@ async function nudgeSession(ref, artifact, options = {}) {
   const log = options.log ?? (() => void 0);
   const nudge = (options.nudgeOf ?? nudgeOf)(ref.harness);
   if (!nudge) return false;
-  const who = `${ref.harness}:${ref.session}`;
+  const who2 = `${ref.harness}:${ref.session}`;
   if (!SAFE_SESSION.test(ref.session)) {
-    log(`nudge ${who}: not a session id a command takes`);
+    log(`nudge ${who2}: not a session id a command takes`);
     return false;
   }
   const home2 = options.home ?? appHome();
   const made = commandEnv(nudge, home2, options.alive);
   if ("missing" in made) {
-    log(`nudge ${who}: ${made.missing}`);
+    log(`nudge ${who2}: ${made.missing}`);
     return false;
   }
   const env = made.env;
   const program = nudgeProgram(nudge.command, home2, { log });
   if (!program) {
-    log(`nudge ${who}: no command`);
+    log(`nudge ${who2}: no command`);
     return false;
   }
   const values = { session: ref.session, text: options.text ?? nudgeText(artifact) };
   const error = await (options.run ?? defaultRun)(program.command, [...program.args, ...nudge.args.map((arg) => fillArg(String(arg), values))], env);
-  log(`nudge ${who}: ${error ? `failed: ${error.message}` : "sent"}`);
+  log(`nudge ${who2}: ${error ? `failed: ${error.message}` : "sent"}`);
   return !error;
 }
 var NUDGE_TIMEOUT_MS, defaultRun, defaultAlive, isFile, isBatch, SAFE_SESSION, nudgeableSession;
@@ -5040,12 +5265,12 @@ var init_nudge = __esm({
 });
 
 // packages/daemon/src/harness-features.ts
-function negotiateProtocol2(asked) {
-  if (asked === void 0 || asked === null) return Math.max(PROTOCOL_MIN, Math.min(1, PROTOCOL_MAX));
-  const range = asked;
+function negotiateProtocol2(asked2) {
+  if (asked2 === void 0 || asked2 === null) return Math.max(PROTOCOL_MIN, Math.min(1, PROTOCOL_MAX));
+  const range = asked2;
   const min = range.min;
   const max = range.max;
-  if (typeof asked !== "object" || !Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
+  if (typeof asked2 !== "object" || !Number.isInteger(min) || !Number.isInteger(max) || min < 1 || max < min) {
     throw new OpenArtifactError("invalid_argument", "hello.protocols is { min, max }: whole numbers, min ≤ max.");
   }
   const low = Math.max(min, PROTOCOL_MIN);
@@ -5130,11 +5355,11 @@ function remoteOf(type, page) {
 }
 function localArtifactIdOf(url, hosts) {
   if (typeof url !== "string" || !url.trim() || url.length > 4096) return null;
-  const text3 = url.trim();
-  if (!/^[a-z][a-z0-9+.-]*:/i.test(text3) || /^open-artifact:/i.test(text3)) return artifactIdOf(text3);
+  const text4 = url.trim();
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(text4) || /^open-artifact:/i.test(text4)) return artifactIdOf(text4);
   let at;
   try {
-    at = new URL(text3);
+    at = new URL(text4);
   } catch {
     return null;
   }
@@ -5253,9 +5478,9 @@ var init_harness_embed = __esm({
       /** Something the origins depend on changed: subscribed adapters hear the new answer when it differs. */
       originsChanged() {
         const now2 = this.origins();
-        const text3 = JSON.stringify(now2);
-        if (text3 === this.last) return;
-        this.last = text3;
+        const text4 = JSON.stringify(now2);
+        if (text4 === this.last) return;
+        this.last = text4;
         this.options.broadcast({ type: "embed/origins", ...now2 });
       }
       /** The origins connected adapters embed the Shell from (`caps.open.origins`); empty when none declared any. */
@@ -5389,8 +5614,8 @@ function typePublishRefusal(type) {
 function defaultBuiltinTypesDir() {
   return process.env.OPEN_ARTIFACT_BUILTIN_TYPES || resolve6(dirname4(fileURLToPath3(import.meta.url)), "..", "..", "..", "artifact-types");
 }
-function readFrontmatter(text3) {
-  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text3);
+function readFrontmatter(text4) {
+  const match = /^---\r?\n([\s\S]*?)\r?\n---/.exec(text4);
   if (!match) return {};
   const out2 = {};
   const lines = match[1].split(/\r?\n/);
@@ -5601,7 +5826,7 @@ var init_types = __esm({
     CUSTOM_NO_SITE = "A site runs only the custom types whose pages are served as they are (an index.html with a // artifact.json declaration, no entry of its own, not a page type): an artifact of this type stays on this computer.";
     isBuiltinPage = (type) => !!type && type.scope === "builtin" && type.id === "page" && isPageType(type);
     isSiteKindType = (type) => !!type && type.scope !== "builtin" && type.runtime === "frame" && !isPageType(type);
-    stripFrontmatter = (text3) => text3.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
+    stripFrontmatter = (text4) => text4.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n?/, "");
     str = (value) => typeof value === "string" && value ? value : null;
     TypeRegistry = class extends EventEmitter {
       settings;
@@ -5716,12 +5941,12 @@ function runtimeCli(script = process.argv[1] ?? "") {
 function capsOf(profile, caps) {
   return { ...profile.caps ?? {}, ...caps ?? {} };
 }
-function commandOf(profile, caps, asked) {
-  if (asked !== void 0 && asked !== null && asked !== "") {
-    if (typeof asked !== "string" || !SKILL_COMMAND_NAME.test(asked)) {
+function commandOf(profile, caps, asked2) {
+  if (asked2 !== void 0 && asked2 !== null && asked2 !== "") {
+    if (typeof asked2 !== "string" || !SKILL_COMMAND_NAME.test(asked2)) {
       throw new OpenArtifactError("invalid_argument", "command: a command name, lowercase letters, digits, - and _ (at most 32), without the slash.");
     }
-    return asked;
+    return asked2;
   }
   const named2 = [...caps.commands?.names ?? [], ...profile.commands ?? []].find((name) => typeof name === "string" && SKILL_COMMAND_NAME.test(name));
   return named2 ?? SKILL_COMMAND;
@@ -5764,8 +5989,8 @@ function catalogOf(context2) {
   const tools2 = context2.tools;
   if (!tools2 || typeof tools2.skillCatalog !== "function") return null;
   try {
-    const { types: types3, offers: offers2 } = tools2.skillCatalog(context2.caller.workspace ?? null);
-    return { types: types3.filter((t) => t.enabled && t.runnable && !t.shadowedBy), offers: offers2 };
+    const { types: types3, offers: offers3 } = tools2.skillCatalog(context2.caller.workspace ?? null);
+    return { types: types3.filter((t) => t.enabled && t.runnable && !t.shadowedBy), offers: offers3 };
   } catch {
     return null;
   }
@@ -5785,8 +6010,8 @@ ${skillTypesSection(catalog ? catalog.types.map((t) => ({ id: t.id, title: t.tit
   const profile = harnessProfile(context2.harness);
   let prompt;
   if (catalog) {
-    const offers2 = new Set(catalog.offers);
-    const types3 = catalog.types.map((t) => ({ id: t.id, title: t.title, when: t.when, description: t.description, exports: t.exports, offer: offers2.has(t.id) ? t.offer : null }));
+    const offers3 = new Set(catalog.offers);
+    const types3 = catalog.types.map((t) => ({ id: t.id, title: t.title, when: t.when, description: t.description, exports: t.exports, offer: offers3.has(t.id) ? t.offer : null }));
     prompt = agentPrompt({ types: types3, toolNames: options.toolNames, offer: profile.policy?.offer !== "asked" });
   }
   const name = options.command ?? SKILL_COMMAND;
@@ -5806,13 +6031,13 @@ function commandsFor(params, context2) {
   const locale = typeof params.locale === "string" && /^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$/.test(params.locale) ? params.locale : void 0;
   const catalog = catalogOf(context2);
   const commands = (catalog?.types ?? []).slice().sort((a, b) => a.id.localeCompare(b.id)).map((type) => {
-    const text3 = localized(type, locale);
+    const text4 = localized(type, locale);
     const templates = (type.templates ?? []).filter((t) => t && typeof t.prompt === "string" && t.prompt.trim()).slice(0, MAX_TEMPLATES).map((t) => ({ id: oneLine(t.id, 64) || "template", name: oneLine(t.name, 80) || oneLine(t.id, 64), prompt: oneLine(t.prompt, MAX_PROMPT) }));
     return {
       text: `/${command} ${type.id} `,
       type: type.id,
-      title: oneLine(text3.title, 80) || type.id,
-      description: oneLine(text3.description, 200),
+      title: oneLine(text4.title, 80) || type.id,
+      description: oneLine(text4.description, 200),
       ...typeLocation(type),
       ...templates.length ? { templates } : {}
     };
@@ -5950,8 +6175,8 @@ function newArtifactId() {
   const time = Date.now().toString(36).padStart(9, "0");
   return `art_${time}${randomBytes3(8).toString("hex")}`;
 }
-function slugify(text3) {
-  const slug = String(text3 ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9一-鿿]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
+function slugify(text4) {
+  const slug = String(text4 ?? "").normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9一-鿿]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 48);
   return slug || "artifact";
 }
 function hashWorkspace(workspace) {
@@ -5960,17 +6185,17 @@ function hashWorkspace(workspace) {
 function sessionKeyOf(ref) {
   return sessionKey(ref, hashWorkspace);
 }
-function userEditsAfter(record, paths, at) {
-  const seen = record.agentSeenAt ?? "";
-  const edits = Object.entries(record.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen);
+function userEditsAfter(record2, paths, at) {
+  const seen = record2.agentSeenAt ?? "";
+  const edits = Object.entries(record2.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen);
   const changed = new Set(paths);
   const merged = [...edits.filter(([path4]) => !changed.has(path4)), ...paths.map((path4) => [path4, at])];
   merged.sort((a, b) => b[1].localeCompare(a[1]));
   return Object.fromEntries(merged.slice(0, MAX_USER_EDITS));
 }
-function changedFiles(record) {
-  const seen = record.agentSeenAt ?? "";
-  return Object.entries(record.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen).sort((a, b) => b[1].localeCompare(a[1])).map(([path4]) => path4);
+function changedFiles(record2) {
+  const seen = record2.agentSeenAt ?? "";
+  return Object.entries(record2.userEdits ?? {}).filter(([, when]) => typeof when === "string" && when > seen).sort((a, b) => b[1].localeCompare(a[1])).map(([path4]) => path4);
 }
 var MAX_USER_EDITS, ArtifactStore;
 var init_store = __esm({
@@ -5999,13 +6224,13 @@ var init_store = __esm({
       /** The record of a url or id; throws `not_found`. */
       require(urlOrId) {
         const id = artifactIdOf(urlOrId);
-        const record = id ? this.get(id) : null;
-        if (!record) {
+        const record2 = id ? this.get(id) : null;
+        if (!record2) {
           throw new OpenArtifactError("not_found", `No artifact ${JSON.stringify(urlOrId)}.`, {
             fix: "Use the url Artifact returned when it was made (open-artifact://artifact/<id>)."
           });
         }
-        return record;
+        return record2;
       }
       /** Every record, pinned first, then the most recently updated. */
       list() {
@@ -6018,8 +6243,8 @@ var init_store = __esm({
         const out2 = [];
         for (const name of names) {
           if (!name.endsWith(".json")) continue;
-          const record = readJson(join12(files.artifacts(), name), null);
-          if (record?.id) out2.push(record);
+          const record2 = readJson(join12(files.artifacts(), name), null);
+          if (record2?.id) out2.push(record2);
         }
         return out2.sort(
           (a, b) => (b.pinnedAt ?? "").localeCompare(a.pinnedAt ?? "") || (b.updatedAt ?? "").localeCompare(a.updatedAt ?? "")
@@ -6031,10 +6256,10 @@ var init_store = __esm({
         return this.list().find((a) => resolve9(a.root) === wanted) ?? null;
       }
       /** Writes a record and emits `changed`. */
-      save(record) {
-        writeJson(this.fileOf(record.id), record);
-        this.emit("changed", record);
-        return record;
+      save(record2) {
+        writeJson(this.fileOf(record2.id), record2);
+        this.emit("changed", record2);
+        return record2;
       }
       /** Makes a new record, its folder and the folder's `.artifact.json` marker. */
       create(fields) {
@@ -6045,7 +6270,7 @@ var init_store = __esm({
         const workspace = identity ? new WorkspaceDirectory(identity.root, identity) : void 0;
         const homeProblem = homeRootProblem(workspace?.resolve(fields.root) ?? resolve9(fields.root));
         if (homeProblem) throw new OpenArtifactError("invalid_argument", homeProblem);
-        const record = {
+        const record2 = {
           id: newArtifactId(),
           root: workspace?.resolve(fields.root) ?? resolve9(fields.root),
           ...identity ? { workspaceDirectory: identity } : {},
@@ -6065,31 +6290,31 @@ var init_store = __esm({
           ...fields.typeUid ? { typeUid: fields.typeUid } : {},
           ...fields.capabilities ? { capabilities: fields.capabilities } : {}
         };
-        ensureDir(record.root);
+        ensureDir(record2.root);
         const marker = {
-          type: record.type,
-          id: record.id,
-          release: record.typeRelease,
+          type: record2.type,
+          id: record2.id,
+          release: record2.typeRelease,
           ...fields.typeUid ? { typeUid: fields.typeUid } : {},
           ...fields.typeUid && fields.typeFrom ? { typeSource: fields.typeFrom } : {},
           ...fields.capabilities ? { capabilities: fields.capabilities } : {}
         };
-        if (workspace) new WorkspaceDirectory(workspace.resolve(record.root)).writeJson(".artifact.json", marker);
-        else writeJson(join12(record.root, ".artifact.json"), marker);
-        return this.save(record);
+        if (workspace) new WorkspaceDirectory(workspace.resolve(record2.root)).writeJson(".artifact.json", marker);
+        else writeJson(join12(record2.root, ".artifact.json"), marker);
+        return this.save(record2);
       }
       /**
        * Sets a page artifact's declared capabilities, in its record and in its folder's `.artifact.json` (what frame-host
        * reads); `null` clears them. The marker's other fields stay as they are.
        */
       setCapabilities(id, capabilities) {
-        const record = this.get(id);
-        if (!record) throw new OpenArtifactError("not_found", `No artifact ${id}.`);
-        const folder = new WorkspaceDirectory(this.authorizedRoot(record));
-        const marker = folder.readJson(".artifact.json", null) ?? { type: record.type, id: record.id, release: record.typeRelease };
+        const record2 = this.get(id);
+        if (!record2) throw new OpenArtifactError("not_found", `No artifact ${id}.`);
+        const folder = new WorkspaceDirectory(this.authorizedRoot(record2));
+        const marker = folder.readJson(".artifact.json", null) ?? { type: record2.type, id: record2.id, release: record2.typeRelease };
         const { capabilities: _old, ...rest } = marker;
         folder.writeJson(".artifact.json", capabilities ? { ...rest, capabilities } : rest);
-        const { capabilities: _was, ...kept } = record;
+        const { capabilities: _was, ...kept } = record2;
         return this.save({ ...kept, ...capabilities ? { capabilities } : {}, updatedAt: (/* @__PURE__ */ new Date()).toISOString() });
       }
       /**
@@ -6097,24 +6322,24 @@ var init_store = __esm({
        * resolves inside the workspace it was made in, and fails `not_granted` when that folder was moved, replaced or now
        * leads outside it; in a confined daemon, an artifact with no workspace fails too.
        */
-      authorizedRoot(record) {
-        const identity = record.workspaceDirectory;
+      authorizedRoot(record2) {
+        const identity = record2.workspaceDirectory;
         if (!identity) {
           if (this.enforceWorkspaceDirectories) throw new OpenArtifactError("not_granted", "This artifact needs an authorized workspace.");
-          return record.root;
+          return record2.root;
         }
-        return new WorkspaceDirectory(identity.root, identity).resolve(record.root);
+        return new WorkspaceDirectory(identity.root, identity).resolve(record2.root);
       }
       /** Merges `patch` into a record; `updatedAt` moves unless the patch sets it. */
       update(id, patch) {
-        const record = this.get(id);
-        if (!record) throw new OpenArtifactError("not_found", `No artifact ${id}.`);
-        if (patch.root && patch.root !== record.root) {
+        const record2 = this.get(id);
+        if (!record2) throw new OpenArtifactError("not_found", `No artifact ${id}.`);
+        if (patch.root && patch.root !== record2.root) {
           const homeProblem = homeRootProblem(patch.root);
           if (homeProblem) throw new OpenArtifactError("invalid_argument", homeProblem);
         }
-        const next = this.save({ ...record, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
-        if (sessionKeyOf(next.owner) !== sessionKeyOf(record.owner)) this.emit("owner", next, record.owner ?? null);
+        const next = this.save({ ...record2, ...patch, updatedAt: patch.updatedAt ?? (/* @__PURE__ */ new Date()).toISOString() });
+        if (sessionKeyOf(next.owner) !== sessionKeyOf(record2.owner)) this.emit("owner", next, record2.owner ?? null);
         return next;
       }
       /** Puts back a record {@link remove} took out of the list (Undo). */
@@ -6123,17 +6348,17 @@ var init_store = __esm({
         const from = join12(files.trash(), `${id}.json`);
         if (!existsSync7(from)) return null;
         renameSync3(from, this.fileOf(id));
-        const record = this.get(id);
-        if (record) this.emit("changed", record);
-        return record;
+        const record2 = this.get(id);
+        if (record2) this.emit("changed", record2);
+        return record2;
       }
       /** Forgets a record (to the trash); the folder stays where it is, it is the person's. */
       remove(id) {
-        const record = this.get(id);
-        if (!record) return false;
+        const record2 = this.get(id);
+        if (!record2) return false;
         const trash = ensureDir(files.trash());
         renameSync3(this.fileOf(id), join12(trash, `${id}.json`));
-        this.emit("changed", { ...record, removed: true });
+        this.emit("changed", { ...record2, removed: true });
         return true;
       }
     };
@@ -6169,11 +6394,11 @@ var init_harness_view = __esm({
       async read(url, caller2) {
         if (!this.source) throw new OpenArtifactError("unsupported", "view.context is not ready.");
         if (!url) throw new OpenArtifactError("invalid_argument", "view.context needs url.");
-        const record = this.source.record(url);
-        const owner = record.owner ? sessionKeyOf(record.owner) : null;
+        const record2 = this.source.record(url);
+        const owner = record2.owner ? sessionKeyOf(record2.owner) : null;
         if (!owner || owner !== sessionKeyOf(caller2)) throw new OpenArtifactError("not_granted", "Only the session that owns the artifact reads its view context.");
-        const changed = !!record.lastUserEditAt && (!record.agentSeenAt || record.lastUserEditAt > record.agentSeenAt);
-        const out2 = await this.source.context(record);
+        const changed = !!record2.lastUserEditAt && (!record2.agentSeenAt || record2.lastUserEditAt > record2.agentSeenAt);
+        const out2 = await this.source.context(record2);
         const body = out2 && typeof out2 === "object" && !Array.isArray(out2) ? out2 : null;
         if (!body) return { at: null, context: null, changed };
         return { at: typeof body.at === "string" ? body.at : null, context: body.context ?? null, changed };
@@ -6214,13 +6439,13 @@ function returnedMessages(raw) {
   const kept = [];
   for (const item of raw.slice(0, INBOX_RETURN_MAX)) {
     if (!item || typeof item !== "object" || Array.isArray(item)) continue;
-    const message4 = item;
-    if (typeof message4.text !== "string" || !message4.text) continue;
+    const message5 = item;
+    if (typeof message5.text !== "string" || !message5.text) continue;
     const filled = {
-      ...message4,
-      kind: typeof message4.kind === "string" && message4.kind ? message4.kind : "wake",
-      text: message4.text,
-      at: typeof message4.at === "string" && message4.at ? message4.at : (/* @__PURE__ */ new Date()).toISOString()
+      ...message5,
+      kind: typeof message5.kind === "string" && message5.kind ? message5.kind : "wake",
+      text: message5.text,
+      at: typeof message5.at === "string" && message5.at ? message5.at : (/* @__PURE__ */ new Date()).toISOString()
     };
     if (JSON.stringify(filled).length > INBOX_RETURN_MESSAGE_MAX) continue;
     kept.push(filled);
@@ -6228,22 +6453,22 @@ function returnedMessages(raw) {
   return kept;
 }
 function sessionModelsOf(raw) {
-  const record = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : null;
+  const record2 = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : null;
   const idOf = (value) => typeof value === "string" && value.length > 0 && value.length <= SESSION_MODEL_TEXT_MAX && value === value.trim() ? value : null;
   const name = (value) => typeof value === "string" && value.trim() ? value.trim().slice(0, SESSION_MODEL_TEXT_MAX) : null;
-  const said = record(raw) ?? {};
+  const said = record2(raw) ?? {};
   const models = [];
   const efforts = /* @__PURE__ */ new Map();
   for (const item of Array.isArray(said.models) ? said.models : []) {
     if (models.length >= SESSION_MODELS_MAX) break;
-    const entry2 = record(item);
+    const entry2 = record2(item);
     const id = idOf(entry2?.id);
     if (!entry2 || !id || efforts.has(id)) continue;
     const offered = [];
     const ids = /* @__PURE__ */ new Set();
     for (const one of Array.isArray(entry2.efforts) ? entry2.efforts : []) {
       if (offered.length >= SESSION_MODEL_EFFORTS_MAX) break;
-      const effort = record(one);
+      const effort = record2(one);
       const effortId = idOf(effort?.id);
       if (!effort || !effortId || ids.has(effortId)) continue;
       ids.add(effortId);
@@ -6259,7 +6484,7 @@ function sessionModelsOf(raw) {
       ...typeof entry2.defaultEffort === "string" && ids.has(entry2.defaultEffort) ? { defaultEffort: entry2.defaultEffort } : {}
     });
   }
-  const first = record(said.default);
+  const first = record2(said.default);
   const model = typeof first?.model === "string" && efforts.has(first.model) ? first.model : null;
   if (!model) return { models };
   return { models, default: { model, ...typeof first.effort === "string" && efforts.get(model).has(first.effort) ? { effort: first.effort } : {} } };
@@ -6353,13 +6578,13 @@ var init_harness2 = __esm({
         this.hub = hub;
         this.ws = ws;
         ws.handlers = {
-          message: (text3) => void this.onMessage(text3),
+          message: (text4) => void this.onMessage(text4),
           close: () => this.hub.dropConnection(this)
         };
       }
-      send(message4) {
+      send(message5) {
         try {
-          this.ws.sendText(JSON.stringify(message4));
+          this.ws.sendText(JSON.stringify(message5));
         } catch {
         }
       }
@@ -6381,30 +6606,30 @@ var init_harness2 = __esm({
       notify(method, params) {
         this.send({ jsonrpc: "2.0", method, params });
       }
-      async onMessage(text3) {
-        let message4;
+      async onMessage(text4) {
+        let message5;
         try {
-          message4 = JSON.parse(text3);
+          message5 = JSON.parse(text4);
         } catch {
           this.send({ jsonrpc: "2.0", id: null, error: { code: RPC_ERRORS.parse, message: "Parse error" } });
           return;
         }
-        if (!message4 || typeof message4 !== "object") return;
-        if (message4.id !== void 0 && !message4.method) {
-          const id = String(message4.id);
+        if (!message5 || typeof message5 !== "object") return;
+        if (message5.id !== void 0 && !message5.method) {
+          const id = String(message5.id);
           if (!this.pending.has(id)) return;
-          if (message4.error) this.pending.reject(id, Object.assign(new OpenArtifactError(message4.error.data?.code ?? String(message4.error.code), message4.error.message ?? "error"), message4.error.data ? { data: message4.error.data } : {}));
-          else this.pending.resolve(id, message4.result);
+          if (message5.error) this.pending.reject(id, Object.assign(new OpenArtifactError(message5.error.data?.code ?? String(message5.error.code), message5.error.message ?? "error"), message5.error.data ? { data: message5.error.data } : {}));
+          else this.pending.resolve(id, message5.result);
           return;
         }
-        if (typeof message4.method !== "string") return;
+        if (typeof message5.method !== "string") return;
         try {
-          const result2 = await this.hub.handle(this, message4.method, message4.params ?? {});
-          if (message4.id !== void 0) this.send({ jsonrpc: "2.0", id: message4.id, result: result2 ?? null });
+          const result2 = await this.hub.handle(this, message5.method, message5.params ?? {});
+          if (message5.id !== void 0) this.send({ jsonrpc: "2.0", id: message5.id, result: result2 ?? null });
         } catch (error) {
-          if (message4.id === void 0) return;
+          if (message5.id === void 0) return;
           const body = errorBody(error);
-          this.send({ jsonrpc: "2.0", id: message4.id, error: { code: rpcErrorCode(body.code), message: body.message, data: body } });
+          this.send({ jsonrpc: "2.0", id: message5.id, error: { code: rpcErrorCode(body.code), message: body.message, data: body } });
         }
       }
       close() {
@@ -6732,15 +6957,15 @@ var init_harness2 = __esm({
        */
       recentSessions(ready2, now2 = Date.now()) {
         const can = /* @__PURE__ */ new Map();
-        const count3 = /* @__PURE__ */ new Map();
+        const count4 = /* @__PURE__ */ new Map();
         const out2 = [];
         const seen = Object.entries(this.known).map(([key, s]) => ({ key, s, at: Date.parse(s.seenAt) })).filter(({ at }) => Number.isFinite(at) && at >= now2 - RECENT_SESSION_WINDOW_MS).sort((a, b) => b.at - a.at);
         for (const { key, s } of seen) {
           if (!nudgeableSession(s.session) || s.harness === "mcp" || s.harness === "unknown" || this.sessions.get(key)?.conn) continue;
           if (!can.has(s.harness)) can.set(s.harness, ready2(s.harness));
-          const listed3 = count3.get(s.harness) ?? 0;
+          const listed3 = count4.get(s.harness) ?? 0;
           if (!can.get(s.harness) || listed3 >= RECENT_SESSIONS_MAX) continue;
-          count3.set(s.harness, listed3 + 1);
+          count4.set(s.harness, listed3 + 1);
           const harnessTitle = this.titleOf(s.harness);
           out2.push({ key, harness: s.harness, ...harnessTitle ? { harnessTitle } : {}, session: s.session, workspace: s.workspace || null, ...s.title ? { title: s.title } : {}, seenAt: s.seenAt });
         }
@@ -6842,10 +7067,10 @@ var init_harness2 = __esm({
        * the running app declined it (the browser then).
        */
       async desktopOpen(params) {
-        let asked = false;
+        let asked2 = false;
         for (const conn of this.connections) {
           if (!conn.authed || conn.harness !== DESKTOP_HARNESS || !conn.caps.open) continue;
-          asked = true;
+          asked2 = true;
           const extras = this.embed.openExtras(conn, null, params.url);
           const result2 = await conn.call("host.open", { session: null, ...params, ...extras }).catch(() => null);
           if (result2?.opened) {
@@ -6853,7 +7078,7 @@ var init_harness2 = __esm({
             return true;
           }
         }
-        if (asked) {
+        if (asked2) {
           this.options.log(`open ${params.url}: Open Artifact Desktop did not show it; the browser instead`);
           return false;
         }
@@ -6940,9 +7165,9 @@ var init_harness2 = __esm({
         const harness = conn.harness;
         const raw = await conn.call("session.start", params, { timeoutMs: SESSION_START_TIMEOUT_MS });
         const said = raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
-        const text3 = (value, max) => typeof value === "string" && value.trim() && value.length <= max ? value : null;
-        const session = text3(said.session, STARTED_SESSION_MAX);
-        const workspace = text3(said.workspace, STARTED_WORKSPACE_MAX);
+        const text4 = (value, max) => typeof value === "string" && value.trim() && value.length <= max ? value : null;
+        const session = text4(said.session, STARTED_SESSION_MAX);
+        const workspace = text4(said.workspace, STARTED_WORKSPACE_MAX);
         const started = said.started === true;
         return { harness, result: { started, ...started && session ? { session } : {}, ...started && workspace ? { workspace } : {} } };
       }
@@ -6959,8 +7184,8 @@ var init_harness2 = __esm({
         try {
           return sessionModelsOf(await conn.call("session.models", {}, { timeoutMs: SESSION_MODELS_TIMEOUT_MS }));
         } catch (error) {
-          const { code, message: message4 } = errorBody(error);
-          this.options.log(`session.models on ${conn.harness} failed (${code}): ${message4}`);
+          const { code, message: message5 } = errorBody(error);
+          this.options.log(`session.models on ${conn.harness} failed (${code}): ${message5}`);
           return { models: [] };
         }
       }
@@ -7422,9 +7647,9 @@ iframe:not([src]){display:none}
 });
 
 // packages/model-gateway/src/failure.ts
-function scrubKey(text3, key) {
-  if (!key || key.length < KEY_PIECE_MIN || !text3) return text3;
-  let out2 = text3.split(key).join(KEY_MASK);
+function scrubKey(text4, key) {
+  if (!key || key.length < KEY_PIECE_MIN || !text4) return text4;
+  let out2 = text4.split(key).join(KEY_MASK);
   for (let n = key.length - 1; n >= KEY_PIECE_MIN; n--) {
     const head = key.slice(0, n);
     const tail = key.slice(key.length - n);
@@ -7433,14 +7658,14 @@ function scrubKey(text3, key) {
   }
   return out2;
 }
-function scrubFailure(failure2, key) {
-  const message4 = scrubKey(failure2.message, key);
-  const detail = failure2.detail === void 0 ? void 0 : scrubKey(failure2.detail, key);
-  if (message4 === failure2.message && detail === failure2.detail) return failure2;
-  return new SampleFailure(failure2.code, message4, {
-    ...failure2.text !== void 0 ? { text: failure2.text } : {},
-    ...failure2.status !== void 0 ? { status: failure2.status } : {},
-    ...failure2.modelNotFound ? { modelNotFound: true } : {},
+function scrubFailure(failure3, key) {
+  const message5 = scrubKey(failure3.message, key);
+  const detail = failure3.detail === void 0 ? void 0 : scrubKey(failure3.detail, key);
+  if (message5 === failure3.message && detail === failure3.detail) return failure3;
+  return new SampleFailure(failure3.code, message5, {
+    ...failure3.text !== void 0 ? { text: failure3.text } : {},
+    ...failure3.status !== void 0 ? { status: failure3.status } : {},
+    ...failure3.modelNotFound ? { modelNotFound: true } : {},
     ...detail ? { detail } : {}
   });
 }
@@ -7449,22 +7674,22 @@ function isRedirect(response) {
 }
 function toSampleFailure(error) {
   if (error instanceof SampleFailure) return error;
-  const message4 = error instanceof Error ? error.message : String(error);
-  return new SampleFailure("upstream_error", message4 || "The model source failed.");
+  const message5 = error instanceof Error ? error.message : String(error);
+  return new SampleFailure("upstream_error", message5 || "The model source failed.");
 }
-function cancelled(text3) {
-  return new SampleFailure("cancelled", "The call was cancelled.", text3 ? { text: text3 } : {});
+function cancelled(text4) {
+  return new SampleFailure("cancelled", "The call was cancelled.", text4 ? { text: text4 } : {});
 }
-function failureFromStatus(status, message4, label) {
-  const said = message4 ? `${label}: ${message4}` : `${label} answered HTTP ${status}.`;
-  if (status === 401 || status === 403) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, ...message4 ? { detail: message4 } : {} });
+function failureFromStatus(status, message5, label) {
+  const said = message5 ? `${label}: ${message5}` : `${label} answered HTTP ${status}.`;
+  if (status === 401 || status === 403) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, ...message5 ? { detail: message5 } : {} });
   if (status === 429) return new SampleFailure("rate_limited", said, { status });
   if (status === 413) return new SampleFailure("prompt_too_large", said, { status });
   if (status === 404) return new SampleFailure("upstream_error", said, { status, modelNotFound: true });
   if (status === 400 || status === 422) {
-    if (KEY_REFUSED.test(message4) && /invalid|not valid|missing|expired/i.test(message4)) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, detail: message4 });
-    if (CONTEXT_TOO_LONG.test(message4)) return new SampleFailure("prompt_too_large", said, { status });
-    if (NO_SUCH_MODEL.test(message4)) return new SampleFailure("upstream_error", said, { status, modelNotFound: true });
+    if (KEY_REFUSED.test(message5) && /invalid|not valid|missing|expired/i.test(message5)) return new SampleFailure("session_expired", `${label} ${KEY_REFUSED_MESSAGE}`, { status, detail: message5 });
+    if (CONTEXT_TOO_LONG.test(message5)) return new SampleFailure("prompt_too_large", said, { status });
+    if (NO_SUCH_MODEL.test(message5)) return new SampleFailure("upstream_error", said, { status, modelNotFound: true });
     return new SampleFailure("invalid_request", said, { status });
   }
   return new SampleFailure("upstream_error", said, { status });
@@ -7478,8 +7703,8 @@ function errorMessageOf(body) {
       const error = value.error;
       const reason = Array.isArray(error.details) ? error.details.map((d) => d?.reason).find((r) => typeof r === "string") : void 0;
       const parts = [typeof error.message === "string" ? error.message : "", typeof reason === "string" ? `(${reason})` : ""];
-      const text3 = parts.filter(Boolean).join(" ");
-      if (text3) return text3;
+      const text4 = parts.filter(Boolean).join(" ");
+      if (text4) return text4;
     }
     if (value && typeof value.error === "string") return value.error;
     if (value && typeof value.message === "string") return value.message;
@@ -7504,8 +7729,8 @@ var init_failure = __esm({
        * usage record's `detail` only. Never in {@link toJSON}, never sent to the page.
        */
       detail;
-      constructor(code, message4, extra = {}) {
-        super(message4);
+      constructor(code, message5, extra = {}) {
+        super(message5);
         this.name = "SampleFailure";
         this.code = code;
         if (extra.text !== void 0) this.text = extra.text;
@@ -7663,17 +7888,17 @@ function tierModel(tier, models) {
   const model = models[tier];
   return model ? { model, tierApplied: tier } : { model: models.default, tierApplied: "default" };
 }
-function resolveTierModel(asked, source) {
-  if (asked.modelTier === "inherit") {
+function resolveTierModel(asked2, source) {
+  if (asked2.modelTier === "inherit") {
     return source.inheritModel ? { model: source.inheritModel, tierApplied: "default" } : tierModel("default", source.models);
   }
-  const named2 = asked.model;
+  const named2 = asked2.model;
   if (named2 && source.allowModels?.includes(named2)) {
     const own = tierOfModel(named2, source.models);
-    const tierApplied = own && rank(own) > rank(asked.modelTier) ? own : asked.modelTier;
+    const tierApplied = own && rank(own) > rank(asked2.modelTier) ? own : asked2.modelTier;
     return { model: named2, tierApplied, modelApplied: named2 };
   }
-  return tierModel(asked.modelTier, source.models);
+  return tierModel(asked2.modelTier, source.models);
 }
 var rank;
 var init_tiers = __esm({
@@ -7895,8 +8120,8 @@ var init_cache = __esm({
         }, this.#controller.signal).then(
           (result2) => this.#settle((s) => s.resolve({ ...result2 })),
           (error) => {
-            const failure2 = toSampleFailure(error);
-            this.#settle((s) => s.reject(failure2));
+            const failure3 = toSampleFailure(error);
+            this.#settle((s) => s.reject(failure3));
           }
         );
       }
@@ -7952,18 +8177,18 @@ async function runRounds(request) {
   const maxRounds = request.tools?.length ? request.maxRounds ?? SAMPLE_MAX_TOOL_ROUNDS : 1;
   const turns = request.turns.slice();
   const out2 = new TextFlow(request.onDelta);
-  let usage2 = { input: 0, output: 0 };
+  let usage3 = { input: 0, output: 0 };
   let estimated = false;
   let model = request.model;
   let lastText = "";
   const fail3 = (error) => {
-    const failure2 = toSampleFailure(error);
-    if (failure2.code === "refused") {
-      delete failure2.text;
-      throw failure2;
+    const failure3 = toSampleFailure(error);
+    if (failure3.code === "refused") {
+      delete failure3.text;
+      throw failure3;
     }
-    if (failure2.text === void 0 && out2.text) failure2.text = out2.text;
-    throw failure2;
+    if (failure3.text === void 0 && out2.text) failure3.text = out2.text;
+    throw failure3;
   };
   for (let round = 1; round <= maxRounds; round++) {
     if (request.signal.aborted) fail3(cancelled());
@@ -7993,7 +8218,7 @@ async function runRounds(request) {
       limit2.dispose();
       if (request.signal.aborted) fail3(cancelled());
       if (why === "timeout" && out2.roundText.trim()) {
-        return { text: out2.finish(), lastText: out2.roundText, truncated: true, rounds: round, model, ...usage2 ? { usage: usage2 } : {}, ...estimated ? { estimated } : {} };
+        return { text: out2.finish(), lastText: out2.roundText, truncated: true, rounds: round, model, ...usage3 ? { usage: usage3 } : {}, ...estimated ? { estimated } : {} };
       }
       if (why) fail3(new SampleFailure("upstream_error", why === "idle" ? "The model source stopped sending." : "The model source did not answer in time."));
       fail3(error);
@@ -8001,10 +8226,10 @@ async function runRounds(request) {
     limit2.dispose();
     result2 = result2;
     model = result2.model || model;
-    if (usage2 && result2.usage) {
-      usage2 = { input: usage2.input + result2.usage.input, output: usage2.output + result2.usage.output };
+    if (usage3 && result2.usage) {
+      usage3 = { input: usage3.input + result2.usage.input, output: usage3.output + result2.usage.output };
       if (result2.usage.estimated) estimated = true;
-    } else usage2 = void 0;
+    } else usage3 = void 0;
     if (!out2.roundText && result2.text) out2.push(result2.text);
     lastText = out2.roundText;
     if (result2.stop === "refusal") fail3(new SampleFailure("refused", "The model declined this request."));
@@ -8016,9 +8241,9 @@ async function runRounds(request) {
       turns.push({ role: "tool", results: clampResults(calls, results) });
       continue;
     }
-    const text3 = out2.finish();
-    if (!text3.trim()) fail3(new SampleFailure("empty_completion", "The model wrote no text."));
-    return { text: text3, lastText, truncated: result2.stop === "length", rounds: round, model, ...usage2 ? { usage: usage2 } : {}, ...estimated ? { estimated } : {} };
+    const text4 = out2.finish();
+    if (!text4.trim()) fail3(new SampleFailure("empty_completion", "The model wrote no text."));
+    return { text: text4, lastText, truncated: result2.stop === "length", rounds: round, model, ...usage3 ? { usage: usage3 } : {}, ...estimated ? { estimated } : {} };
   }
   return fail3(new SampleFailure("upstream_error", "Too many tool rounds for one call."));
 }
@@ -8120,15 +8345,15 @@ ${list}`,
     ].join("\n")
   ].join("\n\n");
 }
-function openingOf(text3) {
-  const newline = text3.indexOf("\n");
-  const line = newline < 0 ? text3 : text3.slice(0, newline);
+function openingOf(text4) {
+  const newline = text4.indexOf("\n");
+  const line = newline < 0 ? text4 : text4.slice(0, newline);
   if (OPENER.test(newline < 0 ? line : `${line}
 `)) return "yes";
   return newline < 0 && OPENER_SO_FAR.test(line) ? "maybe" : "no";
 }
-function toolReplyOpening(text3) {
-  const start = text3.replace(/^\s+/, "");
+function toolReplyOpening(text4) {
+  const start = text4.replace(/^\s+/, "");
   if (!start) return "maybe";
   const first = openingOf(start);
   if (first !== "no") return first;
@@ -8140,10 +8365,10 @@ function toolReplyOpening(text3) {
   return rest ? openingOf(rest) : "maybe";
 }
 function parseToolReply(reply) {
-  const text3 = `${reply}
+  const text4 = `${reply}
 `;
-  if (toolReplyOpening(text3) !== "yes") return null;
-  const start = text3.replace(/^\s+/, "");
+  if (toolReplyOpening(text4) !== "yes") return null;
+  const start = text4.replace(/^\s+/, "");
   let lead = "";
   let rest = start;
   if (!OPENER.test(start.split("\n", 1)[0] + "\n")) {
@@ -8181,30 +8406,30 @@ function inputOf(item) {
   }
   return input;
 }
-function readLooseJson(text3) {
+function readLooseJson(text4) {
   try {
-    return JSON.parse(text3);
+    return JSON.parse(text4);
   } catch {
     try {
-      return JSON.parse(withoutTrailingCommas(text3));
+      return JSON.parse(withoutTrailingCommas(text4));
     } catch {
       return void 0;
     }
   }
 }
-function withoutTrailingCommas(text3) {
+function withoutTrailingCommas(text4) {
   let out2 = "";
   let inString = false;
-  for (let i = 0; i < text3.length; i++) {
-    const ch = text3[i];
+  for (let i = 0; i < text4.length; i++) {
+    const ch = text4[i];
     if (inString) {
       out2 += ch;
-      if (ch === "\\") out2 += text3[++i] ?? "";
+      if (ch === "\\") out2 += text4[++i] ?? "";
       else if (ch === '"') inString = false;
       continue;
     }
     if (ch === '"') inString = true;
-    else if (ch === "," && /^\s*[\]}]/.test(text3.slice(i + 1))) continue;
+    else if (ch === "," && /^\s*[\]}]/.test(text4.slice(i + 1))) continue;
     out2 += ch;
   }
   return out2;
@@ -8278,9 +8503,9 @@ var init_text_tools = __esm({
         this.#held = "";
         if (held) this.#out(held);
       }
-      #out(text3) {
+      #out(text4) {
         this.flowed = true;
-        this.#emit(text3);
+        this.#emit(text4);
       }
     };
     TextToolsProvider = class {
@@ -8357,12 +8582,12 @@ ${textToolsPrompt(tools2, lastRound)}`,
         let calls = [];
         for (const turn of turns) {
           if (turn.role === "assistant") {
-            const { toolCalls, native, ...text3 } = turn;
+            const { toolCalls, native, ...text4 } = turn;
             calls = toolCalls ?? [];
             if (isEmulatedNative(native)) {
-              out2.push({ ...text3, content: native.emulatedToolsReply, ...native.native !== void 0 ? { native: native.native } : {} });
+              out2.push({ ...text4, content: native.emulatedToolsReply, ...native.native !== void 0 ? { native: native.native } : {} });
             } else {
-              out2.push({ ...text3, content: calls.length ? [turn.content.trim(), toolCallsText(calls)].filter(Boolean).join("\n\n") : turn.content });
+              out2.push({ ...text4, content: calls.length ? [turn.content.trim(), toolCallsText(calls)].filter(Boolean).join("\n\n") : turn.content });
             }
           } else if (turn.role === "tool") {
             const results = turn.results.map((result2) => {
@@ -8462,7 +8687,7 @@ var init_gateway = __esm({
         const emulated = tools2.length > 0 && !description.tools ? emulateTools(source.provider) : null;
         const provider = emulated ?? source.provider;
         const runTools = call2.runTools && emulated ? emulated.screen(call2.runTools) : call2.runTools;
-        const record = (code, extra = {}) => {
+        const record2 = (code, extra = {}) => {
           this.host.record?.({
             at: new Date(startedAt).toISOString(),
             artifactId: context2.artifactId,
@@ -8476,8 +8701,8 @@ var init_gateway = __esm({
           });
         };
         if (images.length && !description.images) throw new SampleFailure("images_unavailable", `${description.label} does not take images.`);
-        const asked = { modelTier: call2.modelTier, ...options.model ? { model: options.model } : {} };
-        const resolution = resolveTierModel(asked, source);
+        const asked2 = { modelTier: call2.modelTier, ...options.model ? { model: options.model } : {} };
+        const resolution = resolveTierModel(asked2, source);
         const effort = options.effort ?? source.effort;
         const applied = (result2, used) => {
           const out2 = { text: result2.text, truncated: result2.truncated, modelTierApplied: used.tierApplied };
@@ -8500,19 +8725,19 @@ var init_gateway = __esm({
           const hit = this.cache.get(key, cache.gcTime);
           if (hit) {
             call2.onDelta(hit.text);
-            record("ok", { cached: true });
+            record2("ok", { cached: true });
             return hit;
           }
           const running2 = this.#running.get(key);
           if (running2 && !running2.done) {
             try {
               const shared = await running2.join(call2.onDelta, signal);
-              record("ok", { cached: true });
+              record2("ok", { cached: true });
               return shared;
             } catch (error) {
-              const failure2 = toSampleFailure(error);
-              record(failure2.code, { cached: true });
-              throw failure2;
+              const failure3 = toSampleFailure(error);
+              record2(failure3.code, { cached: true });
+              throw failure3;
             }
           }
         }
@@ -8539,8 +8764,8 @@ var init_gateway = __esm({
             try {
               outcome = await rounds(resolution);
             } catch (error) {
-              const failure2 = toSampleFailure(error);
-              if (!(failure2.modelNotFound && resolution.modelApplied && !failure2.text)) throw failure2;
+              const failure3 = toSampleFailure(error);
+              if (!(failure3.modelNotFound && resolution.modelApplied && !failure3.text)) throw failure3;
               outcome = await rounds(resolveTierModel({ modelTier: call2.modelTier }, { models: source.models }));
             }
             const { result: result2, used } = outcome;
@@ -8572,12 +8797,12 @@ var init_gateway = __esm({
           } else {
             answer = await run2(call2.onDelta, signal);
           }
-          record("ok", usageExtra);
+          record2("ok", usageExtra);
           return answer;
         } catch (error) {
-          const failure2 = signal.aborted ? cancelled(toSampleFailure(error).text) : toSampleFailure(error);
-          record(failure2.code, { ...usageExtra, ...failure2.detail ? { detail: failure2.detail.slice(0, 1e3) } : {} });
-          throw failure2;
+          const failure3 = signal.aborted ? cancelled(toSampleFailure(error).text) : toSampleFailure(error);
+          record2(failure3.code, { ...usageExtra, ...failure3.detail ? { detail: failure3.detail.slice(0, 1e3) } : {} });
+          throw failure3;
         }
       }
     };
@@ -8625,23 +8850,23 @@ async function postJson(doFetch, url, headers, body, signal, label) {
     throw new SampleFailure("upstream_error", `${label} could not be reached: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (response.ok) return response;
-  let text3 = "";
+  let text4 = "";
   try {
-    text3 = await response.text();
+    text4 = await response.text();
   } catch {
   }
-  throw failureFromStatus(response.status, errorMessageOf(text3), label);
+  throw failureFromStatus(response.status, errorMessageOf(text4), label);
 }
 function streamFailure(error, signal, label) {
   if (signal.aborted) return cancelled();
   if (error instanceof SampleFailure) return error;
-  const failure2 = toSampleFailure(error);
-  return new SampleFailure("upstream_error", `${label}: the answer broke off (${failure2.message}).`);
+  const failure3 = toSampleFailure(error);
+  return new SampleFailure("upstream_error", `${label}: the answer broke off (${failure3.message}).`);
 }
-function parseArguments(text3) {
-  if (!text3.trim()) return {};
+function parseArguments(text4) {
+  if (!text4.trim()) return {};
   try {
-    const value = JSON.parse(text3);
+    const value = JSON.parse(text4);
     return typeof value === "object" && value !== null && !Array.isArray(value) ? value : {};
   } catch {
     return {};
@@ -8658,9 +8883,9 @@ var init_http = __esm({
 
 // packages/model-gateway/src/providers/openai.ts
 function assistantMessage(content, calls) {
-  const message4 = { role: "assistant", content: content || null };
-  if (calls.length) message4.tool_calls = calls.map((call2) => ({ id: call2.id, type: "function", function: { name: call2.name, arguments: JSON.stringify(call2.input) } }));
-  return message4;
+  const message5 = { role: "assistant", content: content || null };
+  if (calls.length) message5.tool_calls = calls.map((call2) => ({ id: call2.id, type: "function", function: { name: call2.name, arguments: JSON.stringify(call2.input) } }));
+  return message5;
 }
 var QUIRKS, OpenAIProvider;
 var init_openai = __esm({
@@ -8745,18 +8970,18 @@ var init_openai = __esm({
       }
       async #read(response, request, onDelta, signal) {
         if (!response.body) throw new SampleFailure("upstream_error", `${this.#label} sent no answer.`);
-        let text3 = "";
+        let text4 = "";
         let refusal = false;
         let finish = null;
         let model = request.model;
-        let usage2;
+        let usage3;
         const calls = /* @__PURE__ */ new Map();
         try {
-          for await (const message4 of readSse2(response.body)) {
-            if (message4.data === "[DONE]") break;
+          for await (const message5 of readSse2(response.body)) {
+            if (message5.data === "[DONE]") break;
             let chunk;
             try {
-              chunk = JSON.parse(message4.data);
+              chunk = JSON.parse(message5.data);
             } catch {
               continue;
             }
@@ -8765,13 +8990,13 @@ var init_openai = __esm({
               throw new SampleFailure("upstream_error", `${this.#label}: ${said}`);
             }
             if (chunk.model) model = chunk.model;
-            if (chunk.usage && typeof chunk.usage.prompt_tokens === "number") usage2 = { input: chunk.usage.prompt_tokens, output: chunk.usage.completion_tokens ?? 0 };
+            if (chunk.usage && typeof chunk.usage.prompt_tokens === "number") usage3 = { input: chunk.usage.prompt_tokens, output: chunk.usage.completion_tokens ?? 0 };
             const choice = chunk.choices?.[0];
             if (!choice) continue;
             const delta = choice.delta;
             if (delta?.refusal) refusal = true;
             if (delta?.content) {
-              text3 += delta.content;
+              text4 += delta.content;
               onDelta(delta.content);
             }
             for (const part of delta?.tool_calls ?? []) {
@@ -8791,11 +9016,11 @@ var init_openai = __esm({
         if (!finish && !refusal) throw new SampleFailure("upstream_error", `${this.#label}: the answer broke off before it ended.`);
         const toolCalls = [...calls.entries()].sort(([a], [b]) => a - b).map(([index, call2]) => ({ id: call2.id || `call_${index}`, name: call2.name, input: parseArguments(call2.arguments) }));
         const stop = refusal || finish === "content_filter" ? "refusal" : finish === "length" ? "length" : toolCalls.length ? "tools" : "end";
-        const result2 = { text: text3, stop, model };
-        if (usage2) result2.usage = usage2;
+        const result2 = { text: text4, stop, model };
+        if (usage3) result2.usage = usage3;
         if (stop === "tools") {
           result2.toolCalls = toolCalls;
-          result2.native = assistantMessage(text3, toolCalls);
+          result2.native = assistantMessage(text4, toolCalls);
         }
         return result2;
       }
@@ -8883,18 +9108,18 @@ var init_gemini = __esm({
       }
       async #read(response, request, onDelta, signal) {
         if (!response.body) throw new SampleFailure("upstream_error", `${this.#label} sent no answer.`);
-        let text3 = "";
+        let text4 = "";
         let finish = null;
         let blocked2 = false;
         let model = request.model;
-        let usage2;
+        let usage3;
         const parts = [];
         const calls = [];
         try {
-          for await (const message4 of readSse2(response.body)) {
+          for await (const message5 of readSse2(response.body)) {
             let chunk;
             try {
-              chunk = JSON.parse(message4.data);
+              chunk = JSON.parse(message5.data);
             } catch {
               continue;
             }
@@ -8902,7 +9127,7 @@ var init_gemini = __esm({
             if (chunk.modelVersion) model = chunk.modelVersion;
             if (chunk.promptFeedback?.blockReason) blocked2 = true;
             if (chunk.usageMetadata && typeof chunk.usageMetadata.promptTokenCount === "number") {
-              usage2 = { input: chunk.usageMetadata.promptTokenCount, output: (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0) };
+              usage3 = { input: chunk.usageMetadata.promptTokenCount, output: (chunk.usageMetadata.candidatesTokenCount ?? 0) + (chunk.usageMetadata.thoughtsTokenCount ?? 0) };
             }
             const candidate = chunk.candidates?.[0];
             for (const part of candidate?.content?.parts ?? []) {
@@ -8910,7 +9135,7 @@ var init_gemini = __esm({
               if (part.functionCall?.name) {
                 calls.push({ id: part.functionCall.id ?? `call_${++callSerial}`, name: part.functionCall.name, input: part.functionCall.args ?? {} });
               } else if (typeof part.text === "string" && part.text && !part.thought) {
-                text3 += part.text;
+                text4 += part.text;
                 onDelta(part.text);
               }
             }
@@ -8920,12 +9145,12 @@ var init_gemini = __esm({
           throw streamFailure(error, signal, this.#label);
         }
         if (signal.aborted) throw streamFailure(null, signal, this.#label);
-        if (blocked2 || finish && DECLINED.has(finish)) return { text: "", stop: "refusal", model, ...usage2 ? { usage: usage2 } : {} };
+        if (blocked2 || finish && DECLINED.has(finish)) return { text: "", stop: "refusal", model, ...usage3 ? { usage: usage3 } : {} };
         if (!finish) throw new SampleFailure("upstream_error", `${this.#label}: the answer broke off before it ended.`);
         if (finish === "MALFORMED_FUNCTION_CALL") throw new SampleFailure("upstream_error", `${this.#label}: the model made a malformed tool call.`);
         const stop = finish === "MAX_TOKENS" ? "length" : calls.length ? "tools" : "end";
-        const result2 = { text: text3, stop, model };
-        if (usage2) result2.usage = usage2;
+        const result2 = { text: text4, stop, model };
+        if (usage3) result2.usage = usage3;
         if (stop === "tools") {
           result2.toolCalls = calls;
           result2.native = parts;
@@ -9003,8 +9228,8 @@ var init_error = __esm({
     AnthropicError = /* @__PURE__ */ (() => {
       class AnthropicError2 extends Error {
         /** @internal */
-        constructor(message4, options) {
-          super(message4, options);
+        constructor(message5, options) {
+          super(message5, options);
           Object.defineProperty(this, "name", { value: new.target._errorName, writable: true, configurable: true });
         }
       }
@@ -9013,8 +9238,8 @@ var init_error = __esm({
     })();
     APIError = /* @__PURE__ */ (() => {
       class APIError2 extends AnthropicError {
-        constructor(status, error, message4, headers, type) {
-          super(`${APIError2.makeMessage(status, error, message4)}`);
+        constructor(status, error, message5, headers, type) {
+          super(`${APIError2.makeMessage(status, error, message5)}`);
           this.status = status;
           this.headers = headers;
           this.requestID = headers?.get("request-id");
@@ -9027,8 +9252,8 @@ var init_error = __esm({
           this.errorCode = typeof errorCode === "string" ? errorCode : null;
           this.details = body.error?.details ?? null;
         }
-        static makeMessage(status, error, message4) {
-          const msg = error?.message ? typeof error.message === "string" ? error.message : JSON.stringify(error.message) : error ? JSON.stringify(error) : message4;
+        static makeMessage(status, error, message5) {
+          const msg = error?.message ? typeof error.message === "string" ? error.message : JSON.stringify(error.message) : error ? JSON.stringify(error) : message5;
           if (status && msg) {
             return `${status} ${msg}`;
           }
@@ -9040,19 +9265,19 @@ var init_error = __esm({
           }
           return "(no status code or body)";
         }
-        static generate(status, errorResponse, message4, headers) {
+        static generate(status, errorResponse, message5, headers) {
           if (!status || !headers) {
-            return new APIConnectionError({ message: message4, cause: castToError(errorResponse) });
+            return new APIConnectionError({ message: message5, cause: castToError(errorResponse) });
           }
           const error = errorResponse;
           const errorClass = STATUS_ERROR_CLASSES.get(status);
           if (errorClass) {
-            return new errorClass(status, error, message4, headers);
+            return new errorClass(status, error, message5, headers);
           }
           if (status >= 500) {
-            return new InternalServerError(status, error, message4, headers);
+            return new InternalServerError(status, error, message5, headers);
           }
-          return new APIError2(status, error, message4, headers);
+          return new APIError2(status, error, message5, headers);
         }
       }
       APIError2._errorName = "APIError";
@@ -9060,8 +9285,8 @@ var init_error = __esm({
     })();
     APIUserAbortError = /* @__PURE__ */ (() => {
       class APIUserAbortError2 extends APIError {
-        constructor({ message: message4 } = {}) {
-          super(void 0, void 0, message4 || "Request was aborted.", void 0);
+        constructor({ message: message5 } = {}) {
+          super(void 0, void 0, message5 || "Request was aborted.", void 0);
         }
       }
       APIUserAbortError2._errorName = "APIUserAbortError";
@@ -9069,8 +9294,8 @@ var init_error = __esm({
     })();
     APIConnectionError = /* @__PURE__ */ (() => {
       class APIConnectionError2 extends APIError {
-        constructor({ message: message4, cause }) {
-          super(void 0, void 0, message4 || "Connection error.", void 0);
+        constructor({ message: message5, cause }) {
+          super(void 0, void 0, message5 || "Connection error.", void 0);
           if (cause)
             this.cause = cause;
         }
@@ -9080,8 +9305,8 @@ var init_error = __esm({
     })();
     APIConnectionTimeoutError = /* @__PURE__ */ (() => {
       class APIConnectionTimeoutError2 extends APIConnectionError {
-        constructor({ message: message4 } = {}) {
-          super({ message: message4 ?? "Request timed out." });
+        constructor({ message: message5 } = {}) {
+          super({ message: message5 ?? "Request timed out." });
         }
       }
       APIConnectionTimeoutError2._errorName = "APIConnectionTimeoutError";
@@ -9089,8 +9314,8 @@ var init_error = __esm({
     })();
     RetryableError = /* @__PURE__ */ (() => {
       class RetryableError2 extends AnthropicError {
-        constructor(message4, { cause } = {}) {
-          super(message4 ?? "Retryable error.");
+        constructor(message5, { cause } = {}) {
+          super(message5 ?? "Retryable error.");
           if (cause !== void 0)
             this.cause = cause;
         }
@@ -9270,9 +9495,9 @@ var init_values = __esm({
       return n;
     };
     CREDENTIAL_OPTIONS = ["apiKey", "authToken", "credentials", "config", "profile"];
-    safeJSON = (text3) => {
+    safeJSON = (text4) => {
       try {
-        return JSON.parse(text3);
+        return JSON.parse(text4);
       } catch (err) {
         return void 0;
       }
@@ -10777,11 +11002,11 @@ function defaultLogger() {
   }
   return cachedDefaultLogger;
 }
-function debugLogRequestDetails(logger, message4, details) {
+function debugLogRequestDetails(logger, message5, details) {
   if (logger.debug === noop) {
     return;
   }
-  logger.debug(message4, formatRequestDetails(details));
+  logger.debug(message5, formatRequestDetails(details));
 }
 var defaultLogLevel, levelNumbers, parseLogLevel, noopLogger, cachedLoggers, lastEnvLevel, cachedDefaultLogger, formatRequestDetails;
 var init_log = __esm({
@@ -10846,7 +11071,7 @@ async function* _iterSSEMessages(response, controller) {
     throw new AnthropicError(`Attempted to iterate over a response with no body`);
   }
   const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
-  let text3 = "";
+  let text4 = "";
   let endsWithCR = false;
   let event = null;
   let data = [];
@@ -10881,39 +11106,39 @@ async function* _iterSSEMessages(response, controller) {
     if (chunk == null)
       continue;
     const decoded = decoder.decode(typeof chunk === "string" ? encodeUTF8(chunk) : chunk, { stream: true });
-    text3 += decoded;
+    text4 += decoded;
     if (!endsWithCR && !decoded.includes("\n") && !decoded.includes("\r"))
       continue;
     let start = 0;
-    if (!text3.includes("\r")) {
+    if (!text4.includes("\r")) {
       let end;
-      while ((end = text3.indexOf("\n", start)) !== -1) {
-        const sse = takeLine(text3.slice(start, end));
+      while ((end = text4.indexOf("\n", start)) !== -1) {
+        const sse = takeLine(text4.slice(start, end));
         start = end + 1;
         if (sse)
           yield sse;
       }
     } else {
-      for (let i = 0; i < text3.length; i++) {
-        const char = text3[i];
+      for (let i = 0; i < text4.length; i++) {
+        const char = text4[i];
         if (char !== "\n" && char !== "\r")
           continue;
-        if (char === "\r" && i + 1 === text3.length)
+        if (char === "\r" && i + 1 === text4.length)
           break;
-        const sse = takeLine(text3.slice(start, i));
-        if (char === "\r" && text3[i + 1] === "\n")
+        const sse = takeLine(text4.slice(start, i));
+        if (char === "\r" && text4[i + 1] === "\n")
           i++;
         start = i + 1;
         if (sse)
           yield sse;
       }
     }
-    text3 = text3.slice(start);
-    endsWithCR = text3.endsWith("\r");
+    text4 = text4.slice(start);
+    endsWithCR = text4.endsWith("\r");
   }
-  text3 += decoder.decode();
-  if (text3) {
-    for (const line of text3.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
+  text4 += decoder.decode();
+  if (text4) {
+    for (const line of text4.replace(/\r$/, "").split(/\r\n|[\n\r]/)) {
       const sse = takeLine(line);
       if (sse)
         yield sse;
@@ -11354,11 +11579,11 @@ function headerValue(value, type) {
 }
 function serverAttributes(url) {
   try {
-    const { hostname, port, protocol } = new URL(url);
+    const { hostname: hostname2, port, protocol } = new URL(url);
     return {
       // `URL.hostname` keeps an IPv6 literal's brackets, which delimit it in a URL;
       // `server.address` is the bare address.
-      [ATTR_SERVER_ADDRESS]: hostname.replace(/^\[(.*)\]$/, "$1"),
+      [ATTR_SERVER_ADDRESS]: hostname2.replace(/^\[(.*)\]$/, "$1"),
       [ATTR_SERVER_PORT]: port ? Number(port) : protocol === "http:" ? 80 : 443
     };
   } catch {
@@ -12083,8 +12308,8 @@ async function defaultParseResponse(client, props) {
       const json = await response.json();
       return addResponseIDs(json, response);
     }
-    const text3 = await response.text();
-    return text3;
+    const text4 = await response.text();
+    return text4;
   })().finally(() => {
     if (!props.options.stream && !props.options.__binaryResponse) {
       releaseRequestSignal(props.controller);
@@ -12262,7 +12487,7 @@ function setMessageContentAttributes(call2, body, output, limit2) {
     // An empty list sets no attribute.
     [ATTR_GEN_AI_REQUEST_STOP_SEQUENCES]: body.stop_sequences?.length ? [...body.stop_sequences] : void 0,
     [ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]: body.system === void 0 ? void 0 : contentParts(body.system),
-    [ATTR_GEN_AI_INPUT_MESSAGES]: body.messages.map((message4) => ({ role: message4.role, parts: contentParts(message4.content) })),
+    [ATTR_GEN_AI_INPUT_MESSAGES]: body.messages.map((message5) => ({ role: message5.role, parts: contentParts(message5.content) })),
     [ATTR_GEN_AI_OUTPUT_MESSAGES]: output === void 0 ? void 0 : [{ role: "assistant", parts: contentParts(output) }]
   }, limit2);
   if (output === void 0) {
@@ -12380,8 +12605,8 @@ function setContentAttributes(span, attributes, limit2) {
   };
   const values = {};
   const blocks = toolResult?.map((block) => JSON.stringify(block));
-  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text3) => sum + text3.length + 1, 2) + serialize(others, values) + serialize(messages, values);
-  const sizeOf = 3 * length <= limit2 ? (text3) => 3 * text3.length : utf8Length;
+  const length = [...stopSequences ?? [], ...blocks ?? []].reduce((sum, text4) => sum + text4.length + 1, 2) + serialize(others, values) + serialize(messages, values);
+  const sizeOf = 3 * length <= limit2 ? (text4) => 3 * text4.length : utf8Length;
   const sizeOfMessages = () => Object.keys(messages).reduce((sum, key) => sum + sizeOf(values[key] ?? ""), 0);
   const stopSequencesSize = stopSequences?.reduce((sum, each) => sum + sizeOf(each), 0) ?? 0;
   const keepsStopSequences = stopSequences !== void 0 && stopSequencesSize <= limit2;
@@ -12432,7 +12657,7 @@ function serialize(attributes, values) {
   return length;
 }
 function withoutFirstParts(attributes, excess) {
-  const withOwnParts = (messages) => messages?.map((message4) => ({ ...message4, parts: [...message4.parts] }));
+  const withOwnParts = (messages) => messages?.map((message5) => ({ ...message5, parts: [...message5.parts] }));
   const instructions = attributes[ATTR_GEN_AI_SYSTEM_INSTRUCTIONS]?.slice();
   const input = withOwnParts(attributes[ATTR_GEN_AI_INPUT_MESSAGES]);
   const output = withOwnParts(attributes[ATTR_GEN_AI_OUTPUT_MESSAGES]);
@@ -12500,15 +12725,15 @@ function truncateToolResultContent(blocks, limit2, sizeOf) {
   }
   return { json: "[" + kept.join(",") + "]", size: size2, truncated: kept.length < blocks.length };
 }
-function utf8Length(text3) {
+function utf8Length(text4) {
   let size2 = 0;
-  for (let index = 0; index < text3.length; index++) {
-    const unit = text3.charCodeAt(index);
+  for (let index = 0; index < text4.length; index++) {
+    const unit = text4.charCodeAt(index);
     if (unit < 128) {
       size2 += 1;
     } else if (unit < 2048) {
       size2 += 2;
-    } else if (unit >= 55296 && unit < 56320 && (text3.charCodeAt(index + 1) & 64512) === 56320) {
+    } else if (unit >= 55296 && unit < 56320 && (text4.charCodeAt(index + 1) & 64512) === 56320) {
       size2 += 4;
       index++;
     } else {
@@ -12524,28 +12749,28 @@ var init_content = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/lib/internal/tracing/response.mjs
-function setUsageSumAttributes(span, usage2, complete2) {
-  if (!isObj(usage2)) {
+function setUsageSumAttributes(span, usage3, complete2) {
+  if (!isObj(usage3)) {
     return;
   }
-  if (typeof usage2["input_tokens"] === "number") {
-    span.setAttribute(ATTR_GEN_AI_USAGE_INPUT_TOKENS, inputTokens(usage2));
+  if (typeof usage3["input_tokens"] === "number") {
+    span.setAttribute(ATTR_GEN_AI_USAGE_INPUT_TOKENS, inputTokens(usage3));
   }
   if (!complete2) {
     return;
   }
-  const iterations = Array.isArray(usage2["iterations"]) ? usage2["iterations"] : [];
+  const iterations = Array.isArray(usage3["iterations"]) ? usage3["iterations"] : [];
   const compactions = iterations.filter((each) => isObj(each) && each["type"] === "compaction");
   if (compactions.length > 0) {
     span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_INPUT_TOKENS, compactions.reduce((sum, each) => sum + inputTokens(each), 0));
     span.setAttribute(ATTR_ANTHROPIC_USAGE_COMPACTION_OUTPUT_TOKENS, compactions.reduce((sum, each) => sum + count(each, "output_tokens"), 0));
   }
 }
-function inputTokens(usage2) {
-  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count(usage2, name), 0);
+function inputTokens(usage3) {
+  return INPUT_TOKEN_COUNTS.reduce((sum, name) => sum + count(usage3, name), 0);
 }
-function count(usage2, name) {
-  const value = usage2[name];
+function count(usage3, name) {
+  const value = usage3[name];
   return typeof value === "number" ? value : 0;
 }
 var INPUT_TOKEN_COUNTS;
@@ -12664,12 +12889,12 @@ var init_headers2 = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/lib/internal/tracing/streaming.mjs
-function recordStreamedMessageContent(client, call2, body, message4) {
+function recordStreamedMessageContent(client, call2, body, message5) {
   if (!call2.span.isRecording() || client.openTelemetry.traces.contentMode !== "content") {
     return;
   }
   try {
-    setMessageContentAttributes(call2, body, message4.content, client.openTelemetry.traces.maxContentBytes);
+    setMessageContentAttributes(call2, body, message5.content, client.openTelemetry.traces.maxContentBytes);
   } catch (problem) {
     loggerFor(client).debug("could not record the streamed message on its span", problem);
   }
@@ -12689,8 +12914,8 @@ function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
   setResponseHeaderAttributes(span, props.response);
   const call2 = props.options.__span;
   const startTime = call2?.startTime;
-  let message4;
-  let usage2;
+  let message5;
+  let usage3;
   let sawDelta = false;
   let sawMessageDelta = false;
   let sawStop = false;
@@ -12700,33 +12925,33 @@ function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
         switch (event.type) {
           case "message_start": {
             const atStart = { ...event.message };
-            usage2 = { ...event.message.usage };
-            message4 = {};
+            usage3 = { ...event.message.usage };
+            message5 = {};
             for (const [, [name]] of SPAN_ATTRIBUTES[call2?.name ?? ""]?.response ?? []) {
               if (name !== void 0 && name !== "usage") {
-                message4[name] = atStart[name];
+                message5[name] = atStart[name];
               }
             }
             break;
           }
           case "content_block_start": {
             const block = event.content_block;
-            if (message4 && isObj(block) && block["type"] === "fallback" && isObj(block["to"])) {
-              message4["model"] = block["to"]["model"];
+            if (message5 && isObj(block) && block["type"] === "fallback" && isObj(block["to"])) {
+              message5["model"] = block["to"]["model"];
             }
             break;
           }
           case "message_delta":
-            if (message4 && usage2) {
+            if (message5 && usage3) {
               const totals = isObj(event.usage) ? event.usage : {};
-              usage2["output_tokens"] = totals["output_tokens"];
+              usage3["output_tokens"] = totals["output_tokens"];
               for (const name of TOTALS_IN_MESSAGE_DELTA) {
                 if (totals[name] != null) {
-                  usage2[name] = totals[name];
+                  usage3[name] = totals[name];
                 }
               }
               if (event.delta.stop_reason != null) {
-                message4["stop_reason"] = event.delta.stop_reason;
+                message5["stop_reason"] = event.delta.stop_reason;
               }
               sawMessageDelta = true;
             }
@@ -12751,28 +12976,28 @@ function endMessagesCreateSpanWhenStreamEnds(client, span, stream2, props) {
     },
     onEnd(end) {
       try {
-        if (message4 && usage2 && call2) {
+        if (message5 && usage3 && call2) {
           const complete2 = sawMessageDelta || sawStop;
-          let response = { ...message4, usage: usage2 };
+          let response = { ...message5, usage: usage3 };
           if (!complete2) {
             for (const path4 of FINAL_FROM_MESSAGE_DELTA) {
               response = without(response, path4);
             }
           }
           setResponseAttributes(span, call2.name, response);
-          setUsageSumAttributes(span, usage2, complete2);
+          setUsageSumAttributes(span, usage3, complete2);
         }
       } catch (problem) {
         loggerFor(client).debug("could not record the stream on its span", problem);
       }
-      const failure2 = call2?.failure;
-      if (!sawStop && call2?.streamed && failure2 === void 0) {
+      const failure3 = call2?.failure;
+      if (!sawStop && call2?.streamed && failure3 === void 0) {
         recordStreamedMessageContent(client, call2, call2.streamed.body, call2.streamed.message);
       }
       if (end.reason === "failed") {
         setErrorStatus(span, end.error);
-      } else if (failure2 !== void 0) {
-        setErrorStatus(span, failure2, "client_error");
+      } else if (failure3 !== void 0) {
+        setErrorStatus(span, failure3, "client_error");
       } else if (end.reason === "completed") {
         if (sawStop) {
           span.setStatus({ code: SpanStatusCode.OK });
@@ -12890,11 +13115,11 @@ function collectStainlessHelpers(tools2, messages) {
     }
   }
   if (messages) {
-    for (const message4 of messages) {
-      if (wasCreatedByStainlessHelper(message4)) {
-        helpers.add(message4[SDK_HELPER_SYMBOL]);
+    for (const message5 of messages) {
+      if (wasCreatedByStainlessHelper(message5)) {
+        helpers.add(message5[SDK_HELPER_SYMBOL]);
       }
-      const content = message4.content;
+      const content = message5.content;
       if (Array.isArray(content)) {
         for (const block of content) {
           if (wasCreatedByStainlessHelper(block)) {
@@ -15250,16 +15475,16 @@ var require_dist = __commonJS({
     var timing_safe_equal_1 = require_timing_safe_equal();
     var WEBHOOK_TOLERANCE_IN_SECONDS = 5 * 60;
     var ExtendableError = class _ExtendableError extends Error {
-      constructor(message4) {
-        super(message4);
+      constructor(message5) {
+        super(message5);
         Object.setPrototypeOf(this, _ExtendableError.prototype);
         this.name = "ExtendableError";
-        this.stack = new Error(message4).stack;
+        this.stack = new Error(message5).stack;
       }
     };
     var WebhookVerificationError = class _WebhookVerificationError extends ExtendableError {
-      constructor(message4) {
-        super(message4);
+      constructor(message5) {
+        super(message5);
         Object.setPrototypeOf(this, _WebhookVerificationError.prototype);
         this.name = "WebhookVerificationError";
       }
@@ -16305,12 +16530,12 @@ var init_ToolError = __esm({
     ToolError = /* @__PURE__ */ (() => {
       class ToolError2 extends Error {
         constructor(content) {
-          const message4 = typeof content === "string" ? content : content.map((block) => {
+          const message5 = typeof content === "string" ? content : content.map((block) => {
             if (block.type === "text")
               return block.text;
             return `[${block.type}]`;
           }).join(" ");
-          super(message4);
+          super(message5);
           this.name = "ToolError";
           this.content = content;
         }
@@ -16321,11 +16546,11 @@ var init_ToolError = __esm({
 });
 
 // node_modules/@anthropic-ai/sdk/lib/internal/toolsets/sanitize.mjs
-function wellFormed(text3) {
-  return text3.replace(LONE_SURROGATE_RE, "�");
+function wellFormed(text4) {
+  return text4.replace(LONE_SURROGATE_RE, "�");
 }
-function oneLine2(text3, limit2 = FIELD_MAX) {
-  return cutPoints(wellFormed(text3).replace(CONTROL_RE, " ").trim(), limit2);
+function oneLine2(text4, limit2 = FIELD_MAX) {
+  return cutPoints(wellFormed(text4).replace(CONTROL_RE, " ").trim(), limit2);
 }
 function logSafe(name) {
   return oneLine2(name, LOG_MAX);
@@ -16339,18 +16564,18 @@ function thrownErrorText(e) {
 function errorText(error) {
   return cutPoints(wellFormed(thrownErrorText(error)), FIELD_MAX);
 }
-function cutPoints(text3, limit2) {
-  if (text3.length <= limit2)
-    return text3;
+function cutPoints(text4, limit2) {
+  if (text4.length <= limit2)
+    return text4;
   let end = 0;
   let points = 0;
-  for (const ch of text3) {
+  for (const ch of text4) {
     if (points === limit2)
       break;
     points += 1;
     end += ch.length;
   }
-  return text3.slice(0, end);
+  return text4.slice(0, end);
 }
 function errorTextContent(content) {
   if (typeof content === "string")
@@ -18054,8 +18279,8 @@ var init_memories = __esm({
     DELETE_CAP_CEILING = 50;
     SessionMemoryError = /* @__PURE__ */ (() => {
       class SessionMemoryError2 extends AnthropicError {
-        constructor(message4, cause) {
-          super(message4);
+        constructor(message5, cause) {
+          super(message5);
           if (cause !== void 0)
             this.cause = cause;
         }
@@ -18994,15 +19219,15 @@ function betaEditTool(ctx) {
           throw e;
         throw new ToolError(`edit: ${fsErrorMessage(e, file_path)}`);
       }
-      const count3 = data.split(old_string).length - 1;
-      if (count3 === 0)
+      const count4 = data.split(old_string).length - 1;
+      if (count4 === 0)
         throw new ToolError(`edit: old_string not found in ${file_path}`);
       let updated;
       if (replace_all) {
         updated = data.split(old_string).join(new_string);
       } else {
-        if (count3 > 1)
-          throw new ToolError(`edit: old_string appears ${count3} times in ${file_path} (must be unique)`);
+        if (count4 > 1)
+          throw new ToolError(`edit: old_string appears ${count4} times in ${file_path} (must be unique)`);
         updated = data.replace(old_string, () => new_string);
       }
       try {
@@ -19010,7 +19235,7 @@ function betaEditTool(ctx) {
       } catch (e) {
         throw new ToolError(`edit: write: ${fsErrorMessage(e, file_path)}`);
       }
-      return `edited ${file_path} (${replace_all ? count3 : 1} replacement(s))`;
+      return `edited ${file_path} (${replace_all ? count4 : 1} replacement(s))`;
     }
   });
 }
@@ -21502,12 +21727,12 @@ var init_data = __esm({
 function getOutputFormat(params) {
   return params?.output_format ?? params?.output_config?.format;
 }
-function maybeParseBetaMessage(message4, params, opts) {
+function maybeParseBetaMessage(message5, params, opts) {
   const outputFormat = getOutputFormat(params);
   if (!params || !("parse" in (outputFormat ?? {}))) {
     return {
-      ...message4,
-      content: message4.content.map((block) => {
+      ...message5,
+      content: message5.content.map((block) => {
         if (block.type === "text") {
           const parsedBlock = Object.defineProperty({ ...block }, "parsed_output", {
             value: null,
@@ -21526,11 +21751,11 @@ function maybeParseBetaMessage(message4, params, opts) {
       parsed_output: null
     };
   }
-  return parseBetaMessage(message4, params, opts);
+  return parseBetaMessage(message5, params, opts);
 }
-function parseBetaMessage(message4, params, opts) {
+function parseBetaMessage(message5, params, opts) {
   let firstParsedOutput = null;
-  const content = message4.content.map((block) => {
+  const content = message5.content.map((block) => {
     if (block.type === "text") {
       const parsedOutput = parseBetaOutputFormat(params, block.text);
       if (firstParsedOutput === null) {
@@ -21551,7 +21776,7 @@ function parseBetaMessage(message4, params, opts) {
     return block;
   });
   return {
-    ...message4,
+    ...message5,
     content,
     parsed_output: firstParsedOutput
   };
@@ -22034,8 +22259,8 @@ var init_BetaMessageStream = __esm({
             logger,
             client
           });
-          for (const message4 of params.messages) {
-            runner._addMessageParam(message4);
+          for (const message5 of params.messages) {
+            runner._addMessageParam(message5);
           }
           __classPrivateFieldSet(runner, _BetaMessageStream_params, { ...params, stream: true }, "f");
           runner._run(() => runner._createMessage((body, options2) => messages.create(body, options2), { ...params, stream: true }, { ...options, headers: { ...options?.headers, [STAINLESS_HELPER_METHOD_HEADER]: "stream" } }));
@@ -22046,8 +22271,8 @@ var init_BetaMessageStream = __esm({
          * called once the request has ended, whether or not it failed, before the final events fire.
          */
         _start(create, params, options, onRequestEnd) {
-          for (const message4 of params.messages) {
-            this._addMessageParam(message4);
+          for (const message5 of params.messages) {
+            this._addMessageParam(message5);
           }
           const client = __classPrivateFieldGet(this, _BetaMessageStream_client, "f");
           __classPrivateFieldSet(this, _BetaMessageStream_client, void 0, "f");
@@ -22065,13 +22290,13 @@ var init_BetaMessageStream = __esm({
             this._emit("end");
           }, __classPrivateFieldGet(this, _BetaMessageStream_handleError, "f"));
         }
-        _addMessageParam(message4) {
-          this.messages.push(message4);
+        _addMessageParam(message5) {
+          this.messages.push(message5);
         }
-        _addMessage(message4, emit = true) {
-          this.receivedMessages.push(message4);
+        _addMessage(message5, emit = true) {
+          this.receivedMessages.push(message5);
           if (emit) {
-            this._emit("message", message4);
+            this._emit("message", message5);
           }
         }
         async _createMessage(create, params, options) {
@@ -22624,8 +22849,8 @@ var init_errors3 = __esm({
     init_error();
     ToolsetUsageError = /* @__PURE__ */ (() => {
       class ToolsetUsageError2 extends AnthropicError {
-        constructor(message4, options) {
-          super(message4);
+        constructor(message5, options) {
+          super(message5);
           if (options && "cause" in options)
             this.cause = options.cause;
         }
@@ -32816,15 +33041,15 @@ function withoutCacheControl(value) {
   return copy;
 }
 function startsWith(messages, prefix) {
-  return prefix.length <= messages.length && prefix.every((message4, i) => sameMessage(message4, messages[i]));
+  return prefix.length <= messages.length && prefix.every((message5, i) => sameMessage(message5, messages[i]));
 }
 function sameMessage(a, b) {
   const [left, right] = [toMessageParam(a), toMessageParam(b)];
   const keys = Object.keys({ ...left, ...right });
   return keys.every((key) => left[key] === right[key] || JSON.stringify(left[key]) === JSON.stringify(right[key]));
 }
-function toMessageParam(message4) {
-  return "id" in message4 ? { role: message4.role, content: message4.content } : message4;
+function toMessageParam(message5) {
+  return "id" in message5 ? { role: message5.role, content: message5.content } : message5;
 }
 function toMessageList(input) {
   if (input === void 0)
@@ -32900,10 +33125,10 @@ var init_ThreadState = __esm({
             __classPrivateFieldGet(this, _ThreadState_turn, "f").deferredMessages.push(...messages);
             return;
           }
-          for (const message4 of messages) {
-            if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_repeatsLastReply).call(this, message4))
+          for (const message5 of messages) {
+            if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_repeatsLastReply).call(this, message5))
               continue;
-            __classPrivateFieldGet(this, _ThreadState_staged, "f").push({ param: toMessageParam(message4), reply: null });
+            __classPrivateFieldGet(this, _ThreadState_staged, "f").push({ param: toMessageParam(message5), reply: null });
           }
         }
         /** Apply the given request fields and request options to all later turns. */
@@ -32970,12 +33195,12 @@ var init_ThreadState = __esm({
           }
           __classPrivateFieldSet(this, _ThreadState_staged, [], "f");
           const replies = new Map(entries.filter((entry2) => entry2.reply).map((entry2) => [entry2.param.content, entry2]));
-          for (const message4 of messages.slice(__classPrivateFieldGet(this, _ThreadState_stored, "f").length)) {
-            if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_repeatsLastReply).call(this, message4))
+          for (const message5 of messages.slice(__classPrivateFieldGet(this, _ThreadState_stored, "f").length)) {
+            if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_repeatsLastReply).call(this, message5))
               continue;
             __classPrivateFieldGet(this, _ThreadState_staged, "f").push({
-              ...replies.get(message4.content) ?? { reply: null },
-              param: toMessageParam(message4)
+              ...replies.get(message5.content) ?? { reply: null },
+              param: toMessageParam(message5)
             });
           }
         }
@@ -33060,26 +33285,26 @@ var init_ThreadState = __esm({
          * Record `message` as the reply of `turn`, for the next turn to continue from. The server does not store a reply
          * that a fallback model wrote, so the turn after one starts a new thread.
          */
-        recordReply(turn, message4) {
-          if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_dropsRefusedTurn).call(this, message4))
+        recordReply(turn, message5) {
+          if (__classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_dropsRefusedTurn).call(this, message5))
             return;
-          __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_storeTurn).call(this, message4, { partial: false });
+          __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_storeTurn).call(this, message5, { partial: false });
           if (__classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "create") {
             __classPrivateFieldSet(this, _ThreadState_fields, { ...__classPrivateFieldGet(this, _ThreadState_fields, "f"), ...turn.ownCreateOnly }, "f");
           }
           if (this.threading) {
             __classPrivateFieldSet(this, _ThreadState_anchor, {
               type: "continue",
-              previousMessageId: message4.id,
+              previousMessageId: message5.id,
               createdWith: turn.createOnly,
               replacesLostThread: __classPrivateFieldGet(this, _ThreadState_anchor, "f").type === "create" && __classPrivateFieldGet(this, _ThreadState_anchor, "f").replacesLostThread
             }, "f");
-            if (message4.usage.iterations?.some((iteration) => iteration.type === "fallback_message")) {
+            if (message5.usage.iterations?.some((iteration) => iteration.type === "fallback_message")) {
               __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_startNewThread).call(this, "fallback_message");
             }
           }
-          if (message4.container) {
-            __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_adoptContainer).call(this, message4.container.id);
+          if (message5.container) {
+            __classPrivateFieldGet(this, _ThreadState_instances, "m", _ThreadState_adoptContainer).call(this, message5.container.id);
           }
         }
         /**
@@ -33092,7 +33317,7 @@ var init_ThreadState = __esm({
           let stored = anchor.type === "continue" ? [] : __classPrivateFieldGet(this, _ThreadState_stored, "f").map((entry2) => entry2.param);
           if (anchor.type !== "never_threaded") {
             const answered = __classPrivateFieldGet(this, _ThreadState_stored, "f").map((entry2) => entry2.reply !== null).lastIndexOf(true) + 1;
-            stored = stored.map((message4, i) => i < answered ? withoutCacheControl(message4) : message4);
+            stored = stored.map((message5, i) => i < answered ? withoutCacheControl(message5) : message5);
           }
           const params = {
             ...turn.fields,
@@ -33123,11 +33348,11 @@ var init_ThreadState = __esm({
           }
         }
         return null;
-      }, _ThreadState_repeatsLastReply = function _ThreadState_repeatsLastReply2(message4) {
-        if ("id" in message4)
-          return message4.id === __classPrivateFieldGet(this, _ThreadState_instances, "a", _ThreadState_lastReply_get)?.id;
+      }, _ThreadState_repeatsLastReply = function _ThreadState_repeatsLastReply2(message5) {
+        if ("id" in message5)
+          return message5.id === __classPrivateFieldGet(this, _ThreadState_instances, "a", _ThreadState_lastReply_get)?.id;
         const last = __classPrivateFieldGet(this, _ThreadState_staged, "f").at(-1) ?? __classPrivateFieldGet(this, _ThreadState_stored, "f").at(-1);
-        return last?.reply != null && sameMessage(message4, last.param);
+        return last?.reply != null && sameMessage(message5, last.param);
       }, _ThreadState_startNewThread = function _ThreadState_startNewThread2(reason) {
         __classPrivateFieldGet(this, _ThreadState_logger, "f").info(`Replaying the full message history under a new thread: reason=${reason} previous_message_id=${this.previousMessageId}`);
         __classPrivateFieldSet(this, _ThreadState_anchor, { type: "create", replacesLostThread: reason === "thread_not_found" }, "f");
@@ -33210,7 +33435,7 @@ var init_tool_runner_params = __esm({
 
 // node_modules/@anthropic-ai/sdk/lib/tools/BetaToolRunner.mjs
 function sameMessages(a, b) {
-  return a.length === b.length && a.every((message4, i) => sameMessage(message4, b[i]));
+  return a.length === b.length && a.every((message5, i) => sameMessage(message5, b[i]));
 }
 function rejectCompactionParam(params) {
   if ("compaction" in params && params.compaction != null) {
@@ -33257,16 +33482,16 @@ function turnParams(thread) {
   return tools2 ? { tools: tools2.map(toolDefinition) } : {};
 }
 function withToolDefinitions(messages) {
-  return messages.map((message4) => {
-    if (message4.role !== "system" || !Array.isArray(message4.content)) {
-      return message4;
+  return messages.map((message5) => {
+    if (message5.role !== "system" || !Array.isArray(message5.content)) {
+      return message5;
     }
-    const content = message4.content.map((block) => block.type === "tool_addition" && block.tool.type === "tool_definition" ? { ...block, tool: { ...block.tool, definition: toolDefinition(block.tool.definition) } } : block);
-    return { ...message4, content };
+    const content = message5.content.map((block) => block.type === "tool_addition" && block.tool.type === "tool_definition" ? { ...block, tool: { ...block.tool, definition: toolDefinition(block.tool.definition) } } : block);
+    return { ...message5, content };
   });
 }
-function addsRunnableTool(message4) {
-  return message4.role === "system" && Array.isArray(message4.content) && message4.content.some((block) => block.type === "tool_addition" && block.tool.type === "tool_definition" && "run" in block.tool.definition);
+function addsRunnableTool(message5) {
+  return message5.role === "system" && Array.isArray(message5.content) && message5.content.some((block) => block.type === "tool_addition" && block.tool.type === "tool_definition" && "run" in block.tool.definition);
 }
 async function generateToolResponse(params, runnable, available, lastMessage, requestOptions, calls, client, toolOtelContext) {
   if (!lastMessage || lastMessage.role !== "assistant" || !lastMessage.content || typeof lastMessage.content === "string") {
@@ -33356,17 +33581,17 @@ async function runToolCall(runnable, available, toolUse, requestOptions, client,
 }
 function lastAssistantMessage(messages) {
   for (let i = messages.length - 1; i >= 0; i--) {
-    const message4 = messages[i];
-    if (message4.role === "assistant")
-      return message4;
-    if (message4.role === "user" && Array.isArray(message4.content) && message4.content.some((block) => block.type === "tool_result")) {
+    const message5 = messages[i];
+    if (message5.role === "assistant")
+      return message5;
+    if (message5.role === "user" && Array.isArray(message5.content) && message5.content.some((block) => block.type === "tool_result")) {
       return void 0;
     }
   }
   return void 0;
 }
-function hasToolUse(message4) {
-  return Array.isArray(message4?.content) && message4.content.some((block) => block.type === "tool_use");
+function hasToolUse(message5) {
+  return Array.isArray(message5?.content) && message5.content.some((block) => block.type === "tool_use");
 }
 function definitionFamily(tool2) {
   return (tool2.type ?? "custom").replace(/_\d{8}$/, "").replace(/_toolset$/, "");
@@ -33556,9 +33781,9 @@ var init_BetaToolRunner = __esm({
                 const next = await __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_withToolRunnerSpan).call(this, async () => {
                   let toAnswer;
                   if (!__classPrivateFieldGet(this, _BetaToolRunner_mutated, "f")) {
-                    const message4 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f");
-                    const nextStep = determineNextStepFromStopReason(message4.stop_reason);
-                    __classPrivateFieldSet(this, _BetaToolRunner_lastStopReason, message4.stop_reason, "f");
+                    const message5 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f");
+                    const nextStep = determineNextStepFromStopReason(message5.stop_reason);
+                    __classPrivateFieldSet(this, _BetaToolRunner_lastStopReason, message5.stop_reason, "f");
                     if (nextStep === "stop") {
                       return "stop";
                     }
@@ -33578,7 +33803,7 @@ var init_BetaToolRunner = __esm({
                   const toolMessage = await __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_generateToolResponse).call(this, toAnswer, __classPrivateFieldGet(this, _BetaToolRunner_options, "f").signal, __classPrivateFieldGet(this, _BetaToolRunner_toolRunnerOtelContext, "f"));
                   if (toolMessage) {
                     const history = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages;
-                    const answered = history.map((message4) => message4.role).lastIndexOf("assistant") + 1;
+                    const answered = history.map((message5) => message5.role).lastIndexOf("assistant") + 1;
                     __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.setMessages([
                       ...history.slice(0, answered),
                       toolMessage,
@@ -33664,11 +33889,11 @@ var init_BetaToolRunner = __esm({
          */
         async generateToolResponse(signal = __classPrivateFieldGet(this, _BetaToolRunner_options, "f").signal) {
           const callerOtelContext = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._client._tracer ? context.active() : void 0;
-          const message4 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f") ?? __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages.at(-1);
-          if (!message4) {
+          const message5 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f") ?? __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages.at(-1);
+          if (!message5) {
             return null;
           }
-          return __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_generateToolResponse).call(this, message4, signal, callerOtelContext);
+          return __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_generateToolResponse).call(this, message5, signal, callerOtelContext);
         }
         /**
          * Hold a tool call of the current reply until you are done with the reply, which is when it runs without
@@ -33983,10 +34208,10 @@ var init_BetaToolRunner = __esm({
         const summarized = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages.length;
         try {
           yield* __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_send).call(this, thread);
-          const message4 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f");
-          if (message4.content.some((block) => block.type === "compaction" && block.content)) {
+          const message5 = await __classPrivateFieldGet(this, _BetaToolRunner_message, "f");
+          if (message5.content.some((block) => block.type === "compaction" && block.content)) {
             __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_recordRemovalsFromHistory).call(this);
-            const response = { role: message4.role, content: message4.content };
+            const response = { role: message5.role, content: message5.content };
             const appended = __classPrivateFieldGet(this, _BetaToolRunner_thread, "f").messages.slice(summarized).filter((m) => !sameMessage(m, response));
             __classPrivateFieldGet(this, _BetaToolRunner_thread, "f")._state.setMessages([response, ...appended]);
           } else {
@@ -34020,14 +34245,14 @@ var init_BetaToolRunner = __esm({
         return runnable;
       }, _BetaToolRunner_availableToolNames = function _BetaToolRunner_availableToolNames2() {
         const available = new Set(__classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_runnableTools).call(this).keys());
-        for (const message4 of [...this.params.messages, __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_pendingToolChangesMessage).call(this)]) {
-          if (!Array.isArray(message4.content)) {
+        for (const message5 of [...this.params.messages, __classPrivateFieldGet(this, _BetaToolRunner_instances, "m", _BetaToolRunner_pendingToolChangesMessage).call(this)]) {
+          if (!Array.isArray(message5.content)) {
             continue;
           }
-          for (const block of message4.content) {
-            if (message4.role === "system") {
+          for (const block of message5.content) {
+            if (message5.role === "system") {
               applyToolChange(block, available);
-            } else if (message4.role === "assistant" && block.type === "compaction") {
+            } else if (message5.role === "assistant" && block.type === "compaction") {
               for (const change of block.tool_changes ?? []) {
                 applyToolChange(change, available);
               }
@@ -34334,7 +34559,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
               options?.headers
             ])
           };
-          return this.create(params, options).then((message4) => parseBetaMessage(message4, params, { logger: this._client.logger ?? console }));
+          return this.create(params, options).then((message5) => parseBetaMessage(message5, params, { logger: this._client.logger ?? console }));
         }
         /**
          * Create a Message stream
@@ -34667,12 +34892,12 @@ var init_messages_request = __esm({
 function getOutputFormat2(params) {
   return params?.output_config?.format;
 }
-function maybeParseMessage(message4, params, opts) {
+function maybeParseMessage(message5, params, opts) {
   const outputFormat = getOutputFormat2(params);
   if (!params || !("parse" in (outputFormat ?? {}))) {
     return {
-      ...message4,
-      content: message4.content.map((block) => {
+      ...message5,
+      content: message5.content.map((block) => {
         if (block.type === "text") {
           const parsedBlock = Object.defineProperty({ ...block }, "parsed_output", {
             value: null,
@@ -34685,11 +34910,11 @@ function maybeParseMessage(message4, params, opts) {
       parsed_output: null
     };
   }
-  return parseMessage(message4, params, opts);
+  return parseMessage(message5, params, opts);
 }
-function parseMessage(message4, params, opts) {
+function parseMessage(message5, params, opts) {
   let firstParsedOutput = null;
-  const content = message4.content.map((block) => {
+  const content = message5.content.map((block) => {
     if (block.type === "text") {
       const parsedOutput = parseOutputFormat(params, block.text);
       if (firstParsedOutput === null) {
@@ -34704,7 +34929,7 @@ function parseMessage(message4, params, opts) {
     return block;
   });
   return {
-    ...message4,
+    ...message5,
     content,
     parsed_output: firstParsedOutput
   };
@@ -34860,8 +35085,8 @@ var init_MessageStream = __esm({
         }
         static createMessage(messages, params, options, { logger, client } = {}) {
           const runner = new MessageStream2(params, { logger, client });
-          for (const message4 of params.messages) {
-            runner._addMessageParam(message4);
+          for (const message5 of params.messages) {
+            runner._addMessageParam(message5);
           }
           __classPrivateFieldSet(runner, _MessageStream_params, { ...params, stream: true }, "f");
           runner._run(() => runner._createMessage(messages, { ...params, stream: true }, { ...options, headers: { ...options?.headers, [STAINLESS_HELPER_METHOD_HEADER]: "stream" } }));
@@ -34873,13 +35098,13 @@ var init_MessageStream = __esm({
             this._emit("end");
           }, __classPrivateFieldGet(this, _MessageStream_handleError, "f"));
         }
-        _addMessageParam(message4) {
-          this.messages.push(message4);
+        _addMessageParam(message5) {
+          this.messages.push(message5);
         }
-        _addMessage(message4, emit = true) {
-          this.receivedMessages.push(message4);
+        _addMessage(message5, emit = true) {
+          this.receivedMessages.push(message5);
           if (emit) {
-            this._emit("message", message4);
+            this._emit("message", message5);
           }
         }
         async _createMessage(messages, params, options) {
@@ -35788,7 +36013,7 @@ Please migrate to a newer model. Visit https://docs.anthropic.com/en/docs/resour
          * ```
          */
         parse(params, options) {
-          return this.create(params, options).then((message4) => parseMessage(message4, params, { logger: this._client.logger ?? console }));
+          return this.create(params, options).then((message5) => parseMessage(message5, params, { logger: this._client.logger ?? console }));
         }
         /**
          * Create a Message stream.
@@ -39870,12 +40095,12 @@ function requireSecureTokenEndpoint(baseURL) {
   throw new WorkloadIdentityError(`Refusing to send credential over non-https token endpoint "${baseURL}"`);
 }
 async function parseTokenResponse(resp, requestId) {
-  const text3 = await readLimitedText(resp);
+  const text4 = await readLimitedText(resp);
   let data;
   try {
-    data = JSON.parse(text3);
+    data = JSON.parse(text4);
   } catch {
-    throw new WorkloadIdentityError(`Token endpoint returned non-JSON response (status ${resp.status})`, resp.status, redactSensitive(text3), requestId);
+    throw new WorkloadIdentityError(`Token endpoint returned non-JSON response (status ${resp.status})`, resp.status, redactSensitive(text4), requestId);
   }
   if (!data.access_token) {
     throw new WorkloadIdentityError(`Token endpoint response missing access_token: ${JSON.stringify(redactSensitive(data))}`, resp.status, redactSensitive(data), requestId);
@@ -40012,8 +40237,8 @@ var init_types2 = __esm({
     SAFE_ERROR_KEYS = /* @__PURE__ */ new Set(["error", "error_description", "error_uri"]);
     WorkloadIdentityError = /* @__PURE__ */ (() => {
       class WorkloadIdentityError2 extends AnthropicError {
-        constructor(message4, statusCode = null, body = null, requestId = null) {
-          super(message4);
+        constructor(message5, statusCode = null, body = null, requestId = null) {
+          super(message5);
           this.statusCode = statusCode;
           this.body = body;
           this.requestId = requestId;
@@ -40387,8 +40612,8 @@ function oidcFederationProvider(config2) {
     }
     const requestId = resp.headers.get("Request-Id");
     if (!resp.ok) {
-      const text3 = await resp.text().catch(() => "");
-      const redacted = redactSensitive(text3);
+      const text4 = await resp.text().catch(() => "");
+      const redacted = redactSensitive(text4);
       let hint = "";
       if (resp.status === 401) {
         const hintMiddle = config2.workspaceId ? "" : "If your federation rule is scoped to multiple workspaces, set the ANTHROPIC_WORKSPACE_ID environment variable, the 'workspace_id' config key, or the `workspaceId` option. ";
@@ -40468,8 +40693,8 @@ function userOAuthProvider(config2) {
     }
     const requestId = resp.headers.get("Request-Id");
     if (!resp.ok) {
-      const text3 = await resp.text().catch(() => "");
-      throw new WorkloadIdentityError(`User OAuth refresh failed (HTTP ${resp.status}): ${redactSensitive(text3)}`, resp.status, redactSensitive(text3), requestId);
+      const text4 = await resp.text().catch(() => "");
+      throw new WorkloadIdentityError(`User OAuth refresh failed (HTTP ${resp.status}): ${redactSensitive(text4)}`, resp.status, redactSensitive(text4), requestId);
     }
     const data = await parseTokenResponse(resp, requestId);
     const expiresIn = Number(data.expires_in);
@@ -41326,14 +41551,14 @@ var init_client3 = __esm({
         getUserAgent() {
           return `Anthropic/JS ${VERSION2}`;
         }
-        makeStatusError(status, error, message4, headers) {
+        makeStatusError(status, error, message5, headers) {
           const body = error ?? {};
           const errorCode = body.error?.details?.error_code;
           const errorClass = typeof errorCode === "string" ? ERROR_CODE_CLASSES.get(`${status} ${errorCode}`) : void 0;
           if (errorClass) {
-            return new errorClass(status, error, message4, headers);
+            return new errorClass(status, error, message5, headers);
           }
-          return APIError.generate(status, error, message4, headers);
+          return APIError.generate(status, error, message5, headers);
         }
         buildURL(path4, query, defaultBaseURL) {
           const baseURL = !__classPrivateFieldGet(this, _BaseAnthropic_instances, "m", _BaseAnthropic_baseURLOverridden).call(this) && defaultBaseURL || this.baseURL;
@@ -42000,38 +42225,38 @@ var init_anthropic = __esm({
       }
       async round(request, onDelta, signal) {
         if (signal.aborted) throw cancelled();
-        let text3 = "";
-        let message4;
+        let text4 = "";
+        let message5;
         try {
           const stream2 = this.#client.messages.stream(this.params(request), { signal });
           stream2.on("text", (delta) => {
             if (!delta) return;
-            text3 += delta;
+            text4 += delta;
             onDelta(delta);
           });
-          message4 = await stream2.finalMessage();
+          message5 = await stream2.finalMessage();
         } catch (error) {
           throw this.#failure(error, signal);
         }
-        const usage2 = { input: message4.usage.input_tokens, output: message4.usage.output_tokens };
-        const model = message4.model || request.model;
-        if (message4.stop_reason === "refusal") return { text: "", stop: "refusal", model, usage: usage2 };
-        if (message4.stop_reason === "model_context_window_exceeded" && !text3.trim()) {
+        const usage3 = { input: message5.usage.input_tokens, output: message5.usage.output_tokens };
+        const model = message5.model || request.model;
+        if (message5.stop_reason === "refusal") return { text: "", stop: "refusal", model, usage: usage3 };
+        if (message5.stop_reason === "model_context_window_exceeded" && !text4.trim()) {
           throw new SampleFailure("prompt_too_large", `${this.#label}: the conversation no longer fits the model's context.`);
         }
-        const truncated = message4.stop_reason === "max_tokens" || message4.stop_reason === "model_context_window_exceeded";
+        const truncated = message5.stop_reason === "max_tokens" || message5.stop_reason === "model_context_window_exceeded";
         const calls = [];
-        for (const block of message4.content) {
+        for (const block of message5.content) {
           if (block.type === "tool_use") calls.push({ id: block.id, name: block.name, input: isRecord3(block.input) ? block.input : {} });
         }
-        if (!text3) {
-          for (const block of message4.content) if (block.type === "text") text3 += block.text;
+        if (!text4) {
+          for (const block of message5.content) if (block.type === "text") text4 += block.text;
         }
-        const stop = truncated ? "length" : message4.stop_reason === "tool_use" && calls.length ? "tools" : "end";
-        const result2 = { text: text3, stop, model, usage: usage2 };
+        const stop = truncated ? "length" : message5.stop_reason === "tool_use" && calls.length ? "tools" : "end";
+        const result2 = { text: text4, stop, model, usage: usage3 };
         if (stop === "tools") {
           result2.toolCalls = calls;
-          result2.native = message4.content;
+          result2.native = message5.content;
         }
         return result2;
       }
@@ -42053,8 +42278,8 @@ var init_anthropic = __esm({
 });
 
 // packages/model-gateway/src/sources.ts
-function expandVariables(text3, env = {}) {
-  return text3.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
+function expandVariables(text4, env = {}) {
+  return text4.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
 }
 function providerProblem(value, modelsOptional = false) {
   if (!isRecord4(value)) return "a source is an object.";
@@ -42126,9 +42351,9 @@ function cleanHarnessChoice(value) {
 function cleanLimits(value) {
   if (!isRecord4(value)) return void 0;
   const out2 = {};
-  const count3 = (n) => typeof n === "number" && Number.isInteger(n) && n >= 0;
-  if (count3(value.perArtifactPerHour)) out2.perArtifactPerHour = value.perArtifactPerHour;
-  if (count3(value.maxOutputTokens) && value.maxOutputTokens > 0) out2.maxOutputTokens = value.maxOutputTokens;
+  const count4 = (n) => typeof n === "number" && Number.isInteger(n) && n >= 0;
+  if (count4(value.perArtifactPerHour)) out2.perArtifactPerHour = value.perArtifactPerHour;
+  if (count4(value.maxOutputTokens) && value.maxOutputTokens > 0) out2.maxOutputTokens = value.maxOutputTokens;
   return Object.keys(out2).length ? out2 : void 0;
 }
 function modelsFileOf(raw) {
@@ -42271,14 +42496,14 @@ function applyModelsSet(current, request, checkHarness) {
     said.push(`set the model limits to ${JSON.stringify(limitsOf(next))}`);
   }
   if (request.harness !== void 0) {
-    const asked = request.harness;
-    if (!isRecord4(asked) || typeof asked.name !== "string" || !HARNESS_NAME.test(asked.name)) {
+    const asked2 = request.harness;
+    if (!isRecord4(asked2) || typeof asked2.name !== "string" || !HARNESS_NAME.test(asked2.name)) {
       throw new OpenArtifactError("invalid_argument", "harness: {name, choice}, name an agent app.");
     }
-    const name = asked.name;
-    const problem = harnessChoiceProblem(asked.choice);
+    const name = asked2.name;
+    const problem = harnessChoiceProblem(asked2.choice);
     if (problem) throw new OpenArtifactError("invalid_argument", `harness.choice.${problem}`);
-    const choice = cleanHarnessChoice(asked.choice);
+    const choice = cleanHarnessChoice(asked2.choice);
     const harness = { ...current.harness };
     if (chose(choice)) {
       const refused2 = checkHarness ? checkHarness(name, choice) : "there are no agent apps here.";
@@ -42322,14 +42547,14 @@ async function listModels(config2, doFetch, signal, env, reach) {
     return { message: scrubKey(why ? `${label} could not be reached: ${why}` : `${label} could not be reached: ${error instanceof Error ? error.message : String(error)}`, key) };
   }
   if (isRedirect(response)) return { message: `${label} ${REDIRECT_MESSAGE}`, status: response.status || 302 };
-  let text3 = "";
+  let text4 = "";
   try {
-    text3 = await response.text();
+    text4 = await response.text();
   } catch {
   }
-  if (!response.ok) return { message: scrubKey(failureFromStatus(response.status, errorMessageOf(text3), label).message, key), status: response.status };
+  if (!response.ok) return { message: scrubKey(failureFromStatus(response.status, errorMessageOf(text4), label).message, key), status: response.status };
   try {
-    const parsed = JSON.parse(text3);
+    const parsed = JSON.parse(text4);
     const ids = config2.kind === "gemini" ? (parsed.models ?? []).map((m) => typeof m.name === "string" ? m.name.replace(/^models\//, "") : "").filter(Boolean) : (parsed.data ?? []).map((m) => typeof m.id === "string" ? m.id : "").filter(Boolean);
     return { models: [...new Set(ids)].sort() };
   } catch {
@@ -42373,9 +42598,9 @@ var init_sources = __esm({
 });
 
 // packages/model-gateway/src/grants.ts
-function allowGrant(current, scope, target, provider, imagesDeclared, at = (/* @__PURE__ */ new Date()).toISOString(), who = {}) {
+function allowGrant(current, scope, target, provider, imagesDeclared, at = (/* @__PURE__ */ new Date()).toISOString(), who2 = {}) {
   const file = { ...current };
-  const named2 = { ...who.identity ? { identity: who.identity } : {}, ...who.identity && who.title ? { title: who.title } : {} };
+  const named2 = { ...who2.identity ? { identity: who2.identity } : {}, ...who2.identity && who2.title ? { title: who2.title } : {} };
   if (scope === "all") file.all = { ...file.all, sample: { provider, ...named2, at } };
   else if (scope === "type") file.types = { ...file.types, [target.typeId]: { ...file.types?.[target.typeId], sample: { provider, ...named2, at } } };
   else {
@@ -42385,8 +42610,8 @@ function allowGrant(current, scope, target, provider, imagesDeclared, at = (/* @
   }
   return file;
 }
-function revokeGrant(current, request, at = (/* @__PURE__ */ new Date()).toISOString(), who = {}) {
-  if (request.provider !== void 0) return switchGrant(current, request, at, who);
+function revokeGrant(current, request, at = (/* @__PURE__ */ new Date()).toISOString(), who2 = {}) {
+  if (request.provider !== void 0) return switchGrant(current, request, at, who2);
   const file = { ...current };
   let changed = false;
   if (request.scope === "all") {
@@ -42428,7 +42653,7 @@ function revokeGrant(current, request, at = (/* @__PURE__ */ new Date()).toISOSt
   }
   return changed ? file : null;
 }
-function switchGrant(current, request, at, who) {
+function switchGrant(current, request, at, who2) {
   const provider = typeof request.provider === "string" ? request.provider : "";
   if (!provider) throw new OpenArtifactError("invalid_argument", "provider: the source to record the permission with.");
   if (request.deny) throw new OpenArtifactError("invalid_argument", "provider: not with deny.");
@@ -42437,14 +42662,14 @@ function switchGrant(current, request, at, who) {
     if (!artifactId) throw new OpenArtifactError("invalid_argument", "artifactId: the artifact whose source to change.");
     const own = current.artifacts?.[artifactId]?.sample;
     const images = request.images === true || !!own && "provider" in own && own.images === true;
-    return allowGrant(current, "artifact", { artifactId, typeId: "" }, provider, images, at, who);
+    return allowGrant(current, "artifact", { artifactId, typeId: "" }, provider, images, at, who2);
   }
   if (request.scope === "type") {
     const typeId = typeof request.typeId === "string" ? request.typeId : "";
     if (!typeId) throw new OpenArtifactError("invalid_argument", "typeId: the type whose source to change.");
-    return allowGrant(current, "type", { artifactId: "", typeId }, provider, false, at, who);
+    return allowGrant(current, "type", { artifactId: "", typeId }, provider, false, at, who2);
   }
-  if (request.scope === "all") return allowGrant(current, "all", { artifactId: "", typeId: "" }, provider, false, at, who);
+  if (request.scope === "all") return allowGrant(current, "all", { artifactId: "", typeId: "" }, provider, false, at, who2);
   throw new OpenArtifactError("invalid_argument", "scope: artifact, type or all.");
 }
 var init_grants = __esm({
@@ -42455,16 +42680,16 @@ var init_grants = __esm({
 });
 
 // packages/model-gateway/src/usage.ts
-function add(totals, record) {
-  if (refused(record)) return;
-  const n = callsOf(record);
+function add(totals, record2) {
+  if (refused(record2)) return;
+  const n = callsOf(record2);
   totals.calls += n;
-  totals.input += record.input ?? 0;
-  totals.output += record.output ?? 0;
-  if (record.tokens === "estimated") totals.estimated += n;
-  else if (record.tokens === "unreported" && !record.cached) {
+  totals.input += record2.input ?? 0;
+  totals.output += record2.output ?? 0;
+  if (record2.tokens === "estimated") totals.estimated += n;
+  else if (record2.tokens === "unreported" && !record2.cached) {
     totals.unreported += n;
-    if (record.provider && !totals.unreportedBy?.includes(record.provider)) (totals.unreportedBy ??= []).push(record.provider);
+    if (record2.provider && !totals.unreportedBy?.includes(record2.provider)) (totals.unreportedBy ??= []).push(record2.provider);
   }
 }
 function compactUsage(records, now2, options = {}) {
@@ -42478,34 +42703,34 @@ function compactUsage(records, now2, options = {}) {
   const staleAggregates = sorted.some((r) => r.aggregate && Date.parse(r.at) < cutoff);
   if (!old && !over && !staleAggregates) return records;
   const folded = /* @__PURE__ */ new Map();
-  const fold = (record, day) => {
-    if (refused(record)) return;
-    const kind = `${record.tokens}|${record.cached ? 1 : 0}`;
-    const key = `${record.artifactId}
+  const fold = (record2, day) => {
+    if (refused(record2)) return;
+    const kind = `${record2.tokens}|${record2.cached ? 1 : 0}`;
+    const key = `${record2.artifactId}
 ${day ?? ""}
 ${kind}`;
     const had = folded.get(key);
     if (had) {
-      had.count = callsOf(had) + callsOf(record);
-      if (record.input !== void 0) had.input = (had.input ?? 0) + record.input;
-      if (record.output !== void 0) had.output = (had.output ?? 0) + record.output;
-      had.ms += record.ms;
-      if (Date.parse(record.at) > Date.parse(had.at)) had.at = record.at;
+      had.count = callsOf(had) + callsOf(record2);
+      if (record2.input !== void 0) had.input = (had.input ?? 0) + record2.input;
+      if (record2.output !== void 0) had.output = (had.output ?? 0) + record2.output;
+      had.ms += record2.ms;
+      if (Date.parse(record2.at) > Date.parse(had.at)) had.at = record2.at;
       return;
     }
     folded.set(key, {
-      at: record.at,
-      artifactId: record.artifactId,
-      provider: record.provider,
-      tokens: record.tokens,
-      ms: record.ms,
+      at: record2.at,
+      artifactId: record2.artifactId,
+      provider: record2.provider,
+      tokens: record2.tokens,
+      ms: record2.ms,
       code: "ok",
       rounds: 0,
-      count: callsOf(record),
+      count: callsOf(record2),
       aggregate: true,
-      ...record.input !== void 0 ? { input: record.input } : {},
-      ...record.output !== void 0 ? { output: record.output } : {},
-      ...record.cached ? { cached: true } : {}
+      ...record2.input !== void 0 ? { input: record2.input } : {},
+      ...record2.output !== void 0 ? { output: record2.output } : {},
+      ...record2.cached ? { cached: true } : {}
     });
   };
   const head = sorted.slice(0, old);
@@ -42523,9 +42748,9 @@ ${kind}`;
   }
   return [...folded.values(), ...kept].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
-function tookTurn(record) {
-  if (record.cached || refused(record) || record.aggregate) return false;
-  return record.code !== "rate_limited" && record.code !== "images_unavailable" && record.code !== "tools_unavailable";
+function tookTurn(record2) {
+  if (record2.cached || refused(record2) || record2.aggregate) return false;
+  return record2.code !== "rate_limited" && record2.code !== "images_unavailable" && record2.code !== "tools_unavailable";
 }
 function sameRecord(a, b) {
   return a.at === b.at && a.artifactId === b.artifactId && a.provider === b.provider && a.code === b.code;
@@ -42545,9 +42770,9 @@ var init_usage2 = __esm({
     init_src();
     RECENT = 20;
     noUsage = () => ({ calls: 0, input: 0, output: 0, estimated: 0, unreported: 0 });
-    refused = (record) => record.code === "not_granted";
-    callsOf = (record) => typeof record.count === "number" && record.count > 1 ? Math.floor(record.count) : 1;
-    foldedRefusal = (record) => record.code === "not_granted" || record.code === "rate_limited" && !record.model;
+    refused = (record2) => record2.code === "not_granted";
+    callsOf = (record2) => typeof record2.count === "number" && record2.count > 1 ? Math.floor(record2.count) : 1;
+    foldedRefusal = (record2) => record2.code === "not_granted" || record2.code === "rate_limited" && !record2.model;
     DAY_MS = 864e5;
     minuteOf = (at) => Math.floor(Date.parse(at) / 6e4);
     byTime = (records) => [...records].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
@@ -42572,11 +42797,11 @@ var init_usage2 = __esm({
       /** Puts down the folded refusals whose minute is over (all of them with `all`), through {@link keep}. */
       settle(all = false) {
         const minute = Math.floor(this.now() / 6e4);
-        for (const [key, record] of [...this.#open]) {
-          if (!all && minuteOf(record.at) >= minute) continue;
+        for (const [key, record2] of [...this.#open]) {
+          if (!all && minuteOf(record2.at) >= minute) continue;
           this.#open.delete(key);
           try {
-            this.keep(record);
+            this.keep(record2);
           } catch {
           }
         }
@@ -42618,17 +42843,17 @@ var init_usage2 = __esm({
         this.compacted(compacted);
       }
       /** Appends one call's record; a refusal adds to its artifact's refusal record of the minute. */
-      append(record) {
+      append(record2) {
         this.settle();
         const list = this.records();
-        if (tookTurn(record)) this.#pending.get(record.artifactId)?.shift();
-        if (foldedRefusal(record)) {
-          const key = `${record.artifactId}
-${record.code}`;
+        if (tookTurn(record2)) this.#pending.get(record2.artifactId)?.shift();
+        if (foldedRefusal(record2)) {
+          const key = `${record2.artifactId}
+${record2.code}`;
           const open2 = this.#open.get(key);
-          if (open2 && minuteOf(open2.at) === minuteOf(record.at)) {
+          if (open2 && minuteOf(open2.at) === minuteOf(record2.at)) {
             open2.count = callsOf(open2) + 1;
-            open2.ms = Math.max(open2.ms, record.ms);
+            open2.ms = Math.max(open2.ms, record2.ms);
             try {
               this.keepOpen(open2);
             } catch {
@@ -42642,17 +42867,17 @@ ${record.code}`;
             } catch {
             }
           }
-          list.push(record);
-          this.#open.set(key, record);
+          list.push(record2);
+          this.#open.set(key, record2);
           try {
-            this.keepOpen(record);
+            this.keepOpen(record2);
           } catch {
           }
           return;
         }
-        list.push(record);
+        list.push(record2);
         try {
-          this.keep(record);
+          this.keep(record2);
         } catch {
         }
       }
@@ -42725,9 +42950,9 @@ ${record.code}`;
 // packages/model-gateway/src/consent.ts
 function randomId(n) {
   const bytes = crypto.getRandomValues(new Uint8Array(n));
-  let text3 = "";
-  for (const byte of bytes) text3 += String.fromCharCode(byte);
-  return btoa(text3).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  let text4 = "";
+  for (const byte of bytes) text4 += String.fromCharCode(byte);
+  return btoa(text4).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
 function harnessChoices() {
   return [];
@@ -42797,8 +43022,8 @@ var init_consent = __esm({
         const { preselect } = this.#choices(c);
         return preselect ? this.#options.sourceOf(preselect, c) : null;
       }
-      record(record) {
-        this.#options.record(record);
+      record(record2) {
+        this.#options.record(record2);
       }
       /** The tiers the person may allow the artifact of `context` at. */
       #scopes(context2) {
@@ -43049,9 +43274,9 @@ function jsonLines(onLine, onEnd = () => []) {
     }
     return value && typeof value === "object" && !Array.isArray(value) ? onLine(value) : [];
   };
-  const lines = (text3) => {
+  const lines = (text4) => {
     const out2 = [];
-    buffer += text3;
+    buffer += text4;
     let at;
     while ((at = buffer.indexOf("\n")) >= 0) {
       const line = buffer.slice(0, at);
@@ -43075,11 +43300,11 @@ function jsonLines(onLine, onEnd = () => []) {
     }
   };
 }
-function cliError(message4, hint) {
-  const said = `${hint ?? ""} ${message4}`;
-  if (NOT_SIGNED_IN.test(said)) return { type: "error", code: "session_expired", message: message4 };
-  if (LIMITED.test(said)) return { type: "error", code: "rate_limited", message: message4 };
-  return NO_SUCH_MODEL2.test(said) ? { type: "error", code: "upstream_error", message: message4, modelNotFound: true } : { type: "error", code: "upstream_error", message: message4 };
+function cliError(message5, hint) {
+  const said = `${hint ?? ""} ${message5}`;
+  if (NOT_SIGNED_IN.test(said)) return { type: "error", code: "session_expired", message: message5 };
+  if (LIMITED.test(said)) return { type: "error", code: "rate_limited", message: message5 };
+  return NO_SUCH_MODEL2.test(said) ? { type: "error", code: "upstream_error", message: message5, modelNotFound: true } : { type: "error", code: "upstream_error", message: message5 };
 }
 function contentText(content) {
   if (typeof content === "string") return content;
@@ -43109,9 +43334,9 @@ function claudeStreamJsonParser() {
       case "system":
         return line.subtype === "init" && typeof line.model === "string" && line.model ? [{ type: "model", model: line.model }] : [];
       case "assistant": {
-        const message4 = isObject6(line.message) ? line.message : {};
-        if (typeof line.error === "string" && line.error) return [cliError(contentText(message4.content) || line.error, line.error)];
-        return typeof message4.model === "string" && message4.model ? [{ type: "model", model: message4.model }] : [];
+        const message5 = isObject6(line.message) ? line.message : {};
+        if (typeof line.error === "string" && line.error) return [cliError(contentText(message5.content) || line.error, line.error)];
+        return typeof message5.model === "string" && message5.model ? [{ type: "model", model: message5.model }] : [];
       }
       case "rate_limit_event": {
         const info = isObject6(line.rate_limit_info) ? line.rate_limit_info : {};
@@ -43142,22 +43367,22 @@ function streamEvent(event) {
 }
 function result(line) {
   const out2 = [];
-  const usage2 = isObject6(line.usage) ? line.usage : null;
-  if (usage2 && typeof usage2.input_tokens === "number") {
+  const usage3 = isObject6(line.usage) ? line.usage : null;
+  if (usage3 && typeof usage3.input_tokens === "number") {
     out2.push({
       type: "usage",
-      input: count2(usage2.input_tokens) + count2(usage2.cache_creation_input_tokens) + count2(usage2.cache_read_input_tokens),
-      output: count2(usage2.output_tokens)
+      input: count2(usage3.input_tokens) + count2(usage3.cache_creation_input_tokens) + count2(usage3.cache_read_input_tokens),
+      output: count2(usage3.output_tokens)
     });
   }
   const models = isObject6(line.modelUsage) ? Object.keys(line.modelUsage) : [];
   if (models.length === 1) out2.push({ type: "model", model: models[0] });
-  const text3 = typeof line.result === "string" ? line.result : "";
+  const text4 = typeof line.result === "string" ? line.result : "";
   if (line.is_error === true) {
     const errors = Array.isArray(line.errors) ? line.errors.filter((e) => typeof e === "string") : [];
-    const message4 = text3 || errors.join(" ") || `Claude Code ended with ${typeof line.subtype === "string" ? line.subtype : "an error"}.`;
-    out2.push(cliError(message4, typeof line.api_error_status === "number" ? String(line.api_error_status) : void 0));
-  } else if (text3) out2.push({ type: "final", text: text3 });
+    const message5 = text4 || errors.join(" ") || `Claude Code ended with ${typeof line.subtype === "string" ? line.subtype : "an error"}.`;
+    out2.push(cliError(message5, typeof line.api_error_status === "number" ? String(line.api_error_status) : void 0));
+  } else if (text4) out2.push({ type: "final", text: text4 });
   return out2;
 }
 var init_claude_stream_json = __esm({
@@ -43183,8 +43408,8 @@ function codexJsonlParser() {
           return [];
         }
         case "turn.completed": {
-          const usage2 = isObject6(line.usage) ? line.usage : null;
-          return usage2 && typeof usage2.input_tokens === "number" ? [{ type: "usage", input: count2(usage2.input_tokens), output: count2(usage2.output_tokens) }] : [];
+          const usage3 = isObject6(line.usage) ? line.usage : null;
+          return usage3 && typeof usage3.input_tokens === "number" ? [{ type: "usage", input: count2(usage3.input_tokens), output: count2(usage3.output_tokens) }] : [];
         }
         case "turn.failed": {
           const error = isObject6(line.error) ? line.error : {};
@@ -43238,8 +43463,8 @@ function copilotJsonlParser() {
   });
 }
 function failure(data, fallback) {
-  const message4 = typeof data.message === "string" && data.message ? data.message : typeof data.error === "string" && data.error ? data.error : fallback;
-  return cliError(message4, typeof data.errorType === "string" ? data.errorType : void 0);
+  const message5 = typeof data.message === "string" && data.message ? data.message : typeof data.error === "string" && data.error ? data.error : fallback;
+  return cliError(message5, typeof data.errorType === "string" ? data.errorType : void 0);
 }
 function usage(data) {
   const snapshot = isObject6(data.accountingSnapshot) ? data.accountingSnapshot : null;
@@ -43273,24 +43498,24 @@ function cursorStreamJsonParser() {
         case "system":
           return line.subtype === "init" && typeof line.model === "string" && line.model ? [{ type: "model", model: line.model }] : [];
         case "assistant": {
-          const text3 = contentText(isObject6(line.message) ? line.message.content : void 0);
-          if (!text3) return [];
-          if (line.timestamp_ms !== void 0 && line.model_call_id === void 0) return [{ type: "delta", text: text3 }];
-          if (line.timestamp_ms === void 0) whole += text3;
+          const text4 = contentText(isObject6(line.message) ? line.message.content : void 0);
+          if (!text4) return [];
+          if (line.timestamp_ms !== void 0 && line.model_call_id === void 0) return [{ type: "delta", text: text4 }];
+          if (line.timestamp_ms === void 0) whole += text4;
           return [];
         }
         case "result": {
-          const text3 = typeof line.result === "string" ? line.result : "";
+          const text4 = typeof line.result === "string" ? line.result : "";
           if (line.is_error === true || typeof line.subtype === "string" && line.subtype !== "success") {
-            return [cliError(text3 || `Cursor ended with ${typeof line.subtype === "string" ? line.subtype : "an error"}.`)];
+            return [cliError(text4 || `Cursor ended with ${typeof line.subtype === "string" ? line.subtype : "an error"}.`)];
           }
           const out2 = [];
-          const usage2 = isObject6(line.usage) ? line.usage : null;
-          if (usage2 && typeof usage2.inputTokens === "number") {
-            out2.push({ type: "usage", input: count2(usage2.inputTokens), output: count2(usage2.outputTokens) });
+          const usage3 = isObject6(line.usage) ? line.usage : null;
+          if (usage3 && typeof usage3.inputTokens === "number") {
+            out2.push({ type: "usage", input: count2(usage3.inputTokens), output: count2(usage3.outputTokens) });
           }
-          if (text3) {
-            out2.push({ type: "final", text: text3 });
+          if (text4) {
+            out2.push({ type: "final", text: text4 });
             whole = "";
           }
           return out2;
@@ -43316,12 +43541,12 @@ function textParser() {
   const decoder = new TextDecoder();
   return {
     push: (chunk) => {
-      const text3 = decoder.decode(chunk, { stream: true });
-      return text3 ? [{ type: "delta", text: text3 }] : [];
+      const text4 = decoder.decode(chunk, { stream: true });
+      return text4 ? [{ type: "delta", text: text4 }] : [];
     },
     end: () => {
-      const text3 = decoder.decode();
-      return text3 ? [{ type: "delta", text: text3 }] : [];
+      const text4 = decoder.decode();
+      return text4 ? [{ type: "delta", text: text4 }] : [];
     }
   };
 }
@@ -43611,7 +43836,7 @@ function createCliProvider(profileName, generate2, options) {
         let streamed = "";
         let final = "";
         let reportedModel;
-        let usage2;
+        let usage3;
         let stop;
         let error;
         const take = (events) => {
@@ -43621,7 +43846,7 @@ function createCliProvider(profileName, generate2, options) {
               onDelta(event.text);
             } else if (event.type === "final") final = event.text;
             else if (event.type === "model") reportedModel = event.model;
-            else if (event.type === "usage") usage2 = { input: event.input, output: event.output };
+            else if (event.type === "usage") usage3 = { input: event.input, output: event.output };
             else if (event.type === "stop") stop = event.stop;
             else error = event;
           }
@@ -43645,11 +43870,11 @@ function createCliProvider(profileName, generate2, options) {
           }
         });
         take(parser.end());
-        const text3 = streamed || final;
-        if (outcome.reason === "aborted" || signal.aborted) throw cancelled(text3 || void 0);
+        const text4 = streamed || final;
+        if (outcome.reason === "aborted" || signal.aborted) throw cancelled(text4 || void 0);
         if (outcome.reason === "spawn_error") throw new SampleFailure("upstream_error", `${label}: its command line could not be started.`, { detail: `${program.command}: ${outcome.error?.message ?? "unknown error"}` });
-        if (outcome.reason === "overflow") throw new SampleFailure("upstream_error", `${label}: its command line wrote more than ${Math.round(maxStdoutBytes / MiB)} MiB.`, text3 ? { text: text3 } : {});
-        if (!text3) {
+        if (outcome.reason === "overflow") throw new SampleFailure("upstream_error", `${label}: its command line wrote more than ${Math.round(maxStdoutBytes / MiB)} MiB.`, text4 ? { text: text4 } : {});
+        if (!text4) {
           if (outcome.reason === "timeout") throw new SampleFailure("upstream_error", `${label}: its command line did not answer in time.`);
           if (error) throw cliFailure(label, error.code, error.message, error.modelNotFound ? { modelNotFound: true } : {});
           if (outcome.code !== 0 || outcome.signal) {
@@ -43661,10 +43886,10 @@ function createCliProvider(profileName, generate2, options) {
         }
         const cut = outcome.reason === "timeout" || outcome.code !== 0 || !!outcome.signal;
         const result2 = {
-          text: text3,
+          text: text4,
           stop: stop ?? (cut ? "length" : "end"),
           model: reportedModel || model || profileName,
-          usage: usage2 ?? { input: estimate(prompt) + (systemArg ? estimate(request.system) : 0), output: estimate(text3), estimated: true }
+          usage: usage3 ?? { input: estimate(prompt) + (systemArg ? estimate(request.system) : 0), output: estimate(text4), estimated: true }
         };
         return result2;
       } finally {
@@ -43743,7 +43968,7 @@ var init_provider = __esm({
     CLI_AVAILABLE_CACHE_MS = 1e4;
     availability = /* @__PURE__ */ new Map();
     SAFE_MODEL = /^[^\s\x00-\x1f\x7f-][^\x00-\x1f\x7f]{0,127}$/;
-    estimate = (text3) => Math.ceil(text3.length / 4);
+    estimate = (text4) => Math.ceil(text4.length / 4);
     CLI_FAILURE_MESSAGES = {
       session_expired: "is not signed in. Sign in to it on this computer, then try again.",
       rate_limited: "reached a limit of its plan. Try again later.",
@@ -43864,16 +44089,16 @@ function keepalive(onDelta, ms) {
 }
 function adapterFailure(error, title) {
   const code = error?.code;
-  const message4 = error?.message || String(error);
-  if (code === "rate_limited") return new SampleFailure("rate_limited", `${title}: ${message4}`);
-  if (code === "not_granted") return new SampleFailure("not_granted", `${title} does not allow this page to use its model: ${message4}`);
-  if (code === "session_expired") return new SampleFailure("session_expired", `${title} could not sign in to its model: sign in to ${title} again. (${message4})`);
-  if (code === "prompt_too_large") return new SampleFailure("prompt_too_large", `${title}: the prompt does not fit the model's context. (${message4})`);
-  if (code === "unavailable") return new SampleFailure("upstream_error", `${title} cannot answer now: ${message4}`);
+  const message5 = error?.message || String(error);
+  if (code === "rate_limited") return new SampleFailure("rate_limited", `${title}: ${message5}`);
+  if (code === "not_granted") return new SampleFailure("not_granted", `${title} does not allow this page to use its model: ${message5}`);
+  if (code === "session_expired") return new SampleFailure("session_expired", `${title} could not sign in to its model: sign in to ${title} again. (${message5})`);
+  if (code === "prompt_too_large") return new SampleFailure("prompt_too_large", `${title}: the prompt does not fit the model's context. (${message5})`);
+  if (code === "unavailable") return new SampleFailure("upstream_error", `${title} cannot answer now: ${message5}`);
   if (code === "disconnected") return new SampleFailure("upstream_error", `${title} disconnected before it answered.`);
   if (code === "timeout") return new SampleFailure("upstream_error", `${title} did not answer in time.`);
   if (code === "method_not_found") return new SampleFailure("upstream_error", `${title} does not answer model rounds.`);
-  return new SampleFailure("upstream_error", `${title}: ${message4}`);
+  return new SampleFailure("upstream_error", `${title}: ${message5}`);
 }
 function adapterProvider(sampler, title, call2, options = {}) {
   const caps = sampler.caps;
@@ -43905,9 +44130,9 @@ function adapterProvider(sampler, title, call2, options = {}) {
       try {
         const result2 = await sampler.round(
           params,
-          (text3) => {
-            streamed += text3;
-            onDelta(text3);
+          (text4) => {
+            streamed += text4;
+            onDelta(text4);
           },
           round.signal
         );
@@ -43941,10 +44166,10 @@ function samplingParams(request, tools2) {
   for (const turn of request.turns) {
     if (turn.role === "user") {
       const images = (turn.images ?? []).map((image) => ({ type: "image", data: image.data, mimeType: image.mediaType }));
-      const text3 = { type: "text", text: turn.content };
-      if (tools2 && images.length) messages.push({ role: "user", content: [text3, ...images] });
+      const text4 = { type: "text", text: turn.content };
+      if (tools2 && images.length) messages.push({ role: "user", content: [text4, ...images] });
       else {
-        if (turn.content) messages.push({ role: "user", content: text3 });
+        if (turn.content) messages.push({ role: "user", content: text4 });
         for (const image of images) messages.push({ role: "user", content: image });
       }
     } else if (turn.role === "assistant") {
@@ -43976,10 +44201,10 @@ function samplingParams(request, tools2) {
 function samplingResult(raw, title) {
   const result2 = raw && typeof raw === "object" ? raw : {};
   const blocks = Array.isArray(result2.content) ? result2.content : result2.content ? [result2.content] : [];
-  let text3 = "";
+  let text4 = "";
   const toolCalls = [];
   for (const block of blocks) {
-    if (block?.type === "text" && typeof block.text === "string") text3 += block.text;
+    if (block?.type === "text" && typeof block.text === "string") text4 += block.text;
     else if (block?.type === "tool_use" && typeof block.name === "string") {
       toolCalls.push({ id: typeof block.id === "string" && block.id ? block.id : `call_${toolCalls.length + 1}`, name: block.name, input: block.input ?? {} });
     }
@@ -43990,7 +44215,7 @@ function samplingResult(raw, title) {
   const input = Number(said?.inputTokens ?? said?.input);
   const output = Number(said?.outputTokens ?? said?.output);
   return {
-    text: text3,
+    text: text4,
     stop,
     ...stop === "tools" ? { toolCalls } : {},
     model: typeof result2.model === "string" && result2.model ? result2.model : title,
@@ -43999,12 +44224,12 @@ function samplingResult(raw, title) {
 }
 function mcpFailure(error, title) {
   const code = error?.code;
-  const message4 = error?.message || String(error);
+  const message5 = error?.message || String(error);
   if (code === "disconnected") return new SampleFailure("upstream_error", `${title} disconnected before it answered.`);
   if (code === -32601) return new SampleFailure("upstream_error", `${title} does not answer sampling requests.`);
-  if (code === -1 || /reject|declin|denied|not allowed|refus/i.test(message4)) return new SampleFailure("not_granted", `${title} did not allow it: ${message4}`);
-  if (/rate.?limit|too many requests|quota/i.test(message4)) return new SampleFailure("rate_limited", `${title}: ${message4}`);
-  return new SampleFailure("upstream_error", `${title}: ${message4}`);
+  if (code === -1 || /reject|declin|denied|not allowed|refus/i.test(message5)) return new SampleFailure("not_granted", `${title} did not allow it: ${message5}`);
+  if (/rate.?limit|too many requests|quota/i.test(message5)) return new SampleFailure("rate_limited", `${title}: ${message5}`);
+  return new SampleFailure("upstream_error", `${title}: ${message5}`);
 }
 function mcpProvider(sampler, title, options = {}) {
   return {
@@ -44362,8 +44587,8 @@ var init_mcp_sampling = __esm({
     SSE_KEEPALIVE_MS = 15e3;
     McpClientError = class extends Error {
       code;
-      constructor(code, message4) {
-        super(message4);
+      constructor(code, message5) {
+        super(message5);
         this.code = code;
       }
     };
@@ -44374,14 +44599,14 @@ var init_mcp_sampling = __esm({
        * An `initialize` from a client: the session id its answer carries, its own for a client that declared `sampling`
        * (null: the shared one).
        */
-      initialize(message4, harness) {
-        if (message4?.method !== "initialize") return null;
-        const declared = samplingOf(message4.params?.capabilities);
+      initialize(message5, harness) {
+        if (message5?.method !== "initialize") return null;
+        const declared = samplingOf(message5.params?.capabilities);
         if (!declared.sampling) return null;
         this.#sweep();
         const id = `oa-${randomBytes6(12).toString("base64url")}`;
-        const clientName = clientNameOf(message4.params);
-        const clientId = clientIdOf(message4.params);
+        const clientName = clientNameOf(message5.params);
+        const clientId = clientIdOf(message5.params);
         this.#sessions.set(id, { id, harness, ...clientName ? { clientName } : {}, ...clientId ? { clientId } : {}, tools: declared.tools, stream: null, keepalive: null, pending: /* @__PURE__ */ new Map(), closedAt: Date.now(), next: 1 });
         return id;
       }
@@ -44412,13 +44637,13 @@ var init_mcp_sampling = __esm({
         return true;
       }
       /** A message the client POSTed that answers one of the daemon's requests; false when it answers none. */
-      answer(id, message4) {
+      answer(id, message5) {
         const session = id ? this.#sessions.get(id) : void 0;
-        if (!session || message4.method !== void 0 || message4.id === void 0 || message4.id === null) return false;
-        const pending = session.pending.get(String(message4.id));
+        if (!session || message5.method !== void 0 || message5.id === void 0 || message5.id === null) return false;
+        const pending = session.pending.get(String(message5.id));
         if (!pending) return false;
-        session.pending.delete(String(message4.id));
-        const reply = message4;
+        session.pending.delete(String(message5.id));
+        const reply = message5;
         if (reply.error) pending.reject(new McpClientError(reply.error.code, reply.error.message || "The client refused the request."));
         else pending.resolve(reply.result);
         return true;
@@ -44477,9 +44702,9 @@ var init_mcp_sampling = __esm({
         for (const session of this.#sessions.values()) this.#close(session, "ended");
         this.#sessions.clear();
       }
-      #send(session, message4) {
+      #send(session, message5) {
         session.stream?.write(`event: message
-data: ${JSON.stringify(message4)}
+data: ${JSON.stringify(message5)}
 
 `);
       }
@@ -44553,9 +44778,9 @@ function projectOf(workspace) {
   return { project, dir: projectDir, configDir, gitRoot };
 }
 function projectPath(key) {
-  const text3 = key.trim();
-  if (!text3) return null;
-  const full = text3 === "~" ? homedir6() : text3.startsWith("~/") || text3.startsWith(`~${sep5}`) ? join16(homedir6(), text3.slice(2)) : text3;
+  const text4 = key.trim();
+  if (!text4) return null;
+  const full = text4 === "~" ? homedir6() : text4.startsWith("~/") || text4.startsWith(`~${sep5}`) ? join16(homedir6(), text4.slice(2)) : text4;
   return isAbsolute5(full) ? resolve12(full) : null;
 }
 function projectMatcher(project) {
@@ -44648,6 +44873,12 @@ function loadSettings(preset = {}) {
   if (typeof refresh === "number" && Number.isFinite(refresh) && refresh >= 0) cloud.dataRefresh = refresh;
   if (Object.keys(cloud).length) merged.cloud = cloud;
   else delete merged.cloud;
+  const share = {};
+  const savedShare = saved.share && typeof saved.share === "object" ? saved.share : {};
+  if (typeof savedShare.endpoint === "string" && savedShare.endpoint.trim()) share.endpoint = savedShare.endpoint.trim();
+  if (typeof savedShare.enabled === "boolean") share.enabled = savedShare.enabled;
+  if (Object.keys(share).length) merged.share = share;
+  else delete merged.share;
   return merged;
 }
 function saveCloudSettings(patch) {
@@ -44747,11 +44978,729 @@ var init_settings2 = __esm({
   }
 });
 
+// packages/daemon/src/remote.ts
+function insecureWarning(host) {
+  let hostname2 = "";
+  try {
+    hostname2 = new URL(host).hostname;
+  } catch {
+  }
+  if (httpAllowance(hostname2) === "refused") {
+    return `${host} uses plain http and is NOT on this computer or a private network: it was allowed only because of --insecure-http (OPEN_ARTIFACT_REMOTE_INSECURE_HTTP=1). The sign-in token and everything published there cross the internet unencrypted, readable and changeable by anyone on the way. Use its https address instead.`;
+  }
+  return `${host} uses plain http: the connection is not encrypted, so use it only on a network you trust.`;
+}
+function checkHost(raw, options = {}) {
+  let url;
+  try {
+    url = new URL(String(raw ?? "").trim());
+  } catch {
+    throw new OpenArtifactError("invalid_argument", `Not a host address: ${JSON.stringify(raw)}. Give it as https://host.example.com.`);
+  }
+  if (url.protocol !== "https:" && url.protocol !== "http:") throw new OpenArtifactError("invalid_argument", `${url.origin}: a host must use https.`);
+  if (url.protocol === "http:" && !options.insecureHttp && httpAllowance(url.hostname) === "refused") {
+    throw new OpenArtifactError("invalid_argument", `${url.origin}: a host must use https (${PRIVATE_NETWORK_HTTP_RULE}).`, {
+      fix: "Use its https address. If it really is on a network you trust and has no https, add it with --insecure-http (OPEN_ARTIFACT_REMOTE_INSECURE_HTTP=1)."
+    });
+  }
+  if (url.username || url.password) throw new OpenArtifactError("invalid_argument", "A host address carries no user name or password.");
+  return url.origin;
+}
+function insecureOrigin(origin) {
+  try {
+    const url = new URL(origin);
+    return url.protocol === "http:" && httpAllowance(url.hostname) !== "loopback";
+  } catch {
+    return false;
+  }
+}
+function remoteNameFor(host, taken) {
+  let word = "site";
+  try {
+    const name = new URL(host).hostname.toLowerCase().replace(/^\[|\]$/g, "");
+    const label = /^[\d.]+$/.test(name) || name.includes(":") ? name.replace(/[.:]+/g, "-") : name.split(".")[0] ?? "";
+    const clean = label.replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+/, "").slice(0, 28);
+    if (clean && REMOTE_NAME.test(clean)) word = clean;
+  } catch {
+  }
+  const used = new Set(taken.map((n) => n.toLowerCase()));
+  if (!used.has(word)) return word;
+  for (let n = 2; ; n++) if (!used.has(`${word}-${n}`)) return `${word}-${n}`;
+}
+function linkUrl(host, route, query) {
+  const url = new URL(`${LINK_API_PREFIX}${route}`, host);
+  for (const [key, value] of Object.entries(query ?? {})) if (value !== void 0) url.searchParams.set(key, value);
+  return url;
+}
+function refuseRedirect(response, host, words2 = { what: "Link requests", fix: "If the site moved, remove this remote and add it again with its new https address." }) {
+  if (response.type !== "opaqueredirect" && !REDIRECTS.has(response.status)) return;
+  void response.body?.cancel().catch(() => void 0);
+  const to = response.headers.get("location");
+  throw new OpenArtifactError("redirected", `${host} answered with a redirect${to ? ` to ${to}` : ""}: ${words2.what} are not sent anywhere else, so nothing was sent there.`, {
+    status: response.status,
+    fix: words2.fix
+  });
+}
+function decodedHeader(value) {
+  if (!value) return null;
+  try {
+    return decodeURIComponent(value) || null;
+  } catch {
+    return null;
+  }
+}
+async function hostError(response, what) {
+  const body = await response.json().catch(() => null);
+  const code = typeof body?.code === "string" ? body.code : typeof body?.error === "string" ? body.error : response.status === 404 ? "not_found" : response.status === 409 ? "conflict" : response.status === 413 ? "too_large" : response.status === 401 ? "unauthorized" : response.status === 403 ? "not_granted" : "server_failed";
+  const message5 = typeof body?.message === "string" ? body.message : typeof body?.error_description === "string" ? body.error_description : `${what} answered ${response.status}.`;
+  return new OpenArtifactError(code, message5, { status: response.status, ...typeof body?.fix === "string" ? { fix: body.fix } : {} });
+}
+async function linkDevice(host, request, fetchImpl = fetch) {
+  let response;
+  try {
+    response = await fetchImpl(linkUrl(host, LINK_ROUTES.device), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      redirect: "manual",
+      signal: AbortSignal.timeout(15e3)
+    });
+  } catch (error) {
+    throw new OpenArtifactError("connect_failed", `${host} is not reachable: ${error?.message ?? error}`);
+  }
+  refuseRedirect(response, host);
+  if (!response.ok) throw await hostError(response, `${host} link.device`);
+  const start = await response.json();
+  if (typeof start.device_code !== "string" || typeof start.user_code !== "string" || typeof start.verification_uri !== "string") {
+    throw new OpenArtifactError("server_failed", `${host} answered link.device without a code: is it an Open Artifact host?`);
+  }
+  return {
+    device_code: start.device_code,
+    user_code: start.user_code,
+    verification_uri: start.verification_uri,
+    verification_uri_complete: typeof start.verification_uri_complete === "string" ? start.verification_uri_complete : start.verification_uri,
+    expires_in: Number(start.expires_in) > 0 ? Number(start.expires_in) : 600,
+    interval: Number(start.interval) > 0 ? Number(start.interval) : 5
+  };
+}
+async function linkToken(host, request, fetchImpl = fetch) {
+  let response;
+  try {
+    response = await fetchImpl(linkUrl(host, LINK_ROUTES.token), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(request),
+      redirect: "manual",
+      signal: AbortSignal.timeout(15e3)
+    });
+  } catch (error2) {
+    throw new OpenArtifactError("connect_failed", `${host} is not reachable: ${error2?.message ?? error2}`);
+  }
+  refuseRedirect(response, host);
+  const body = await response.json().catch(() => null);
+  if (response.ok && typeof body?.access_token === "string" && typeof body.refresh_token === "string") {
+    return { token: { access_token: body.access_token, refresh_token: body.refresh_token, expires_in: Number(body.expires_in) || 3600, user: body.user ?? { id: "", name: "" } } };
+  }
+  if (response.status >= 500) throw new OpenArtifactError("server_failed", `${host} link.token answered ${response.status}.`);
+  const error = typeof body?.error === "string" ? body.error : "access_denied";
+  return { refused: { error, ...typeof body?.error_description === "string" ? { error_description: body.error_description } : {} }, status: response.status };
+}
+async function pollDeviceToken(host, start, options = {}) {
+  const sleep2 = options.sleep ?? sleepFor;
+  const now2 = options.now ?? Date.now;
+  const deadline2 = now2() + start.expires_in * 1e3;
+  let interval = Math.max(50, start.interval * 1e3);
+  for (; ; ) {
+    await sleep2(interval, options.signal);
+    if (options.signal?.aborted) throw new OpenArtifactError("timeout", "The sign-in was given up.");
+    if (now2() > deadline2) throw new OpenArtifactError("timeout", "The sign-in code ran out before it was approved. Start again.");
+    let answer;
+    try {
+      answer = await linkToken(host, { grant_type: "device_code", device_code: start.device_code }, options.fetch);
+    } catch (error) {
+      if (error.code === "connect_failed" || error.code === "server_failed") continue;
+      throw error;
+    }
+    if ("token" in answer) return answer.token;
+    switch (answer.refused.error) {
+      case "authorization_pending":
+        continue;
+      case "slow_down":
+        interval += options.slowDownMs ?? 5e3;
+        continue;
+      case "expired_token":
+        throw new OpenArtifactError("timeout", "The sign-in code ran out before it was approved. Start again.");
+      case "access_denied":
+        throw new OpenArtifactError("not_granted", "The sign-in was refused on the host.");
+      default:
+        throw new OpenArtifactError("server_failed", `${host} refused the sign-in: ${answer.refused.error_description ?? answer.refused.error}.`);
+    }
+  }
+}
+function tokenFields(token, now2 = Date.now()) {
+  return {
+    accessToken: token.access_token,
+    refreshToken: token.refresh_token,
+    expiresAt: new Date(now2 + token.expires_in * 1e3).toISOString(),
+    user: token.user
+  };
+}
+function remoteErrorCode(error) {
+  const code = error?.code;
+  const status = error?.status;
+  if (code === "connect_failed" || code === "timeout" || lostConnection(error)) return "unreachable";
+  if (code === "unauthorized" || status === 401) return "signed_out";
+  if (code === "conflict" || status === 409) return "conflict";
+  if (code === "too_large" || status === 413) return "too_large";
+  if (code === "not_granted" || code === "forbidden" || typeof status === "number" && status >= 400 && status < 500) return "refused";
+  return "error";
+}
+function lostConnection(error) {
+  if (!(error instanceof Error) || error instanceof OpenArtifactError) return false;
+  if (error.name === "TimeoutError") return true;
+  const cause = error.cause;
+  const code = error.code ?? cause?.code;
+  if (typeof code === "string" && NETWORK_CODES.has(code)) return true;
+  return error.name === "TypeError" && /^(terminated|fetch failed)$/.test(error.message);
+}
+async function* readSse3(body) {
+  for await (const { id, event, data } of readSse(body)) yield { id: id ?? null, event: event ?? null, data };
+}
+function parseLinkEvent(message5) {
+  let value;
+  try {
+    value = JSON.parse(message5.data);
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  const event = value;
+  const id = typeof event.id === "string" ? event.id : message5.id;
+  if (!id || typeof event.artifact !== "string" || event.type !== "wake" && event.type !== "files" && event.type !== "artifact" && event.type !== "data-refresh") return null;
+  return { ...event, id };
+}
+var REMOTE_NAME, RemotesFile, REDIRECTS, sleepFor, NETWORK_CODES, REFRESH_EARLY_MS, LinkClient;
+var init_remote = __esm({
+  "packages/daemon/src/remote.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    REMOTE_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
+    RemotesFile = class {
+      read() {
+        const raw = readJson(files.remotes(), null);
+        return {
+          version: 1,
+          remotes: raw?.remotes && typeof raw.remotes === "object" ? raw.remotes : {},
+          ...Array.isArray(raw?.presetHosts) ? { presetHosts: raw.presetHosts.filter((h) => typeof h === "string") } : {}
+        };
+      }
+      write(data) {
+        writeJson(files.remotes(), data, 384);
+      }
+      /** Every remote by name. */
+      list() {
+        return this.read().remotes;
+      }
+      get(name) {
+        return this.read().remotes[name] ?? null;
+      }
+      set(name, remote2) {
+        const data = this.read();
+        data.remotes[name] = remote2;
+        this.write(data);
+      }
+      /** Merges `patch` into a remote; nothing when it is gone. */
+      patch(name, patch) {
+        const data = this.read();
+        const have = data.remotes[name];
+        if (!have) return null;
+        data.remotes[name] = { ...have, ...patch };
+        this.write(data);
+        return data.remotes[name];
+      }
+      remove(name) {
+        const data = this.read();
+        if (!data.remotes[name]) return false;
+        delete data.remotes[name];
+        this.write(data);
+        return true;
+      }
+      /** Whether a preset added a remote for this host origin before (even if it was removed since). */
+      presetAdded(host) {
+        return this.read().presetHosts?.includes(host) === true;
+      }
+      /** Adds a remote from a preset and remembers its host, so it is added only once. */
+      addPreset(name, remote2) {
+        const data = this.read();
+        data.remotes[name] = remote2;
+        data.presetHosts = [.../* @__PURE__ */ new Set([...data.presetHosts ?? [], remote2.host])];
+        this.write(data);
+      }
+    };
+    REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
+    sleepFor = (ms, signal) => new Promise((done) => {
+      const timer = setTimeout(done, ms);
+      signal?.addEventListener(
+        "abort",
+        () => {
+          clearTimeout(timer);
+          done();
+        },
+        { once: true }
+      );
+    });
+    NETWORK_CODES = /* @__PURE__ */ new Set(["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "EPIPE", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_SOCKET", "UND_ERR_CLOSED", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
+    REFRESH_EARLY_MS = 3e4;
+    LinkClient = class {
+      name;
+      /** The last call could not reach the host (cleared by the next one that does). */
+      offline = false;
+      /** The last failure, for `remote status`. */
+      lastError = null;
+      /** {@link lastError} as a stable code ({@link remoteErrorCode}). */
+      lastCode = null;
+      lastOkAt = null;
+      remotes;
+      fetchImpl;
+      now;
+      refreshing = null;
+      constructor(options) {
+        this.name = options.name;
+        this.remotes = options.remotes;
+        this.fetchImpl = options.fetch ?? fetch;
+        this.now = options.now ?? Date.now;
+      }
+      stored() {
+        const remote2 = this.remotes.get(this.name);
+        if (!remote2) throw new OpenArtifactError("not_found", `No remote ${this.name}.`, { fix: "open-artifact remote list shows the remotes." });
+        return remote2;
+      }
+      /** The host's app origin. */
+      get host() {
+        return this.stored().host;
+      }
+      notSignedIn() {
+        const host = this.remotes.get(this.name)?.host ?? "<host>";
+        return new OpenArtifactError("unauthorized", `not signed in to ${this.name}`, { fix: `Sign in again: open-artifact remote add ${this.name} ${host}` });
+      }
+      /** A usable access token, refreshed first when it runs out soon. */
+      async accessToken() {
+        const remote2 = this.stored();
+        const expires = remote2.expiresAt ? Date.parse(remote2.expiresAt) : 0;
+        if (remote2.accessToken && expires - REFRESH_EARLY_MS > this.now()) return remote2.accessToken;
+        return this.refresh(remote2.accessToken);
+      }
+      /**
+       * Trades the refresh token for a new pair. One trade at a time: callers that come while it runs share it. `stale`
+       * is the access token the caller found wanting; when another trade replaced it meanwhile, the new one is used.
+       */
+      refresh(stale) {
+        if (this.refreshing) return this.refreshing;
+        const current = this.remotes.get(this.name);
+        if (current?.accessToken && current.accessToken !== stale && Date.parse(current.expiresAt ?? "") - REFRESH_EARLY_MS > this.now()) {
+          return Promise.resolve(current.accessToken);
+        }
+        this.refreshing = (async () => {
+          const remote2 = this.stored();
+          if (!remote2.refreshToken) throw this.notSignedIn();
+          let answer;
+          try {
+            answer = await linkToken(remote2.host, { grant_type: "refresh_token", refresh_token: remote2.refreshToken }, this.fetchImpl);
+          } catch (error) {
+            this.failed(error);
+            throw error;
+          }
+          if ("refused" in answer) {
+            this.remotes.patch(this.name, { accessToken: null, refreshToken: null, expiresAt: null });
+            this.lastError = `not signed in to ${this.name}`;
+            this.lastCode = "signed_out";
+            throw this.notSignedIn();
+          }
+          this.remotes.patch(this.name, tokenFields(answer.token, this.now()));
+          return answer.token.access_token;
+        })().finally(() => {
+          this.refreshing = null;
+        });
+        return this.refreshing;
+      }
+      failed(error) {
+        const code = error?.code;
+        if (code === "connect_failed") this.offline = true;
+        this.lastError = error?.message ?? String(error);
+        this.lastCode = remoteErrorCode(error);
+      }
+      /** Whether the remote has tokens at all (it may still have to refresh). */
+      signedIn() {
+        return !!this.remotes.get(this.name)?.refreshToken;
+      }
+      /** Sends a request with the access token; a 401 refreshes once and tries again. Network failures are `connect_failed`. */
+      async request(route, init = {}) {
+        for (let attempt = 0; ; attempt++) {
+          const token = await this.accessToken();
+          const timeout = init.timeoutMs === null ? null : AbortSignal.timeout(init.timeoutMs ?? 6e4);
+          const signal = timeout && init.signal ? AbortSignal.any([timeout, init.signal]) : timeout ?? init.signal;
+          let response;
+          try {
+            response = await this.fetchImpl(linkUrl(this.stored().host, route, init.query), {
+              method: init.method ?? (init.json !== void 0 || init.body ? "POST" : "GET"),
+              headers: {
+                Authorization: `Bearer ${token}`,
+                ...init.json !== void 0 ? { "Content-Type": "application/json" } : init.body ? { "Content-Type": init.body.type } : {},
+                ...init.headers
+              },
+              ...init.json !== void 0 ? { body: JSON.stringify(init.json) } : init.body ? { body: init.body.bytes } : {},
+              redirect: "manual",
+              ...signal ? { signal } : {}
+            });
+          } catch (error) {
+            if (init.signal?.aborted) throw error;
+            const wrapped = new OpenArtifactError("connect_failed", `${this.name} (${this.stored().host}) is not reachable: ${error?.message ?? error}`);
+            this.failed(wrapped);
+            throw wrapped;
+          }
+          this.offline = false;
+          try {
+            refuseRedirect(response, `${this.name} (${this.stored().host})`);
+          } catch (error) {
+            this.failed(error);
+            throw error;
+          }
+          if (response.status === 401) {
+            await response.body?.cancel();
+            if (attempt > 0) {
+              this.lastError = `not signed in to ${this.name}`;
+              this.lastCode = "signed_out";
+              throw this.notSignedIn();
+            }
+            await this.refresh(token);
+            continue;
+          }
+          this.lastOkAt = this.now();
+          return response;
+        }
+      }
+      /** A JSON route's answer; a failure is thrown with the host's code and message. */
+      async json(route, init = {}) {
+        const response = await this.request(route, init);
+        if (!response.ok) {
+          const error = await hostError(response, `${this.name} ${route}`);
+          this.lastError = error.message;
+          this.lastCode = remoteErrorCode(error);
+          throw error;
+        }
+        this.lastError = null;
+        this.lastCode = null;
+        return await response.json();
+      }
+      hello() {
+        return this.json(LINK_ROUTES.hello);
+      }
+      /** `link.import`: the artifact's zip, under its own id. */
+      import(zip, meta) {
+        return this.json(LINK_ROUTES.import, { method: "POST", query: meta, body: { bytes: zip, type: "application/zip" }, timeoutMs: 3e5 });
+      }
+      manifest(id) {
+        return this.json(LINK_ROUTES.manifest, { query: { id } });
+      }
+      /** One file's bytes and etag; `null` when the host has no such file. */
+      async readFile(id, path4) {
+        const response = await this.request(LINK_ROUTES.files, { query: { id, path: path4 }, timeoutMs: 3e5 });
+        if (response.status === 404) {
+          await response.body?.cancel();
+          return null;
+        }
+        if (!response.ok) throw await hostError(response, `${this.name} files`);
+        const etag = response.headers.get("etag");
+        return { bytes: new Uint8Array(await response.arrayBuffer()), etag: etag ? etag.replace(/^W\//, "").replace(/"/g, "") : null };
+      }
+      /** `link.capabilities`: a page artifact's declared capabilities, on a host whose `hello` says `features.pages`. */
+      setCapabilities(id, capabilities) {
+        return this.json(LINK_ROUTES.capabilities, { method: "POST", json: { id, capabilities } });
+      }
+      writeFiles(id, writes) {
+        return this.json(LINK_ROUTES.files, { method: "POST", json: { id, writes }, timeoutMs: 3e5 });
+      }
+      /** The event stream after `after` (a response whose body is the stream). */
+      async events(after, signal) {
+        const response = await this.request(LINK_ROUTES.events, { query: { after: after ?? void 0 }, headers: { Accept: "text/event-stream" }, signal, timeoutMs: null });
+        if (!response.ok || !response.body) throw await hostError(response, `${this.name} events`);
+        return response;
+      }
+      /** `link.ack`. `follows`: this daemon goes on to say where the requests of these events stand ({@link requests}). */
+      async ack(ids, follows = false) {
+        await this.json(LINK_ROUTES.ack, { method: "POST", json: { ids, ...follows ? { follows: true } : {} } });
+      }
+      /** `link.requests`: where requests the host sent stand here, on a host whose `hello` says `features.requests`. */
+      async requests(states) {
+        await this.json(LINK_ROUTES.requests, { method: "POST", json: { states } });
+      }
+      call(id, action, args) {
+        return this.json(LINK_ROUTES.call, { method: "POST", json: { id, action, args }, timeoutMs: 12e4 });
+      }
+      async unpublish(id) {
+        await this.json(LINK_ROUTES.unpublish, { method: "POST", json: { id } });
+      }
+      /** `link.types.import`: a type package to the site's catalog (`visibility` only for a new one, or to change it). */
+      typesImport(bytes, visibility) {
+        return this.json(LINK_ROUTES.typesImport, { method: "POST", query: visibility ? { visibility } : {}, body: { bytes, type: "application/zip" }, timeoutMs: 3e5 });
+      }
+      /** `link.types.list`: the site's types this person may see (`init`: a signal and time limit of the caller's). */
+      typesList(init = {}) {
+        return this.json(LINK_ROUTES.typesList, init);
+      }
+      /**
+       * `link.types.archive`: the current package of a type this person may see, with its publisher's name (the
+       * {@link TYPE_PUBLISHER_HEADER}). A refusal is thrown with the host's code and status.
+       */
+      async typesArchive(id, maxBytes) {
+        const response = await this.request(LINK_ROUTES.typesArchive, { query: { id }, timeoutMs: 3e5 });
+        if (!response.ok) throw await hostError(response, `${this.name} types.archive`);
+        const declared = Number(response.headers.get("content-length"));
+        if (Number.isFinite(declared) && declared > maxBytes) {
+          void response.body?.cancel().catch(() => void 0);
+          throw new OpenArtifactError("too_large", `${this.name} sent a package of ${declared} bytes, more than a type package may be (${maxBytes}).`);
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.byteLength > maxBytes) throw new OpenArtifactError("too_large", `${this.name} sent more than a type package may be (${maxBytes} bytes).`);
+        return { bytes, publisher: decodedHeader(response.headers.get(TYPE_PUBLISHER_HEADER)) };
+      }
+      /** `link.types.unpublish`: delisted while artifacts use it, else removed. */
+      typesUnpublish(id) {
+        return this.json(LINK_ROUTES.typesUnpublish, { method: "POST", json: { id } });
+      }
+    };
+  }
+});
+
+// packages/daemon/src/web-share-client.ts
+function checkShareEndpoint(raw) {
+  let url;
+  try {
+    url = new URL(String(raw ?? "").trim());
+  } catch {
+    throw new OpenArtifactError("invalid_argument", `Not a share service address: ${JSON.stringify(raw)}. Give it as https://host.example.com.`);
+  }
+  if (url.protocol === "http:" && !isLoopbackHostName(url.hostname)) {
+    throw new OpenArtifactError("invalid_argument", `${url.origin}: the share service must use https (plain http only on this computer: localhost or a loopback address).`, {
+      fix: "Use its https address."
+    });
+  }
+  return checkHost(url.origin);
+}
+function codeOfStatus(status) {
+  if (status === 401) return "unauthorized";
+  if (status === 403) return "forbidden";
+  if (status === 404) return "not_found";
+  if (status === 409) return "conflict";
+  if (status === 410) return "expired";
+  if (status === 413) return "too_large";
+  if (status === 428) return "authorization_pending";
+  if (status === 429) return "rate_limited";
+  if (status >= 500) return "server_failed";
+  return "invalid_request";
+}
+async function serviceError(response, what) {
+  const body = await response.json().catch(() => null);
+  const e = body?.error && typeof body.error === "object" ? body.error : {};
+  const code = typeof e.code === "string" && e.code ? e.code : codeOfStatus(response.status);
+  const message5 = typeof e.message === "string" && e.message ? e.message : `${what} answered ${response.status}.`;
+  const strings = (v) => Array.isArray(v) ? v.filter((s) => typeof s === "string").slice(0, 2e3) : void 0;
+  const detail = { status: response.status };
+  if (typeof e.path === "string") detail.path = e.path;
+  if (strings(e.types)) detail.types = strings(e.types);
+  if (strings(e.viewers)) detail.viewers = strings(e.viewers);
+  if (typeof e.limit === "string") detail.limit = e.limit;
+  if (typeof e.value === "number") detail.value = e.value;
+  if (strings(e.missing)) detail.missing = strings(e.missing);
+  const retry = Number(response.headers.get("retry-after"));
+  if (Number.isFinite(retry) && retry >= 0 && response.headers.has("retry-after")) detail.retry_after = retry;
+  return new OpenArtifactError(code, message5, { status: response.status, current: detail });
+}
+function webShareDetail(error) {
+  const current = error?.current;
+  return current && typeof current === "object" ? current : {};
+}
+function encodePath(path4) {
+  return path4.split("/").map(encodeURIComponent).join("/");
+}
+function notSignedIn(endpoint) {
+  return new OpenArtifactError("unauthorized", `This computer is not signed in to the share service (${endpoint}).`, {
+    fix: "The person signs in: open-artifact account login."
+  });
+}
+async function pollShareDevice(client, start, options = {}) {
+  const sleep2 = options.sleep ?? sleepFor;
+  const now2 = options.now ?? Date.now;
+  const deadline2 = now2() + start.expires_in * 1e3;
+  let interval = Math.max(50, start.interval * 1e3);
+  for (; ; ) {
+    await sleep2(interval, options.signal);
+    if (options.signal?.aborted) throw new OpenArtifactError("cancelled", "The sign-in was given up.");
+    if (now2() > deadline2) throw new OpenArtifactError("expired", "The sign-in code ran out before it was approved. Start again.");
+    try {
+      const token = await client.deviceToken(start.device_code);
+      if (typeof token?.token !== "string" || !token.token) throw new OpenArtifactError("server_failed", `${client.endpoint} answered the sign-in without a token.`);
+      return token;
+    } catch (error) {
+      const code = error.code;
+      if (code === "authorization_pending" || code === "connect_failed" || code === "server_failed") continue;
+      if (code === "rate_limited") {
+        interval += 5e3;
+        continue;
+      }
+      if (code === "expired") throw new OpenArtifactError("expired", "The sign-in code ran out before it was approved. Start again.", { status: 410 });
+      if (code === "denied") throw new OpenArtifactError("denied", "The sign-in was refused in the browser.", { status: 403 });
+      throw error;
+    }
+  }
+}
+var REDIRECT_WORDS, EMPTY2, WebShareClient;
+var init_web_share_client = __esm({
+  "packages/daemon/src/web-share-client.ts"() {
+    "use strict";
+    init_src();
+    init_remote();
+    REDIRECT_WORDS = {
+      what: "Requests to the share service",
+      fix: "If the share service moved, set its new https address: open-artifact config set share.endpoint <https://…>."
+    };
+    EMPTY2 = /* @__PURE__ */ new Set([204, 205, 304]);
+    WebShareClient = class {
+      endpoint;
+      o;
+      fetchImpl;
+      constructor(options) {
+        this.o = options;
+        this.endpoint = options.endpoint;
+        this.fetchImpl = options.fetch ?? fetch;
+      }
+      /** An address on the endpoint: `path` under the API, or one the service gave that must be on the same origin. */
+      url(path4) {
+        const url = path4.startsWith("/") ? new URL(`${WEB_SHARE_API_PREFIX}${path4}`, this.endpoint) : new URL(path4);
+        if (url.origin !== new URL(this.endpoint).origin) {
+          throw new OpenArtifactError("invalid_request", `The share service gave an address on another host (${url.origin}): nothing was sent there.`);
+        }
+        return url;
+      }
+      async send(path4, init = {}) {
+        const token = init.auth === false ? null : this.o.token?.() ?? null;
+        if (init.auth !== false && !token) throw notSignedIn(this.endpoint);
+        const url = this.url(path4);
+        const timeout = AbortSignal.timeout(init.timeoutMs ?? 6e4);
+        const signal = init.signal ? AbortSignal.any([timeout, init.signal]) : timeout;
+        let response;
+        try {
+          response = await this.fetchImpl(url, {
+            method: init.method ?? (init.json !== void 0 || init.body ? "POST" : "GET"),
+            headers: {
+              Accept: "application/json",
+              ...token ? { Authorization: `Bearer ${token}` } : {},
+              ...init.json !== void 0 ? { "Content-Type": "application/json; charset=utf-8" } : init.body ? { "Content-Type": init.body.type } : {},
+              ...init.headers
+            },
+            ...init.json !== void 0 ? { body: JSON.stringify(init.json) } : init.body ? { body: init.body.bytes } : {},
+            redirect: "manual",
+            signal
+          });
+        } catch (error) {
+          if (init.signal?.aborted) throw new OpenArtifactError("cancelled", "Stopped.");
+          throw new OpenArtifactError("connect_failed", `${this.endpoint} is not reachable: ${error?.message ?? error}`);
+        }
+        refuseRedirect(response, this.endpoint, REDIRECT_WORDS);
+        if (response.status === 401 && token) this.o.signedOut?.();
+        return response;
+      }
+      async json(path4, init = {}) {
+        const response = await this.send(path4, init);
+        if (!response.ok) throw await serviceError(response, `${this.endpoint}${WEB_SHARE_API_PREFIX}${path4.startsWith("/") ? path4 : ""}`);
+        if (EMPTY2.has(response.status)) return void 0;
+        return await response.json();
+      }
+      /** Answers with no body (204). */
+      async done(path4, init = {}) {
+        const response = await this.send(path4, init);
+        if (!response.ok) throw await serviceError(response, `${this.endpoint}${WEB_SHARE_API_PREFIX}${path4.startsWith("/") ? path4 : ""}`);
+        await response.body?.cancel().catch(() => void 0);
+      }
+      meta() {
+        return this.json("/meta", { auth: false, timeoutMs: 15e3 });
+      }
+      deviceStart(request) {
+        return this.json("/device/start", { auth: false, json: request, timeoutMs: 15e3 });
+      }
+      /** The token once approved; `authorization_pending`, `expired`, `denied` (and any other refusal) are thrown. */
+      deviceToken(deviceCode) {
+        return this.json("/device/token", { auth: false, json: { device_code: deviceCode }, timeoutMs: 15e3 });
+      }
+      me() {
+        return this.json("/me");
+      }
+      revoke() {
+        return this.done("/device/revoke", { method: "POST" });
+      }
+      create(request) {
+        return this.json("/shares", { json: request });
+      }
+      newContent(id, request) {
+        return this.json(`/shares/${encodeURIComponent(id)}/contents`, { json: request });
+      }
+      /** `PUT <upload_url>/<path>`: one file's bytes, with their sha256. */
+      upload(uploadUrl, path4, bytes, sha2564, signal) {
+        return this.done(`${uploadUrl.replace(/\/+$/, "")}/${encodePath(path4)}`, {
+          method: "PUT",
+          body: { bytes, type: "application/octet-stream" },
+          headers: { [WEB_SHARE_SHA256_HEADER]: sha2564 },
+          timeoutMs: 3e5,
+          ...signal ? { signal } : {}
+        });
+      }
+      /** `PUT …/preview`: the picture link previews show, a PNG or a JPEG (`type` is what its bytes are). */
+      preview(id, contentId, bytes, type) {
+        return this.done(`/shares/${encodeURIComponent(id)}/contents/${encodeURIComponent(contentId)}/preview`, { method: "PUT", body: { bytes, type } });
+      }
+      commit(id, contentId) {
+        return this.json(`/shares/${encodeURIComponent(id)}/contents/${encodeURIComponent(contentId)}/commit`, { method: "POST" });
+      }
+      list(all = false) {
+        return this.json(`/shares${all ? "?all=1" : ""}`);
+      }
+      get(id) {
+        return this.json(`/shares/${encodeURIComponent(id)}`);
+      }
+      patch(id, request) {
+        return this.json(`/shares/${encodeURIComponent(id)}`, { method: "PATCH", json: request });
+      }
+      remove(id) {
+        return this.done(`/shares/${encodeURIComponent(id)}`, { method: "DELETE" });
+      }
+    };
+  }
+});
+
 // packages/daemon/src/config.ts
 import { existsSync as existsSync9, rmSync as rmSync3, rmdirSync } from "node:fs";
 import { dirname as dirname9, isAbsolute as isAbsolute7, join as join18 } from "node:path";
-function fail(message4) {
-  throw bad(message4);
+function savedValue(saved, key) {
+  const [head, tail] = key.split(".", 2);
+  if (tail === void 0) return saved[head];
+  return isObject8(saved[head]) ? saved[head][tail] : void 0;
+}
+function setSaved(saved, key, value) {
+  const [head, tail] = key.split(".", 2);
+  if (tail === void 0) {
+    if (value === null) delete saved[head];
+    else saved[head] = value;
+    return;
+  }
+  const inner = isObject8(saved[head]) ? { ...saved[head] } : {};
+  if (value === null) delete inner[tail];
+  else inner[tail] = value;
+  if (Object.keys(inner).length) saved[head] = inner;
+  else delete saved[head];
+}
+function fail(message5) {
+  throw bad(message5);
 }
 function keyOf3(name, scope) {
   const key = typeof name === "string" ? name.trim() : "";
@@ -44772,8 +45721,7 @@ function configSet(request) {
   const value = request.value === null || request.value === void 0 ? null : KEYS[key].parse(String(request.value), scope);
   if (scope === "user") {
     const saved = savedSettings();
-    if (value === null) delete saved[key];
-    else saved[key] = value;
+    setSaved(saved, key, value);
     writeJson(files.settings(), saved);
     return { ok: true, key, value, scope, file: files.settings() };
   }
@@ -44818,7 +45766,9 @@ function configList(workspace, harness, harnessDefault) {
       value: settings2.homeWorkspace,
       source: typeof saved.homeWorkspace === "string" ? "user" : process.env.OPEN_ARTIFACT_HOME_WORKSPACE ? "environment" : "default"
     },
-    serverPort: { value: settings2.serverPort, source: process.env.OPEN_ARTIFACT_PORT ? "environment" : from("serverPort") }
+    serverPort: { value: settings2.serverPort, source: process.env.OPEN_ARTIFACT_PORT ? "environment" : from("serverPort") },
+    "share.endpoint": { value: settings2.share?.endpoint ?? DEFAULT_SHARE_ENDPOINT, source: savedValue(saved, "share.endpoint") !== void 0 ? "user" : "default" },
+    "share.enabled": { value: settings2.share?.enabled !== false, source: savedValue(saved, "share.enabled") !== void 0 ? "user" : "default" }
   };
   if (!workspace) {
     const user = artifactsLocationOf(saved.artifactsLocation);
@@ -44863,8 +45813,9 @@ var init_config2 = __esm({
     init_paths();
     init_project();
     init_settings2();
+    init_web_share_client();
     isObject8 = (value) => !!value && typeof value === "object" && !Array.isArray(value);
-    bad = (message4, fix) => new OpenArtifactError("invalid_argument", message4, fix ? { fix } : void 0);
+    bad = (message5, fix) => new OpenArtifactError("invalid_argument", message5, fix ? { fix } : void 0);
     KEYS = {
       artifactsLocation: {
         project: true,
@@ -44890,6 +45841,18 @@ var init_config2 = __esm({
         parse: (value) => {
           const port = Number(value);
           return Number.isInteger(port) && port > 0 && port < 65536 ? port : fail("serverPort is a port number.");
+        }
+      },
+      // Nested keys (`share.endpoint` is `share: { endpoint }` in the file): the person's own only.
+      "share.endpoint": {
+        project: false,
+        parse: (value) => checkShareEndpoint(value)
+      },
+      "share.enabled": {
+        project: false,
+        parse: (value) => {
+          const v = value.trim().toLowerCase();
+          return v === "true" || v === "on" ? true : v === "false" || v === "off" ? false : fail("share.enabled is true or false.");
         }
       }
     };
@@ -44939,10 +45902,10 @@ function makeFolder(root, id) {
   return dir;
 }
 function writeAll(dir, written) {
-  for (const [rel, text3] of Object.entries(written)) {
+  for (const [rel, text4] of Object.entries(written)) {
     const file = join19(dir, rel);
     mkdirSync4(join19(file, ".."), { recursive: true });
-    writeFileSync4(file, text3);
+    writeFileSync4(file, text4);
   }
   return Object.keys(written).sort();
 }
@@ -44972,13 +45935,13 @@ function newType(args, o) {
   }
 }
 function starterFiles(t) {
-  const text3 = TEMPLATE_TEXT[t.template];
+  const text4 = TEMPLATE_TEXT[t.template];
   const manifest = {
     slug: t.id,
     uid: t.uid,
     name: t.name,
     title: t.name,
-    description: text3.description,
+    description: text4.description,
     artifactTitle: `Untitled ${t.name.toLowerCase()}`,
     version: "0.1.0",
     skill: "SKILL.md",
@@ -44987,12 +45950,12 @@ function starterFiles(t) {
     engines: { openArtifact: ">=1" },
     ...t.template === "data" ? { openArtifact: { store: "db" } } : {}
   };
-  const declaration = renderDeclaration({ key: t.id, capabilities: text3.capabilities, monitoring: {} }, "    ");
+  const declaration = renderDeclaration({ key: t.id, capabilities: text4.capabilities, monitoring: {} }, "    ");
   return {
     "artifact-type.json": `${JSON.stringify(manifest, null, 2)}
 `,
     "index.html": t.template === "data" ? dataPage(t.name, declaration) : contentPage(t.name, declaration),
-    "SKILL.md": t.template === "data" ? dataSkill(t, text3.description) : contentSkill(t, text3.description),
+    "SKILL.md": t.template === "data" ? dataSkill(t, text4.description) : contentSkill(t, text4.description),
     "artifact-type/style.css": STYLE
   };
 }
@@ -45333,27 +46296,27 @@ function typeDirOf(target, registry2, workspace, cwd = process.cwd()) {
   if (existsSync10(resolve14(cwd, target, "artifact-type.json")) || existsSync10(resolve14(cwd, target, "index.html"))) return resolve14(cwd, target);
   throw new OpenArtifactError("not_found", `No type ${target}.`, { fix: "open-artifact types list shows the types; or give the folder (./my-type)." });
 }
-function typeFromPage(record, type, args, o) {
-  if (record.type !== "page" && !isPageType(type)) {
-    throw new OpenArtifactError("unsupported", `${record.title} is a ${record.type} artifact: a type is made from a page artifact.`);
+function typeFromPage(record2, type, args, o) {
+  if (record2.type !== "page" && !isPageType(type)) {
+    throw new OpenArtifactError("unsupported", `${record2.title} is a ${record2.type} artifact: a type is made from a page artifact.`);
   }
   const html = (() => {
     try {
-      return readFileSync9(join19(record.root, "index.html"), "utf8");
+      return readFileSync9(join19(record2.root, "index.html"), "utf8");
     } catch {
-      throw new OpenArtifactError("not_found", `${record.title} has no index.html yet.`);
+      throw new OpenArtifactError("not_found", `${record2.title} has no index.html yet.`);
     }
   })();
   const id = checkNewTypeId(args.id);
   const scope = scopeOf(args.scope);
-  const name = nameOf(args.name ?? record.title, id);
+  const name = nameOf(args.name ?? record2.title, id);
   const project = typeof args.project === "string" && args.project ? resolve14(args.project) : o.workspace ?? null;
-  const capabilities = record.capabilities && typeof record.capabilities === "object" ? record.capabilities : {};
+  const capabilities = record2.capabilities && typeof record2.capabilities === "object" ? record2.capabilities : {};
   const dir = makeFolder(authoringRoot(o.settings, scope, project), id);
   const uid = randomUUID2();
   try {
     const page = withDeclaration(html, renderDeclaration({ key: id, capabilities, monitoring: {} }));
-    const description = `Made from the page "${record.title}". Say here what an artifact of this type is for.`;
+    const description = `Made from the page "${record2.title}". Say here what an artifact of this type is for.`;
     const manifest = {
       slug: id,
       uid,
@@ -45374,7 +46337,7 @@ function typeFromPage(record, type, args, o) {
       "SKILL.md": `${frontmatter(id, `Make a ${name.toLowerCase()}: ${description}`)}
 # ${name}
 
-This type was made from the page "${record.title}". Its page is the type's own \`index.html\`; an artifact of this
+This type was made from the page "${record2.title}". Its page is the type's own \`index.html\`; an artifact of this
 type is a folder, \`<root>\`, whose files the page reads by relative URL (and \`artifact-type/…\` for the type's own
 files).
 
@@ -45385,12 +46348,12 @@ files).
 `
     };
     const filesOut = writeAll(dir, written);
-    const own = join19(record.root, "artifact-type");
+    const own = join19(record2.root, "artifact-type");
     if (existsSync10(own) && statSync6(own).isDirectory()) {
       cpSync(own, join19(dir, "artifact-type"), { recursive: true, dereference: false, filter: (src) => !basename5(src).startsWith(".") && !lstatSync2(src).isSymbolicLink() });
       for (const f of listFiles(join19(dir, "artifact-type"))) filesOut.push(`artifact-type/${f}`);
     }
-    const skipped = skippedOf(record.root);
+    const skipped = skippedOf(record2.root);
     const check = checkType(dir, { ...o, workspace: scope === "project" ? project : o.workspace });
     const notes = [
       ...skipped.length ? ["Each artifact of the new type has a folder of its own: a file the page reads by relative URL from the old folder is not there. Move what every artifact needs under artifact-type/ in the type, and point the page at it."] : [],
@@ -45474,14 +46437,14 @@ ${indent}var capabilities = ${scriptLiteral(object)};${html.slice(at)}`, declare
 }
 function pageNotes(html) {
   const m = /<script\b(?=[^>]*\btype\s*=\s*["']text\/plain["'])(?=[^>]*\bid\s*=\s*["']notes-for-claude["'])[^>]*>([\s\S]*?)<\/script\s*>/i.exec(html);
-  const text3 = m?.[1]?.trim();
-  return text3 ? text3 : null;
+  const text4 = m?.[1]?.trim();
+  return text4 ? text4 : null;
 }
 function pageTitle(html) {
   const m = /<title\b[^>]*>([\s\S]*?)<\/title\s*>/i.exec(html);
   if (!m) return null;
-  const text3 = m[1].replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&amp;/g, "&");
-  return oneLine3(text3, 80) || null;
+  const text4 = m[1].replace(/<[^>]*>/g, "").replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#0*39;|&apos;/g, "'").replace(/&amp;/g, "&");
+  return oneLine3(text4, 80) || null;
 }
 function oneLine3(value, max) {
   if (typeof value !== "string") return "";
@@ -46048,8 +47011,8 @@ async function sendArchive(req, res, root) {
   }
 }
 function checkZip(bytes, rules) {
-  const refuse2 = (message4) => new ZipRefusal("invalid", message4);
-  const tooLarge2 = (message4) => new ZipRefusal("too_large", message4);
+  const refuse2 = (message5) => new ZipRefusal("invalid", message5);
+  const tooLarge2 = (message5) => new ZipRefusal("too_large", message5);
   let directory;
   try {
     directory = zipEntries(bytes);
@@ -46184,8 +47147,8 @@ var init_zip = __esm({
     "use strict";
     ZipError = class extends Error {
       code;
-      constructor(code, message4) {
-        super(message4);
+      constructor(code, message5) {
+        super(message5);
         this.code = code;
       }
     };
@@ -46217,8 +47180,8 @@ var init_zip = __esm({
     ZipRefusal = class extends Error {
       code;
       status;
-      constructor(code, message4) {
-        super(message4);
+      constructor(code, message5) {
+        super(message5);
         this.code = code;
         this.status = code === "too_large" ? 413 : 400;
       }
@@ -46276,7 +47239,7 @@ ${listed(entryProblems)}`);
 ${listed(manifestProblems)}`);
   const id = o.as ?? String(manifest.slug);
   const fix = o.idFix ?? "Install it under another id with --as <id>.";
-  const refuse2 = (message4) => new OpenArtifactError("invalid_argument", message4, { fix });
+  const refuse2 = (message5) => new OpenArtifactError("invalid_argument", message5, { fix });
   if (!TYPE_ID.test(id)) throw refuse2(`${JSON.stringify(id)} is not a type id: letters, digits, ".", "_" and "-", at most 64.`);
   if (BUILTIN_TYPE_IDS.includes(id)) throw refuse2(`${id} is a built-in type's id: an installed type never takes one.`);
   if (RESERVED_TYPE_IDS.includes(id)) throw refuse2(`${id} is reserved.`);
@@ -46632,12 +47595,12 @@ function markerSourceOf(type) {
   if (!installedFrom) return source;
   return isAddress(installedFrom) ? installedFrom : basename7(installedFrom);
 }
-function typeMismatch(record, type) {
-  if (!record.typeUid || !type) return null;
-  if (type.uid === record.typeUid) return null;
+function typeMismatch(record2, type) {
+  if (!record2.typeUid || !type) return null;
+  if (type.uid === record2.typeUid) return null;
   return new OpenArtifactError(
     "type_mismatch",
-    `${record.title || record.id} was made with another type named ${record.type} (uid ${record.typeUid}); the ${type.scope} type ${type.id} here ${type.uid ? `is uid ${type.uid}` : "has no uid"} (${type.dir}), so it is not opened or changed with it.`,
+    `${record2.title || record2.id} was made with another type named ${record2.type} (uid ${record2.typeUid}); the ${type.scope} type ${type.id} here ${type.uid ? `is uid ${type.uid}` : "has no uid"} (${type.dir}), so it is not opened or changed with it.`,
     { fix: `Install the type it was made with (open-artifact types install <its package>), or make the artifact again with this type.` }
   );
 }
@@ -46665,9 +47628,9 @@ var init_type_packages = __esm({
     PACKAGE_DOWNLOAD_MAX = TYPE_PACKAGE_LIMITS.totalBytes + 4 * 1024 * 1024;
     PACKAGE_DOWNLOAD_MS = 6e4;
     MAX_REDIRECTS = 5;
-    refuse = (message4, fix) => new OpenArtifactError("invalid_argument", message4, fix ? { fix } : void 0);
+    refuse = (message5, fix) => new OpenArtifactError("invalid_argument", message5, fix ? { fix } : void 0);
     listed2 = (problems) => problems.map((p) => `  - ${p.message}`).join("\n");
-    plainLine = (text3) => text3.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, 200);
+    plainLine = (text4) => text4.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, 200);
     isAddress = (target) => /^[a-z][a-z0-9+.-]*:\/\//i.test(target);
     sha256 = (bytes) => createHash5("sha256").update(bytes).digest("hex");
   }
@@ -46723,11 +47686,11 @@ function adapterPolicies() {
   const home2 = openArtifactHome2();
   const missing = new Set(missingRuntimes(home2).map((r) => r.dir));
   const out2 = /* @__PURE__ */ new Map();
-  for (const record of readRuntimesFile(home2).runtimes) {
-    if (!record.update || missing.has(record.dir) || record.harness === "daemon") continue;
-    const harness = record.harness ?? record.dir;
+  for (const record2 of readRuntimesFile(home2).runtimes) {
+    if (!record2.update || missing.has(record2.dir) || record2.harness === "daemon") continue;
+    const harness = record2.harness ?? record2.dir;
     const seen = out2.get(harness);
-    if (!seen || STRICTNESS[record.update] > STRICTNESS[seen]) out2.set(harness, record.update);
+    if (!seen || STRICTNESS[record2.update] > STRICTNESS[seen]) out2.set(harness, record2.update);
   }
   return out2;
 }
@@ -46755,13 +47718,13 @@ function hostUpdateRefusal(env = process.env) {
 }
 function npmrc(file) {
   const out2 = {};
-  let text3;
+  let text4;
   try {
-    text3 = readFileSync12(file, "utf8");
+    text4 = readFileSync12(file, "utf8");
   } catch {
     return out2;
   }
-  for (const line of text3.split(/\r?\n/)) {
+  for (const line of text4.split(/\r?\n/)) {
     const match = /^\s*([^#;=\s][^=]*?)\s*=\s*(.*?)\s*$/.exec(line);
     if (match) out2[match[1]] = match[2].replace(/^["']|["']$/g, "");
   }
@@ -46914,9 +47877,9 @@ function paxRecords(data) {
     if (space < 0) break;
     const length = Number(data.subarray(at, space).toString("latin1"));
     if (!Number.isInteger(length) || length <= 0 || at + length > data.length) throw new OpenArtifactError("bad_archive", "A pax header is malformed.");
-    const record = data.subarray(space + 1, at + length - 1).toString("utf8");
-    const eq = record.indexOf("=");
-    if (eq > 0) out2[record.slice(0, eq)] = record.slice(eq + 1);
+    const record2 = data.subarray(space + 1, at + length - 1).toString("utf8");
+    const eq = record2.indexOf("=");
+    if (eq > 0) out2[record2.slice(0, eq)] = record2.slice(eq + 1);
     at += length;
   }
   return out2;
@@ -47039,11 +48002,11 @@ async function installFromRegistry(manifest, registry2) {
       throw new OpenArtifactError("bad_archive", `The tarball is not ${RUNTIME_PACKAGE}@${version} (its package.json says ${String(pkg?.name)}@${String(pkg?.version)}).`);
     }
     if (!runtimeInfo(staging)) throw new OpenArtifactError("bad_archive", "The tarball has no scripts/open-artifact.mjs.");
-    const record = { version, integrity: String(manifest.dist.integrity), tarball, registry: registry2, installedAt: (/* @__PURE__ */ new Date()).toISOString(), attestation: attestationOf(manifest) };
-    writeFileSync7(join23(staging, ".install.json"), `${JSON.stringify(record, null, 2)}
+    const record2 = { version, integrity: String(manifest.dist.integrity), tarball, registry: registry2, installedAt: (/* @__PURE__ */ new Date()).toISOString(), attestation: attestationOf(manifest) };
+    writeFileSync7(join23(staging, ".install.json"), `${JSON.stringify(record2, null, 2)}
 `);
     const dir = publishFolder(staging, version);
-    runtimeLog(`installed ${RUNTIME_PACKAGE}@${version} in ${dir} (sha512 verified; attestation ${record.attestation.present ? "present, not verified" : "absent"})`);
+    runtimeLog(`installed ${RUNTIME_PACKAGE}@${version} in ${dir} (sha512 verified; attestation ${record2.attestation.present ? "present, not verified" : "absent"})`);
     return dir;
   } catch (error) {
     rmSync6(staging, { recursive: true, force: true });
@@ -47221,30 +48184,30 @@ var init_runtime = __esm({
         this.register({ ...runtime2, harness });
       }
       /** Records a runtime in `runtimes.json` (one entry per folder) and copies it into the shared folder when it is the newest. */
-      register(record) {
+      register(record2) {
         this.writeFile((file) => {
-          file.runtimes = [...file.runtimes.filter((r) => resolve18(r.dir) !== resolve18(record.dir)), { ...record, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
+          file.runtimes = [...file.runtimes.filter((r) => resolve18(r.dir) !== resolve18(record2.dir)), { ...record2, seenAt: (/* @__PURE__ */ new Date()).toISOString() }];
         });
-        this.adopt(record);
+        this.adopt(record2);
       }
       /**
        * Copies a registered runtime into `<home>/runtime/<version>/` when it is newer than every shared one and is a whole
        * runtime (`vendor/open-artifact.mjs` beside the entry), so the machine keeps it after its host is gone.
        */
-      adopt(record) {
+      adopt(record2) {
         const home2 = openArtifactHome2();
-        if (this.copying || !existsSync13(join23(record.dir, "vendor", "open-artifact.mjs"))) return;
-        if (resolve18(record.dir).startsWith(resolve18(sharedRuntimesOf(home2)) + sep10)) return;
+        if (this.copying || !existsSync13(join23(record2.dir, "vendor", "open-artifact.mjs"))) return;
+        if (resolve18(record2.dir).startsWith(resolve18(sharedRuntimesOf(home2)) + sep10)) return;
         const newest = sharedRuntimes(home2)[0]?.version;
-        if (newest && compareVersions(record.version, newest) <= 0) return;
-        const staging = stagingFolder(record.version);
-        this.copying = cp2(record.dir, staging, { recursive: true, verbatimSymlinks: true, filter: (from) => !from.split(sep10).includes("node_modules") }).then(() => {
-          const dir = publishFolder(staging, record.version);
-          this.options.log(`runtime: kept a copy of ${record.harness ?? "a host"}'s runtime ${record.version} in ${dir}`);
-          pruneShared([record.version, this.options.version]);
+        if (newest && compareVersions(record2.version, newest) <= 0) return;
+        const staging = stagingFolder(record2.version);
+        this.copying = cp2(record2.dir, staging, { recursive: true, verbatimSymlinks: true, filter: (from) => !from.split(sep10).includes("node_modules") }).then(() => {
+          const dir = publishFolder(staging, record2.version);
+          this.options.log(`runtime: kept a copy of ${record2.harness ?? "a host"}'s runtime ${record2.version} in ${dir}`);
+          pruneShared([record2.version, this.options.version]);
         }).catch((error) => {
           rmSync6(staging, { recursive: true, force: true });
-          this.options.log(`runtime: could not copy ${record.dir}: ${error?.message ?? error}`);
+          this.options.log(`runtime: could not copy ${record2.dir}: ${error?.message ?? error}`);
         }).finally(() => {
           this.copying = null;
         });
@@ -47507,11 +48470,11 @@ function parseActions(raw) {
     if (!item || typeof item !== "object") continue;
     const a = item;
     if (typeof a.name !== "string" || !ACTION_NAME.test(a.name) || a.name.startsWith("open-artifact.")) continue;
-    const text3 = (value, max) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
-    const description = text3(a.description, 1e3);
+    const text4 = (value, max) => typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+    const description = text4(a.description, 1e3);
     out2.push({
       name: a.name,
-      title: text3(a.title, 200) || a.name,
+      title: text4(a.title, 200) || a.name,
       ...description ? { description } : {},
       ...a.schema && typeof a.schema === "object" && !Array.isArray(a.schema) ? { schema: a.schema } : {},
       ...a.effect === "read" || a.effect === "write" ? { effect: a.effect } : {},
@@ -47539,7 +48502,7 @@ function forRemote(type, body) {
   const { root: _root, workspaceDirectory: _workspace, ...rest } = body;
   return rest;
 }
-function refuseRedirect(type, url, response) {
+function refuseRedirect2(type, url, response) {
   if (response.status < 300 || response.status > 399) return;
   void response.body?.cancel().catch(() => void 0);
   throw new OpenArtifactError("server_failed", `${type.id}: ${where(type, url)} answered with a redirect (${response.status}); a type on another computer is never followed elsewhere.`, {
@@ -47645,25 +48608,25 @@ var init_servers = __esm({
         return this.byType.get(typeId)?.state === "ready";
       }
       /** The artifact's page (absolute addresses): a URL template filled in, or `/__open-artifact/open` asked of the server. */
-      async open(type, record, context2) {
+      async open(type, record2, context2) {
         const entry2 = remoteEntry(type);
         if (entry2.kind === "url" && !entry2.open) {
-          const url2 = fillTemplate(entry2.url, { id: record.id, lang: context2.lang, root: record.root });
+          const url2 = fillTemplate(entry2.url, { id: record2.id, lang: context2.lang, root: record2.root });
           return { url: url2, page_url: url2 };
         }
         const base = await this.base(type);
         if (!entry2.open) {
-          const url2 = fillTemplate(entry2.url, { id: record.id, lang: context2.lang, root: record.root });
+          const url2 = fillTemplate(entry2.url, { id: record2.id, lang: context2.lang, root: record2.root });
           return { url: url2, page_url: url2 };
         }
         const request = {
-          id: record.id,
-          root: record.root,
-          title: record.title,
+          id: record2.id,
+          root: record2.root,
+          title: record2.title,
           lang: context2.lang || "en",
           shell: context2.shell,
-          viewer: context2.shell + shellPath(record.id),
-          ...record.workspaceDirectory ? { workspaceDirectory: record.workspaceDirectory } : {}
+          viewer: context2.shell + shellPath(record2.id),
+          ...record2.workspaceDirectory ? { workspaceDirectory: record2.workspaceDirectory } : {}
         };
         const out2 = await this.call(type, "POST", TYPE_SERVER_ROUTES.open, request);
         if (!out2 || typeof out2.url !== "string") throw new OpenArtifactError("server_failed", `${type.id}: ${TYPE_SERVER_ROUTES.open} returned no url.`);
@@ -47692,11 +48655,11 @@ var init_servers = __esm({
         } catch (error) {
           throw new OpenArtifactError("server_failed", `${type.id}: ${where(type, url)} did not answer (${failureOf(error, timeoutMs)}).`);
         }
-        if (remote2) refuseRedirect(type, url, response);
-        const text3 = remote2 ? await cappedText(type, url, response) : await response.text();
+        if (remote2) refuseRedirect2(type, url, response);
+        const text4 = remote2 ? await cappedText(type, url, response) : await response.text();
         let json = null;
         try {
-          json = text3 ? JSON.parse(text3) : null;
+          json = text4 ? JSON.parse(text4) : null;
         } catch {
         }
         if (!response.ok) {
@@ -47731,7 +48694,7 @@ var init_servers = __esm({
         } finally {
           clearTimeout(timer);
         }
-        if (remote2) refuseRedirect(type, url, response);
+        if (remote2) refuseRedirect2(type, url, response);
         return response;
       }
       /**
@@ -47897,12 +48860,12 @@ var init_servers = __esm({
           s.state = "starting";
           let settled = false;
           let buffered = "";
-          const fail3 = (message4) => {
+          const fail3 = (message5) => {
             if (settled) return;
             settled = true;
             clearTimeout(timer);
             child.stop(KILL_MS);
-            rejectReady(new Error(message4));
+            rejectReady(new Error(message5));
           };
           const timer = setTimeout(() => fail3(`no ready line within ${readyMs / 1e3} s`), readyMs);
           child.stderr?.pipe(log, { end: false });
@@ -47915,20 +48878,20 @@ var init_servers = __esm({
               const line = buffered.slice(0, nl).trim();
               buffered = buffered.slice(nl + 1);
               if (!line.startsWith("{")) continue;
-              let message4;
+              let message5;
               try {
-                message4 = JSON.parse(line);
+                message5 = JSON.parse(line);
               } catch {
                 continue;
               }
-              if (message4?.openArtifact !== "ready") continue;
-              if (typeof message4.url !== "string" || !/^http:\/\//.test(message4.url) || !isLoopbackUrl(message4.url)) {
+              if (message5?.openArtifact !== "ready") continue;
+              if (typeof message5.url !== "string" || !/^http:\/\//.test(message5.url) || !isLoopbackUrl(message5.url)) {
                 fail3(`its ready line has no loopback url: ${line.slice(0, 200)}`);
                 return;
               }
               settled = true;
               clearTimeout(timer);
-              const base = withSlash(message4.url);
+              const base = withSlash(message5.url);
               Object.assign(s, { base, state: "ready", error: null, misses: 0 });
               try {
                 writeJson(serverFiles.state(type.id), { port: Number(new URL(base).port) || null, url: base, ...child.pid ? { pid: child.pid } : { thread: child.instance }, at: (/* @__PURE__ */ new Date()).toISOString() });
@@ -48082,7 +49045,7 @@ function chatgptSecret(rotate = false) {
 async function serveChatGpt(options) {
   const path4 = `/mcp/${options.secret}`;
   let state = await options.daemon();
-  const daemonCall2 = async (message4) => {
+  const daemonCall2 = async (message5) => {
     for (let attempt = 0; ; attempt++) {
       try {
         const response = await fetch(`${state.url}/mcp`, {
@@ -48093,7 +49056,7 @@ async function serveChatGpt(options) {
             "X-Open-Artifact-Harness": "chatgpt",
             "X-Open-Artifact-Workspace": encodeURIComponent(options.workspace)
           },
-          body: JSON.stringify(message4)
+          body: JSON.stringify(message5)
         });
         return { status: response.status, body: await response.text() };
       } catch (error) {
@@ -48111,8 +49074,8 @@ async function serveChatGpt(options) {
     if (rest.length) result2.messages = rest.map((c) => c.text ?? "");
     return result2;
   };
-  const one = async (message4) => {
-    const { id, method, params } = message4;
+  const one = async (message5) => {
+    const { id, method, params } = message5;
     const reply = (result2) => id === void 0 ? null : { jsonrpc: "2.0", id, result: result2 };
     switch (method) {
       case "resources/list":
@@ -48149,7 +49112,7 @@ async function serveChatGpt(options) {
           return reply({
             content: [
               { type: "text", text: JSON.stringify({ ...card, note: "The card is shown. Give the person view_url too." }, null, 2) },
-              ...messages.map((text3) => ({ type: "text", text: text3 }))
+              ...messages.map((text4) => ({ type: "text", text: text4 }))
             ],
             structuredContent: card
           });
@@ -48158,7 +49121,7 @@ async function serveChatGpt(options) {
         }
       }
     }
-    const { status, body } = await daemonCall2(message4);
+    const { status, body } = await daemonCall2(message5);
     if (status === 202 || !body) return null;
     const answer = JSON.parse(body);
     if (answer.result && method === "initialize") {
@@ -48386,15 +49349,15 @@ var init_data_refresh = __esm({
       state(id) {
         let state = this.states.get(id);
         if (!state) {
-          const record = this.o.store.get(id);
-          const at = record ? snapshotStatusOf(record.root).at : null;
+          const record2 = this.o.store.get(id);
+          const at = record2 ? snapshotStatusOf(record2.root).at : null;
           this.states.set(id, state = { running: null, again: void 0, lastAt: at ? Date.parse(at) || 0 : 0, lastError: null });
         }
         return state;
       }
       /** Whether the daemon may refresh this artifact for its host: a published Data dashboard whose data the person confirmed. */
-      eligible(record) {
-        return !!record && record.type === DATA_TYPE && !!record.remote && record.dataPublish === true;
+      eligible(record2) {
+        return !!record2 && record2.type === DATA_TYPE && !!record2.remote && record2.dataPublish === true;
       }
       /** Starts the timer (`OPEN_ARTIFACT_DATA_TICK_MS` sets how often it looks, for tests). */
       start() {
@@ -48414,11 +49377,11 @@ var init_data_refresh = __esm({
         const minutes = refreshMinutes(this.o.settings());
         if (minutes <= 0 || this.closed) return [];
         const due = [];
-        for (const record of this.o.store.list()) {
-          if (!this.eligible(record) || !liveQueryIds(record.root).length) continue;
-          const state = this.state(record.id);
+        for (const record2 of this.o.store.list()) {
+          if (!this.eligible(record2) || !liveQueryIds(record2.root).length) continue;
+          const state = this.state(record2.id);
           if (state.running || this.now() - state.lastAt < minutes * 6e4) continue;
-          due.push(record.id);
+          due.push(record2.id);
         }
         await Promise.all(due.map((id) => this.refresh(id, { reason: "timer" })));
         return due;
@@ -48429,9 +49392,9 @@ var init_data_refresh = __esm({
        * One at a time per dashboard: asked again while running, it runs once more after. Never throws.
        */
       refresh(id, options = {}) {
-        const record = this.o.store.get(id);
-        if (this.closed || !record || !this.eligible(record)) {
-          if (record?.type === DATA_TYPE) this.o.log(`data: ${id}: not refreshed (${options.reason ?? "asked"}): ${record.remote ? "its data is not confirmed for publishing" : "it is not published"}`);
+        const record2 = this.o.store.get(id);
+        if (this.closed || !record2 || !this.eligible(record2)) {
+          if (record2?.type === DATA_TYPE) this.o.log(`data: ${id}: not refreshed (${options.reason ?? "asked"}): ${record2.remote ? "its data is not confirmed for publishing" : "it is not published"}`);
           return Promise.resolve(null);
         }
         const state = this.state(id);
@@ -48439,7 +49402,7 @@ var init_data_refresh = __esm({
           if (state.again !== null) state.again = options.queries ? /* @__PURE__ */ new Set([...state.again ?? [], ...options.queries]) : null;
           return state.running;
         }
-        state.running = this.runOnce(record, options.queries, options.reason ?? "asked").finally(() => {
+        state.running = this.runOnce(record2, options.queries, options.reason ?? "asked").finally(() => {
           state.running = null;
           const again = state.again;
           state.again = void 0;
@@ -48447,20 +49410,20 @@ var init_data_refresh = __esm({
         });
         return state.running;
       }
-      async runOnce(record, queries, reason) {
-        const state = this.state(record.id);
-        if (!liveQueryIds(record.root).length) return null;
+      async runOnce(record2, queries, reason) {
+        const state = this.state(record2.id);
+        if (!liveQueryIds(record2.root).length) return null;
         try {
-          const result2 = await this.o.run(record, { owner: this.o.owner(record), ...queries?.length ? { queries } : {} });
+          const result2 = await this.o.run(record2, { owner: this.o.owner(record2), ...queries?.length ? { queries } : {} });
           state.lastAt = this.now();
           state.lastError = result2.failed.length ? result2.failed.map((f) => f.reason).join(" ") : null;
-          this.o.log(`data: ${record.id}: refreshed (${reason}): ${result2.refreshed.length} quer${result2.refreshed.length === 1 ? "y" : "ies"}${result2.failed.length ? `, ${result2.failed.length} failed: ${state.lastError}` : ""}`);
-          await this.o.sync(record.id).catch(() => void 0);
+          this.o.log(`data: ${record2.id}: refreshed (${reason}): ${result2.refreshed.length} quer${result2.refreshed.length === 1 ? "y" : "ies"}${result2.failed.length ? `, ${result2.failed.length} failed: ${state.lastError}` : ""}`);
+          await this.o.sync(record2.id).catch(() => void 0);
           return result2;
         } catch (error) {
           state.lastAt = this.now();
           state.lastError = message2(error);
-          this.o.log(`data: ${record.id}: refresh (${reason}) failed: ${state.lastError}`);
+          this.o.log(`data: ${record2.id}: refresh (${reason}) failed: ${state.lastError}`);
           return null;
         }
       }
@@ -48473,44 +49436,44 @@ var init_data_refresh = __esm({
        * published; taking it back removes the snapshot (and the host's copy with the next sync).
        */
       async confirm(id, on) {
-        const record = this.o.store.get(id);
-        if (!record) throw new Error(`No artifact ${id}.`);
-        const next = this.o.store.update(id, { dataPublish: on, updatedAt: record.updatedAt });
+        const record2 = this.o.store.get(id);
+        if (!record2) throw new Error(`No artifact ${id}.`);
+        const next = this.o.store.update(id, { dataPublish: on, updatedAt: record2.updatedAt });
         if (on) {
           if (next.remote) await this.refresh(id, { reason: "confirmed" });
         } else await this.clear(next);
         return this.o.store.get(id) ?? next;
       }
       /** It was taken off its host: the confirmation goes with it (a later publish asks again), and so does the snapshot. */
-      async unpublished(record) {
-        const next = record.dataPublish === true ? this.o.store.update(record.id, { dataPublish: false, updatedAt: record.updatedAt }) : record;
+      async unpublished(record2) {
+        const next = record2.dataPublish === true ? this.o.store.update(record2.id, { dataPublish: false, updatedAt: record2.updatedAt }) : record2;
         await this.clear(next);
       }
       /** Removes the snapshot from the working copy (and so from the host, when it is still linked). */
-      async clear(record) {
-        if (record.type !== DATA_TYPE || !hasSnapshot(record.root)) return;
+      async clear(record2) {
+        if (record2.type !== DATA_TYPE || !hasSnapshot(record2.root)) return;
         try {
-          await this.o.run(record, { clear: true });
-          if (record.remote) await this.o.sync(record.id).catch(() => void 0);
+          await this.o.run(record2, { clear: true });
+          if (record2.remote) await this.o.sync(record2.id).catch(() => void 0);
         } catch (error) {
-          this.o.log(`data: ${record.id}: could not remove the snapshot: ${message2(error)}`);
+          this.o.log(`data: ${record2.id}: could not remove the snapshot: ${message2(error)}`);
         }
-        const state = this.states.get(record.id);
+        const state = this.states.get(record2.id);
         if (state) state.lastAt = 0;
       }
       /** How the dashboard's snapshot stands. */
       status(id) {
-        const record = this.o.store.get(id);
-        if (!record) throw new Error(`No artifact ${id}.`);
-        const queries = record.type === DATA_TYPE ? liveQueryIds(record.root) : [];
-        const disk = snapshotStatusOf(record.root);
+        const record2 = this.o.store.get(id);
+        if (!record2) throw new Error(`No artifact ${id}.`);
+        const queries = record2.type === DATA_TYPE ? liveQueryIds(record2.root) : [];
+        const disk = snapshotStatusOf(record2.root);
         const state = this.states.get(id);
         return {
           id,
           live: queries.length > 0,
           queries,
-          publish: record.dataPublish === true,
-          published: !!record.remote,
+          publish: record2.dataPublish === true,
+          published: !!record2.remote,
           at: disk.at,
           lastError: state?.lastError ?? disk.failed,
           running: !!state?.running,
@@ -48573,14 +49536,14 @@ var init_inbox = __esm({
         return this.read(this.fileOf(key));
       }
       read(file) {
-        let text3;
+        let text4;
         try {
-          text3 = readFileSync17(file, "utf8");
+          text4 = readFileSync17(file, "utf8");
         } catch {
           return [];
         }
         const out2 = [];
-        for (const line of text3.split("\n")) {
+        for (const line of text4.split("\n")) {
           if (!line) continue;
           try {
             out2.push(JSON.parse(line));
@@ -48797,7 +49760,7 @@ var init_requests = __esm({
        */
       reconcile(inInbox) {
         const there = /* @__PURE__ */ new Set();
-        for (const message4 of inInbox) if (message4.artifactId) for (const item of wakeItemsOf(message4)) there.add(`${message4.artifactId}|${keyOf4(item)}`);
+        for (const message5 of inInbox) if (message5.artifactId) for (const item of wakeItemsOf(message5)) there.add(`${message5.artifactId}|${keyOf4(item)}`);
         for (const [artifactId, entries] of this.entries) {
           let changed = false;
           for (const entry2 of entries.values()) {
@@ -48827,9 +49790,9 @@ var init_requests = __esm({
       }
       /** How many of the artifact's requests and threads wait for a session to take them. */
       waitingCount(artifactId) {
-        let count3 = 0;
-        for (const entry2 of this.entries.get(artifactId)?.values() ?? []) if (entry2.state === "waiting") count3 += 1;
-        return count3;
+        let count4 = 0;
+        for (const entry2 of this.entries.get(artifactId)?.values() ?? []) if (entry2.state === "waiting") count4 += 1;
+        return count4;
       }
       /** The artifact is gone: so is what was sent from it. */
       forget(artifactId) {
@@ -48841,16 +49804,16 @@ var init_requests = __esm({
       }
       move(messages, state, by) {
         const touched = /* @__PURE__ */ new Set();
-        for (const message4 of messages) {
-          const artifactId = message4.artifactId;
+        for (const message5 of messages) {
+          const artifactId = message5.artifactId;
           if (!artifactId || !ARTIFACT_ID.test(artifactId)) continue;
-          const items = wakeItemsOf(message4);
+          const items = wakeItemsOf(message5);
           if (!items.length) continue;
           let entries = this.entries.get(artifactId);
           if (!entries) this.entries.set(artifactId, entries = /* @__PURE__ */ new Map());
           for (const item of items) {
             const known = entries.get(keyOf4(item));
-            const entry2 = known ?? { ...item, state, at: message4.at ?? new Date(this.now).toISOString(), stateAt: "" };
+            const entry2 = known ?? { ...item, state, at: message5.at ?? new Date(this.now).toISOString(), stateAt: "" };
             if (known && known.state === state && known.takenBy === by) continue;
             if (!known) {
               entries.set(keyOf4(item), entry2);
@@ -48983,509 +49946,14 @@ var init_preset = __esm({
   }
 });
 
-// packages/daemon/src/remote.ts
-function insecureWarning(host) {
-  let hostname = "";
-  try {
-    hostname = new URL(host).hostname;
-  } catch {
-  }
-  if (httpAllowance(hostname) === "refused") {
-    return `${host} uses plain http and is NOT on this computer or a private network: it was allowed only because of --insecure-http (OPEN_ARTIFACT_REMOTE_INSECURE_HTTP=1). The sign-in token and everything published there cross the internet unencrypted, readable and changeable by anyone on the way. Use its https address instead.`;
-  }
-  return `${host} uses plain http: the connection is not encrypted, so use it only on a network you trust.`;
-}
-function checkHost(raw, options = {}) {
-  let url;
-  try {
-    url = new URL(String(raw ?? "").trim());
-  } catch {
-    throw new OpenArtifactError("invalid_argument", `Not a host address: ${JSON.stringify(raw)}. Give it as https://host.example.com.`);
-  }
-  if (url.protocol !== "https:" && url.protocol !== "http:") throw new OpenArtifactError("invalid_argument", `${url.origin}: a host must use https.`);
-  if (url.protocol === "http:" && !options.insecureHttp && httpAllowance(url.hostname) === "refused") {
-    throw new OpenArtifactError("invalid_argument", `${url.origin}: a host must use https (${PRIVATE_NETWORK_HTTP_RULE}).`, {
-      fix: "Use its https address. If it really is on a network you trust and has no https, add it with --insecure-http (OPEN_ARTIFACT_REMOTE_INSECURE_HTTP=1)."
-    });
-  }
-  if (url.username || url.password) throw new OpenArtifactError("invalid_argument", "A host address carries no user name or password.");
-  return url.origin;
-}
-function insecureOrigin(origin) {
-  try {
-    const url = new URL(origin);
-    return url.protocol === "http:" && httpAllowance(url.hostname) !== "loopback";
-  } catch {
-    return false;
-  }
-}
-function remoteNameFor(host, taken) {
-  let word = "site";
-  try {
-    const name = new URL(host).hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    const label = /^[\d.]+$/.test(name) || name.includes(":") ? name.replace(/[.:]+/g, "-") : name.split(".")[0] ?? "";
-    const clean = label.replace(/[^a-z0-9_-]+/g, "-").replace(/^[-_]+/, "").slice(0, 28);
-    if (clean && REMOTE_NAME.test(clean)) word = clean;
-  } catch {
-  }
-  const used = new Set(taken.map((n) => n.toLowerCase()));
-  if (!used.has(word)) return word;
-  for (let n = 2; ; n++) if (!used.has(`${word}-${n}`)) return `${word}-${n}`;
-}
-function linkUrl(host, route, query) {
-  const url = new URL(`${LINK_API_PREFIX}${route}`, host);
-  for (const [key, value] of Object.entries(query ?? {})) if (value !== void 0) url.searchParams.set(key, value);
-  return url;
-}
-function refuseRedirect2(response, host) {
-  if (response.type !== "opaqueredirect" && !REDIRECTS.has(response.status)) return;
-  void response.body?.cancel().catch(() => void 0);
-  const to = response.headers.get("location");
-  throw new OpenArtifactError("redirected", `${host} answered with a redirect${to ? ` to ${to}` : ""}: Link requests are not sent anywhere else, so nothing was sent there.`, {
-    status: response.status,
-    fix: "If the site moved, remove this remote and add it again with its new https address."
-  });
-}
-function decodedHeader(value) {
-  if (!value) return null;
-  try {
-    return decodeURIComponent(value) || null;
-  } catch {
-    return null;
-  }
-}
-async function hostError(response, what) {
-  const body = await response.json().catch(() => null);
-  const code = typeof body?.code === "string" ? body.code : typeof body?.error === "string" ? body.error : response.status === 404 ? "not_found" : response.status === 409 ? "conflict" : response.status === 413 ? "too_large" : response.status === 401 ? "unauthorized" : response.status === 403 ? "not_granted" : "server_failed";
-  const message4 = typeof body?.message === "string" ? body.message : typeof body?.error_description === "string" ? body.error_description : `${what} answered ${response.status}.`;
-  return new OpenArtifactError(code, message4, { status: response.status, ...typeof body?.fix === "string" ? { fix: body.fix } : {} });
-}
-async function linkDevice(host, request, fetchImpl = fetch) {
-  let response;
-  try {
-    response = await fetchImpl(linkUrl(host, LINK_ROUTES.device), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-      redirect: "manual",
-      signal: AbortSignal.timeout(15e3)
-    });
-  } catch (error) {
-    throw new OpenArtifactError("connect_failed", `${host} is not reachable: ${error?.message ?? error}`);
-  }
-  refuseRedirect2(response, host);
-  if (!response.ok) throw await hostError(response, `${host} link.device`);
-  const start = await response.json();
-  if (typeof start.device_code !== "string" || typeof start.user_code !== "string" || typeof start.verification_uri !== "string") {
-    throw new OpenArtifactError("server_failed", `${host} answered link.device without a code: is it an Open Artifact host?`);
-  }
-  return {
-    device_code: start.device_code,
-    user_code: start.user_code,
-    verification_uri: start.verification_uri,
-    verification_uri_complete: typeof start.verification_uri_complete === "string" ? start.verification_uri_complete : start.verification_uri,
-    expires_in: Number(start.expires_in) > 0 ? Number(start.expires_in) : 600,
-    interval: Number(start.interval) > 0 ? Number(start.interval) : 5
-  };
-}
-async function linkToken(host, request, fetchImpl = fetch) {
-  let response;
-  try {
-    response = await fetchImpl(linkUrl(host, LINK_ROUTES.token), {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(request),
-      redirect: "manual",
-      signal: AbortSignal.timeout(15e3)
-    });
-  } catch (error2) {
-    throw new OpenArtifactError("connect_failed", `${host} is not reachable: ${error2?.message ?? error2}`);
-  }
-  refuseRedirect2(response, host);
-  const body = await response.json().catch(() => null);
-  if (response.ok && typeof body?.access_token === "string" && typeof body.refresh_token === "string") {
-    return { token: { access_token: body.access_token, refresh_token: body.refresh_token, expires_in: Number(body.expires_in) || 3600, user: body.user ?? { id: "", name: "" } } };
-  }
-  if (response.status >= 500) throw new OpenArtifactError("server_failed", `${host} link.token answered ${response.status}.`);
-  const error = typeof body?.error === "string" ? body.error : "access_denied";
-  return { refused: { error, ...typeof body?.error_description === "string" ? { error_description: body.error_description } : {} }, status: response.status };
-}
-async function pollDeviceToken(host, start, options = {}) {
-  const sleep2 = options.sleep ?? sleepFor;
-  const now2 = options.now ?? Date.now;
-  const deadline2 = now2() + start.expires_in * 1e3;
-  let interval = Math.max(50, start.interval * 1e3);
-  for (; ; ) {
-    await sleep2(interval, options.signal);
-    if (options.signal?.aborted) throw new OpenArtifactError("timeout", "The sign-in was given up.");
-    if (now2() > deadline2) throw new OpenArtifactError("timeout", "The sign-in code ran out before it was approved. Start again.");
-    let answer;
-    try {
-      answer = await linkToken(host, { grant_type: "device_code", device_code: start.device_code }, options.fetch);
-    } catch (error) {
-      if (error.code === "connect_failed" || error.code === "server_failed") continue;
-      throw error;
-    }
-    if ("token" in answer) return answer.token;
-    switch (answer.refused.error) {
-      case "authorization_pending":
-        continue;
-      case "slow_down":
-        interval += options.slowDownMs ?? 5e3;
-        continue;
-      case "expired_token":
-        throw new OpenArtifactError("timeout", "The sign-in code ran out before it was approved. Start again.");
-      case "access_denied":
-        throw new OpenArtifactError("not_granted", "The sign-in was refused on the host.");
-      default:
-        throw new OpenArtifactError("server_failed", `${host} refused the sign-in: ${answer.refused.error_description ?? answer.refused.error}.`);
-    }
-  }
-}
-function tokenFields(token, now2 = Date.now()) {
-  return {
-    accessToken: token.access_token,
-    refreshToken: token.refresh_token,
-    expiresAt: new Date(now2 + token.expires_in * 1e3).toISOString(),
-    user: token.user
-  };
-}
-function remoteErrorCode(error) {
-  const code = error?.code;
-  const status = error?.status;
-  if (code === "connect_failed" || code === "timeout" || lostConnection(error)) return "unreachable";
-  if (code === "unauthorized" || status === 401) return "signed_out";
-  if (code === "conflict" || status === 409) return "conflict";
-  if (code === "too_large" || status === 413) return "too_large";
-  if (code === "not_granted" || code === "forbidden" || typeof status === "number" && status >= 400 && status < 500) return "refused";
-  return "error";
-}
-function lostConnection(error) {
-  if (!(error instanceof Error) || error instanceof OpenArtifactError) return false;
-  if (error.name === "TimeoutError") return true;
-  const cause = error.cause;
-  const code = error.code ?? cause?.code;
-  if (typeof code === "string" && NETWORK_CODES.has(code)) return true;
-  return error.name === "TypeError" && /^(terminated|fetch failed)$/.test(error.message);
-}
-async function* readSse3(body) {
-  for await (const { id, event, data } of readSse(body)) yield { id: id ?? null, event: event ?? null, data };
-}
-function parseLinkEvent(message4) {
-  let value;
-  try {
-    value = JSON.parse(message4.data);
-  } catch {
-    return null;
-  }
-  if (!value || typeof value !== "object") return null;
-  const event = value;
-  const id = typeof event.id === "string" ? event.id : message4.id;
-  if (!id || typeof event.artifact !== "string" || event.type !== "wake" && event.type !== "files" && event.type !== "artifact" && event.type !== "data-refresh") return null;
-  return { ...event, id };
-}
-var REMOTE_NAME, RemotesFile, REDIRECTS, sleepFor, NETWORK_CODES, REFRESH_EARLY_MS, LinkClient;
-var init_remote = __esm({
-  "packages/daemon/src/remote.ts"() {
-    "use strict";
-    init_src();
-    init_paths();
-    REMOTE_NAME = /^[a-z0-9][a-z0-9_-]{0,31}$/i;
-    RemotesFile = class {
-      read() {
-        const raw = readJson(files.remotes(), null);
-        return {
-          version: 1,
-          remotes: raw?.remotes && typeof raw.remotes === "object" ? raw.remotes : {},
-          ...Array.isArray(raw?.presetHosts) ? { presetHosts: raw.presetHosts.filter((h) => typeof h === "string") } : {}
-        };
-      }
-      write(data) {
-        writeJson(files.remotes(), data, 384);
-      }
-      /** Every remote by name. */
-      list() {
-        return this.read().remotes;
-      }
-      get(name) {
-        return this.read().remotes[name] ?? null;
-      }
-      set(name, remote2) {
-        const data = this.read();
-        data.remotes[name] = remote2;
-        this.write(data);
-      }
-      /** Merges `patch` into a remote; nothing when it is gone. */
-      patch(name, patch) {
-        const data = this.read();
-        const have = data.remotes[name];
-        if (!have) return null;
-        data.remotes[name] = { ...have, ...patch };
-        this.write(data);
-        return data.remotes[name];
-      }
-      remove(name) {
-        const data = this.read();
-        if (!data.remotes[name]) return false;
-        delete data.remotes[name];
-        this.write(data);
-        return true;
-      }
-      /** Whether a preset added a remote for this host origin before (even if it was removed since). */
-      presetAdded(host) {
-        return this.read().presetHosts?.includes(host) === true;
-      }
-      /** Adds a remote from a preset and remembers its host, so it is added only once. */
-      addPreset(name, remote2) {
-        const data = this.read();
-        data.remotes[name] = remote2;
-        data.presetHosts = [.../* @__PURE__ */ new Set([...data.presetHosts ?? [], remote2.host])];
-        this.write(data);
-      }
-    };
-    REDIRECTS = /* @__PURE__ */ new Set([301, 302, 303, 307, 308]);
-    sleepFor = (ms, signal) => new Promise((done) => {
-      const timer = setTimeout(done, ms);
-      signal?.addEventListener(
-        "abort",
-        () => {
-          clearTimeout(timer);
-          done();
-        },
-        { once: true }
-      );
-    });
-    NETWORK_CODES = /* @__PURE__ */ new Set(["ECONNREFUSED", "ECONNRESET", "ENOTFOUND", "EAI_AGAIN", "ETIMEDOUT", "EPIPE", "EHOSTUNREACH", "ENETUNREACH", "UND_ERR_SOCKET", "UND_ERR_CLOSED", "UND_ERR_CONNECT_TIMEOUT", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT"]);
-    REFRESH_EARLY_MS = 3e4;
-    LinkClient = class {
-      name;
-      /** The last call could not reach the host (cleared by the next one that does). */
-      offline = false;
-      /** The last failure, for `remote status`. */
-      lastError = null;
-      /** {@link lastError} as a stable code ({@link remoteErrorCode}). */
-      lastCode = null;
-      lastOkAt = null;
-      remotes;
-      fetchImpl;
-      now;
-      refreshing = null;
-      constructor(options) {
-        this.name = options.name;
-        this.remotes = options.remotes;
-        this.fetchImpl = options.fetch ?? fetch;
-        this.now = options.now ?? Date.now;
-      }
-      stored() {
-        const remote2 = this.remotes.get(this.name);
-        if (!remote2) throw new OpenArtifactError("not_found", `No remote ${this.name}.`, { fix: "open-artifact remote list shows the remotes." });
-        return remote2;
-      }
-      /** The host's app origin. */
-      get host() {
-        return this.stored().host;
-      }
-      notSignedIn() {
-        const host = this.remotes.get(this.name)?.host ?? "<host>";
-        return new OpenArtifactError("unauthorized", `not signed in to ${this.name}`, { fix: `Sign in again: open-artifact remote add ${this.name} ${host}` });
-      }
-      /** A usable access token, refreshed first when it runs out soon. */
-      async accessToken() {
-        const remote2 = this.stored();
-        const expires = remote2.expiresAt ? Date.parse(remote2.expiresAt) : 0;
-        if (remote2.accessToken && expires - REFRESH_EARLY_MS > this.now()) return remote2.accessToken;
-        return this.refresh(remote2.accessToken);
-      }
-      /**
-       * Trades the refresh token for a new pair. One trade at a time: callers that come while it runs share it. `stale`
-       * is the access token the caller found wanting; when another trade replaced it meanwhile, the new one is used.
-       */
-      refresh(stale) {
-        if (this.refreshing) return this.refreshing;
-        const current = this.remotes.get(this.name);
-        if (current?.accessToken && current.accessToken !== stale && Date.parse(current.expiresAt ?? "") - REFRESH_EARLY_MS > this.now()) {
-          return Promise.resolve(current.accessToken);
-        }
-        this.refreshing = (async () => {
-          const remote2 = this.stored();
-          if (!remote2.refreshToken) throw this.notSignedIn();
-          let answer;
-          try {
-            answer = await linkToken(remote2.host, { grant_type: "refresh_token", refresh_token: remote2.refreshToken }, this.fetchImpl);
-          } catch (error) {
-            this.failed(error);
-            throw error;
-          }
-          if ("refused" in answer) {
-            this.remotes.patch(this.name, { accessToken: null, refreshToken: null, expiresAt: null });
-            this.lastError = `not signed in to ${this.name}`;
-            this.lastCode = "signed_out";
-            throw this.notSignedIn();
-          }
-          this.remotes.patch(this.name, tokenFields(answer.token, this.now()));
-          return answer.token.access_token;
-        })().finally(() => {
-          this.refreshing = null;
-        });
-        return this.refreshing;
-      }
-      failed(error) {
-        const code = error?.code;
-        if (code === "connect_failed") this.offline = true;
-        this.lastError = error?.message ?? String(error);
-        this.lastCode = remoteErrorCode(error);
-      }
-      /** Whether the remote has tokens at all (it may still have to refresh). */
-      signedIn() {
-        return !!this.remotes.get(this.name)?.refreshToken;
-      }
-      /** Sends a request with the access token; a 401 refreshes once and tries again. Network failures are `connect_failed`. */
-      async request(route, init = {}) {
-        for (let attempt = 0; ; attempt++) {
-          const token = await this.accessToken();
-          const timeout = init.timeoutMs === null ? null : AbortSignal.timeout(init.timeoutMs ?? 6e4);
-          const signal = timeout && init.signal ? AbortSignal.any([timeout, init.signal]) : timeout ?? init.signal;
-          let response;
-          try {
-            response = await this.fetchImpl(linkUrl(this.stored().host, route, init.query), {
-              method: init.method ?? (init.json !== void 0 || init.body ? "POST" : "GET"),
-              headers: {
-                Authorization: `Bearer ${token}`,
-                ...init.json !== void 0 ? { "Content-Type": "application/json" } : init.body ? { "Content-Type": init.body.type } : {},
-                ...init.headers
-              },
-              ...init.json !== void 0 ? { body: JSON.stringify(init.json) } : init.body ? { body: init.body.bytes } : {},
-              redirect: "manual",
-              ...signal ? { signal } : {}
-            });
-          } catch (error) {
-            if (init.signal?.aborted) throw error;
-            const wrapped = new OpenArtifactError("connect_failed", `${this.name} (${this.stored().host}) is not reachable: ${error?.message ?? error}`);
-            this.failed(wrapped);
-            throw wrapped;
-          }
-          this.offline = false;
-          try {
-            refuseRedirect2(response, `${this.name} (${this.stored().host})`);
-          } catch (error) {
-            this.failed(error);
-            throw error;
-          }
-          if (response.status === 401) {
-            await response.body?.cancel();
-            if (attempt > 0) {
-              this.lastError = `not signed in to ${this.name}`;
-              this.lastCode = "signed_out";
-              throw this.notSignedIn();
-            }
-            await this.refresh(token);
-            continue;
-          }
-          this.lastOkAt = this.now();
-          return response;
-        }
-      }
-      /** A JSON route's answer; a failure is thrown with the host's code and message. */
-      async json(route, init = {}) {
-        const response = await this.request(route, init);
-        if (!response.ok) {
-          const error = await hostError(response, `${this.name} ${route}`);
-          this.lastError = error.message;
-          this.lastCode = remoteErrorCode(error);
-          throw error;
-        }
-        this.lastError = null;
-        this.lastCode = null;
-        return await response.json();
-      }
-      hello() {
-        return this.json(LINK_ROUTES.hello);
-      }
-      /** `link.import`: the artifact's zip, under its own id. */
-      import(zip, meta) {
-        return this.json(LINK_ROUTES.import, { method: "POST", query: meta, body: { bytes: zip, type: "application/zip" }, timeoutMs: 3e5 });
-      }
-      manifest(id) {
-        return this.json(LINK_ROUTES.manifest, { query: { id } });
-      }
-      /** One file's bytes and etag; `null` when the host has no such file. */
-      async readFile(id, path4) {
-        const response = await this.request(LINK_ROUTES.files, { query: { id, path: path4 }, timeoutMs: 3e5 });
-        if (response.status === 404) {
-          await response.body?.cancel();
-          return null;
-        }
-        if (!response.ok) throw await hostError(response, `${this.name} files`);
-        const etag = response.headers.get("etag");
-        return { bytes: new Uint8Array(await response.arrayBuffer()), etag: etag ? etag.replace(/^W\//, "").replace(/"/g, "") : null };
-      }
-      /** `link.capabilities`: a page artifact's declared capabilities, on a host whose `hello` says `features.pages`. */
-      setCapabilities(id, capabilities) {
-        return this.json(LINK_ROUTES.capabilities, { method: "POST", json: { id, capabilities } });
-      }
-      writeFiles(id, writes) {
-        return this.json(LINK_ROUTES.files, { method: "POST", json: { id, writes }, timeoutMs: 3e5 });
-      }
-      /** The event stream after `after` (a response whose body is the stream). */
-      async events(after, signal) {
-        const response = await this.request(LINK_ROUTES.events, { query: { after: after ?? void 0 }, headers: { Accept: "text/event-stream" }, signal, timeoutMs: null });
-        if (!response.ok || !response.body) throw await hostError(response, `${this.name} events`);
-        return response;
-      }
-      /** `link.ack`. `follows`: this daemon goes on to say where the requests of these events stand ({@link requests}). */
-      async ack(ids, follows = false) {
-        await this.json(LINK_ROUTES.ack, { method: "POST", json: { ids, ...follows ? { follows: true } : {} } });
-      }
-      /** `link.requests`: where requests the host sent stand here, on a host whose `hello` says `features.requests`. */
-      async requests(states) {
-        await this.json(LINK_ROUTES.requests, { method: "POST", json: { states } });
-      }
-      call(id, action, args) {
-        return this.json(LINK_ROUTES.call, { method: "POST", json: { id, action, args }, timeoutMs: 12e4 });
-      }
-      async unpublish(id) {
-        await this.json(LINK_ROUTES.unpublish, { method: "POST", json: { id } });
-      }
-      /** `link.types.import`: a type package to the site's catalog (`visibility` only for a new one, or to change it). */
-      typesImport(bytes, visibility) {
-        return this.json(LINK_ROUTES.typesImport, { method: "POST", query: visibility ? { visibility } : {}, body: { bytes, type: "application/zip" }, timeoutMs: 3e5 });
-      }
-      /** `link.types.list`: the site's types this person may see (`init`: a signal and time limit of the caller's). */
-      typesList(init = {}) {
-        return this.json(LINK_ROUTES.typesList, init);
-      }
-      /**
-       * `link.types.archive`: the current package of a type this person may see, with its publisher's name (the
-       * {@link TYPE_PUBLISHER_HEADER}). A refusal is thrown with the host's code and status.
-       */
-      async typesArchive(id, maxBytes) {
-        const response = await this.request(LINK_ROUTES.typesArchive, { query: { id }, timeoutMs: 3e5 });
-        if (!response.ok) throw await hostError(response, `${this.name} types.archive`);
-        const declared = Number(response.headers.get("content-length"));
-        if (Number.isFinite(declared) && declared > maxBytes) {
-          void response.body?.cancel().catch(() => void 0);
-          throw new OpenArtifactError("too_large", `${this.name} sent a package of ${declared} bytes, more than a type package may be (${maxBytes}).`);
-        }
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.byteLength > maxBytes) throw new OpenArtifactError("too_large", `${this.name} sent more than a type package may be (${maxBytes} bytes).`);
-        return { bytes, publisher: decodedHeader(response.headers.get(TYPE_PUBLISHER_HEADER)) };
-      }
-      /** `link.types.unpublish`: delisted while artifacts use it, else removed. */
-      typesUnpublish(id) {
-        return this.json(LINK_ROUTES.typesUnpublish, { method: "POST", json: { id } });
-      }
-    };
-  }
-});
-
 // packages/daemon/src/ownership.ts
 function ownerGoneMs() {
   const fromEnv = Number(process.env.OPEN_ARTIFACT_OWNER_GONE_MS);
   return Number.isFinite(fromEnv) && fromEnv >= 0 && process.env.OPEN_ARTIFACT_OWNER_GONE_MS ? fromEnv : 2 * 60 * 6e4;
 }
 function handOver(store, id, from, session, log) {
-  const record = store.get(id);
-  if (!record?.owner || sessionKeyOf(record.owner) !== sessionKeyOf(from) || session === from.session) return null;
+  const record2 = store.get(id);
+  if (!record2?.owner || sessionKeyOf(record2.owner) !== sessionKeyOf(from) || session === from.session) return null;
   const owner = { harness: from.harness, session, workspace: from.workspace ?? null };
   store.update(id, { owner });
   log(`owner of ${id}: ${sessionKeyOf(from)} -> ${sessionKeyOf(owner)} (the wake was handed over)`);
@@ -49528,10 +49996,10 @@ var init_ownership = __esm({
       }
       judge(id, writer, seen) {
         const none = { moved: false, note: null };
-        const record = this.options.store.get(id);
-        const owner = record?.owner;
+        const record2 = this.options.store.get(id);
+        const owner = record2?.owner;
         const writerKey = sessionKeyOf(writer);
-        if (!record || !writerKey) return none;
+        if (!record2 || !writerKey) return none;
         const hub = this.options.hub();
         if (!owner || !sessionKeyOf(owner)) {
           if (!writer.session || writer.harness === HOME_HARNESS) return none;
@@ -49604,7 +50072,7 @@ var init_wake2 = __esm({
     NUDGE_REPEAT_MS = 5 * 6e4;
     HELD = Symbol("held");
     STATUSES = /* @__PURE__ */ new Set(["delivered", "resumed", "queued", "drafted", "held", "failed"]);
-    forOwner = (message4) => message4.kind === "wake" && !message4.source?.task;
+    forOwner = (message5) => message5.kind === "wake" && !message5.source?.task;
     WakeRouter = class {
       options;
       pending = /* @__PURE__ */ new Map();
@@ -49614,7 +50082,7 @@ var init_wake2 = __esm({
       nudged = /* @__PURE__ */ new Map();
       constructor(options) {
         this.options = options;
-        options.store.on("owner", (record, from) => this.ownerChanged(record.id, from, record.owner ?? null));
+        options.store.on("owner", (record2, from) => this.ownerChanged(record2.id, from, record2.owner ?? null));
       }
       get mergeMs() {
         if (this.options.mergeMs !== void 0) return this.options.mergeMs;
@@ -49622,8 +50090,8 @@ var init_wake2 = __esm({
         return Number.isFinite(fromEnv) && process.env.OPEN_ARTIFACT_WAKE_MERGE_MS ? fromEnv : WAKE_MERGE_MS;
       }
       /** The person asked from the Shell or the home page. */
-      ask(id, text3, label) {
-        const request = { id: `ask_${randomBytes11(6).toString("hex")}`, text: text3, userText: text3, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
+      ask(id, text4, label) {
+        const request = { id: `ask_${randomBytes11(6).toString("hex")}`, text: text4, userText: text4, sentAt: (/* @__PURE__ */ new Date()).toISOString() };
         if (label) request.label = label;
         return this.queue(id, { request }).then((result2) => ({ ...result2, id: request.id }));
       }
@@ -49650,11 +50118,11 @@ var init_wake2 = __esm({
        * session. Before this such a request was written into the artifact's folder, where no session of a harness looks.
        */
       stage(id, request) {
-        const record = this.options.store.get(id);
-        if (!record) return { via: "dropped" };
-        const message4 = wakeMessage(record, [], [withRequestParts(request)], { viewUrl: this.options.viewUrl(id) });
-        const payload = { artifact: artifactUrl(id), artifactId: id, text: message4.text, source: message4.source };
-        return this.inboxed(sessionKeyOf(record.owner) ? record.owner : null, { kind: "wake", ...payload }, payload, { nudge: false });
+        const record2 = this.options.store.get(id);
+        if (!record2) return { via: "dropped" };
+        const message5 = wakeMessage(record2, [], [withRequestParts(request)], { viewUrl: this.options.viewUrl(id) });
+        const payload = { artifact: artifactUrl(id), artifactId: id, text: message5.text, source: message5.source };
+        return this.inboxed(sessionKeyOf(record2.owner) ? record2.owner : null, { kind: "wake", ...payload }, payload, { nudge: false });
       }
       async flush(id) {
         const pending = this.pending.get(id);
@@ -49677,11 +50145,11 @@ var init_wake2 = __esm({
       }
       /** Renders and routes one merged wake. */
       async deliver(id, threads, requests) {
-        const record = this.options.store.get(id);
-        if (!record) return { via: "dropped" };
-        const owner = record.owner;
-        const message4 = wakeMessage(record, threads, requests, { viewUrl: this.options.viewUrl(id) });
-        const payload = { artifact: artifactUrl(id), artifactId: id, text: message4.text, source: message4.source };
+        const record2 = this.options.store.get(id);
+        if (!record2) return { via: "dropped" };
+        const owner = record2.owner;
+        const message5 = wakeMessage(record2, threads, requests, { viewUrl: this.options.viewUrl(id) });
+        const payload = { artifact: artifactUrl(id), artifactId: id, text: message5.text, source: message5.source };
         const result2 = await this.send(owner, payload);
         if (owner && result2.session) handOver(this.options.store, id, owner, result2.session, this.options.log);
         return result2;
@@ -49772,15 +50240,15 @@ var init_wake2 = __esm({
         const { inbox, store, log, emit } = this.options;
         const key = sessionKeyOf(owner);
         if (!key || key === UNOWNED_KEY) return [];
-        const mine = (message4) => message4.artifactId === id;
+        const mine = (message5) => message5.artifactId === id;
         const waiting = inbox.peek(UNOWNED_KEY).filter(mine);
         if (!waiting.length) return [];
         const why = how === "assign" ? "assigned" : store.get(id)?.createdBy ? "gone" : "made";
         const now2 = Date.now();
         const moved = waiting.map(
-          (message4) => message4.kind === "wake" ? { ...message4, text: withHandOffLine(message4.text, wakeHandOffLine(why, artifactUrl(id), { adopted: how === "adopt", sentAt: message4.at, now: now2 })) } : message4
+          (message5) => message5.kind === "wake" ? { ...message5, text: withHandOffLine(message5.text, wakeHandOffLine(why, artifactUrl(id), { adopted: how === "adopt", sentAt: message5.at, now: now2 })) } : message5
         );
-        const waited = moved.filter((message4) => !inbox.append(key, message4).taken).length;
+        const waited = moved.filter((message5) => !inbox.append(key, message5).taken).length;
         inbox.takeWhere(UNOWNED_KEY, mine);
         log(`wake ${id}: ${moved.length} waiting message(s) from the unowned inbox -> ${key} (${how})`);
         if (waited) emit?.({ type: "wake/state", artifactId: id, via: "inbox" });
@@ -49812,9 +50280,9 @@ var init_wake2 = __esm({
       follow(key, messages) {
         const ids = new Set(messages.filter((m) => forOwner(m) && m.artifactId).map((m) => m.artifactId));
         for (const id of ids) {
-          const record = this.options.store.get(id);
-          if (!record) continue;
-          const owner = sessionKeyOf(record.owner) ? record.owner : null;
+          const record2 = this.options.store.get(id);
+          if (!record2) continue;
+          const owner = sessionKeyOf(record2.owner) ? record2.owner : null;
           if (key === UNOWNED_KEY || (sessionKeyOf(owner) ?? UNOWNED_KEY) === key) continue;
           this.moveWaiting(id, key, owner);
         }
@@ -49823,12 +50291,12 @@ var init_wake2 = __esm({
         const { inbox, log, emit } = this.options;
         const toKey = sessionKeyOf(to) || UNOWNED_KEY;
         if (toKey === fromKey) return [];
-        const mine = (message4) => forOwner(message4) && message4.artifactId === id;
+        const mine = (message5) => forOwner(message5) && message5.artifactId === id;
         const waiting = inbox.peek(fromKey).filter(mine);
         if (!waiting.length) return [];
         const now2 = Date.now();
-        const moved = to ? waiting.map((message4) => ({ ...message4, text: withHandOffLine(message4.text, wakeHandOffLine("moved", artifactUrl(id), { sentAt: message4.at, now: now2 })) })) : waiting;
-        const waited = moved.filter((message4) => !inbox.append(toKey, message4).taken).length;
+        const moved = to ? waiting.map((message5) => ({ ...message5, text: withHandOffLine(message5.text, wakeHandOffLine("moved", artifactUrl(id), { sentAt: message5.at, now: now2 })) })) : waiting;
+        const waited = moved.filter((message5) => !inbox.append(toKey, message5).taken).length;
         inbox.takeWhere(fromKey, mine);
         log(`wake ${id}: ${moved.length} waiting message(s) follow the artifact, ${fromKey} -> ${toKey}`);
         if (waited) emit?.({ type: "wake/state", artifactId: id, via: "inbox" });
@@ -49849,12 +50317,12 @@ var init_wake2 = __esm({
         const key = sessionKeyOf(owner);
         if (!key) return [];
         const { inbox, log, emit } = this.options;
-        const mine = (message4) => message4.artifactId === id && message4.kind === "wake" && !!message4.source;
+        const mine = (message5) => message5.artifactId === id && message5.kind === "wake" && !!message5.source;
         const results = [];
         for (const waiting of inbox.peek(key).filter(mine)) {
-          const message4 = inbox.takeFirst(key, (m) => mine(m) && m.at === waiting.at && m.text === waiting.text);
-          if (!message4) continue;
-          const payload = { artifact: message4.artifact ?? artifactUrl(id), artifactId: id, text: message4.text, source: message4.source };
+          const message5 = inbox.takeFirst(key, (m) => mine(m) && m.at === waiting.at && m.text === waiting.text);
+          if (!message5) continue;
+          const payload = { artifact: message5.artifact ?? artifactUrl(id), artifactId: id, text: message5.text, source: message5.source };
           let result2 = null;
           let held = false;
           try {
@@ -49862,7 +50330,7 @@ var init_wake2 = __esm({
             held = live === HELD;
             result2 = live === HELD ? null : live;
           } finally {
-            if (!result2) result2 = this.inboxed(owner, message4, payload, { nudge: !held });
+            if (!result2) result2 = this.inboxed(owner, message5, payload, { nudge: !held });
           }
           results.push(result2);
         }
@@ -49936,8 +50404,8 @@ function siteTypeListed(value, host) {
     page
   };
 }
-function capabilitiesOfRecord(record) {
-  return record.capabilities && typeof record.capabilities === "object" ? record.capabilities : {};
+function capabilitiesOfRecord(record2) {
+  return record2.capabilities && typeof record2.capabilities === "object" ? record2.capabilities : {};
 }
 function isRecordValue(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
@@ -49989,7 +50457,7 @@ var init_link2 = __esm({
     TYPES_NO_SITE = "This site keeps no published types (it is older than this Open Artifact, or it serves everything on one domain).";
     siteTypesMs = () => ((v) => Number.isFinite(v) && v > 0 ? v : 5e3)(Number(process.env.OPEN_ARTIFACT_SITE_TYPES_MS));
     SITE_TYPES_MAX = 500;
-    plainText = (text3, max) => text3.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, max);
+    plainText = (text4, max) => text4.replace(/[\u0000-\u001f\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g, " ").slice(0, max);
     AUTO_FIRST_MS = 200;
     LinkHub = class {
       remotes = new RemotesFile();
@@ -50037,9 +50505,9 @@ var init_link2 = __esm({
        */
       start(preset = {}) {
         for (const [name, remote2] of Object.entries(this.remotes.list())) if (remote2.refreshToken) this.connect(name);
-        for (const record of this.o.store.list()) {
-          if (record.remote) this.track(record.id);
-          else if (record.autoPublish === "pending") this.scheduleAuto(record.id, AUTO_FIRST_MS);
+        for (const record2 of this.o.store.list()) {
+          if (record2.remote) this.track(record2.id);
+          else if (record2.autoPublish === "pending") this.scheduleAuto(record2.id, AUTO_FIRST_MS);
         }
         void this.applyPreset(preset, 0);
       }
@@ -50211,7 +50679,7 @@ var init_link2 = __esm({
       }
       /** A remote got signed in: what waits to be published by itself goes now. */
       signedIn(name) {
-        for (const record of this.o.store.list()) if (record.autoPublish === "pending" && !record.remote) this.scheduleAuto(record.id, 0, true);
+        for (const record2 of this.o.store.list()) if (record2.autoPublish === "pending" && !record2.remote) this.scheduleAuto(record2.id, 0, true);
         this.approvalsTold.delete(name);
       }
       /**
@@ -50250,7 +50718,7 @@ var init_link2 = __esm({
         this.o.saveCloud?.({ ...patch.default !== void 0 ? { default: patch.default } : {}, ...patch.publish ? { publish: patch.publish } : {} });
         if (patch.publish) this.o.log(`link: publishing new artifacts ${patch.publish === "auto" ? "automatically" : "by hand only"}`);
         if (!was && this.autoMode()) {
-          for (const record of this.o.store.list()) if (record.autoPublish === "pending" && !record.remote) this.scheduleAuto(record.id, 0, true);
+          for (const record2 of this.o.store.list()) if (record2.autoPublish === "pending" && !record2.remote) this.scheduleAuto(record2.id, 0, true);
         }
         if (was && !this.autoMode()) {
           for (const state of this.autos.values()) clearTimeout(state.timer);
@@ -50261,12 +50729,12 @@ var init_link2 = __esm({
       /** {@link CloudStatus}. */
       cloudStatus() {
         const name = this.defaultRemote();
-        const pending = this.o.store.list().filter((record) => record.autoPublish === "pending" && !record.remote).map((record) => {
-          const state = this.autos.get(record.id);
+        const pending = this.o.store.list().filter((record2) => record2.autoPublish === "pending" && !record2.remote).map((record2) => {
+          const state = this.autos.get(record2.id);
           return {
-            id: record.id,
-            url: artifactUrl(record.id),
-            title: record.title,
+            id: record2.id,
+            url: artifactUrl(record2.id),
+            title: record2.title,
             remote: name,
             attempts: state?.attempts ?? 0,
             lastError: state?.lastError ?? null,
@@ -50281,19 +50749,19 @@ var init_link2 = __esm({
        * A new artifact was made (an agent's create, the home page, adopt of a folder). With automatic publishing on, it is
        * marked to be published and the publish starts in the background; `true` then (the tool says so). Never throws.
        */
-      created(record) {
-        if (!this.autoMode() || record.remote || record.autoPublish || this.o.localOnly?.(record) || this.o.siteType?.(record)) return false;
+      created(record2) {
+        if (!this.autoMode() || record2.remote || record2.autoPublish || this.o.localOnly?.(record2) || this.o.siteType?.(record2)) return false;
         try {
-          this.o.store.update(record.id, { autoPublish: "pending", updatedAt: record.updatedAt });
+          this.o.store.update(record2.id, { autoPublish: "pending", updatedAt: record2.updatedAt });
         } catch {
           return false;
         }
-        this.scheduleAuto(record.id, AUTO_FIRST_MS);
+        this.scheduleAuto(record2.id, AUTO_FIRST_MS);
         return true;
       }
       /** Waits to be published by itself (the tool result's note). */
-      autoPending(record) {
-        return record.autoPublish === "pending" && !record.remote && this.autoMode();
+      autoPending(record2) {
+        return record2.autoPublish === "pending" && !record2.remote && this.autoMode();
       }
       /** Where an artifact waiting to be published goes, for the tool's note: the default remote's host, or `null`. */
       autoTarget() {
@@ -50315,8 +50783,8 @@ var init_link2 = __esm({
       async autoPublish(id) {
         const state = this.autos.get(id);
         if (!state || state.running || this.closed) return;
-        const record = this.o.store.get(id);
-        if (!record || record.remote || record.autoPublish !== "pending" || !this.autoMode() || this.o.localOnly?.(record) || this.o.siteType?.(record)) {
+        const record2 = this.o.store.get(id);
+        if (!record2 || record2.remote || record2.autoPublish !== "pending" || !this.autoMode() || this.o.localOnly?.(record2) || this.o.siteType?.(record2)) {
           this.autos.delete(id);
           return;
         }
@@ -50325,8 +50793,8 @@ var init_link2 = __esm({
           const name = this.defaultRemote();
           try {
             if (!name) throw new OpenArtifactError("not_found", "There is no site to publish to.", { fix: "Add one: open-artifact remote add <name> <https://host>, or choose the default with open-artifact remote default <name>." });
-            await this.publish(record, name);
-            this.o.store.update(id, { autoPublish: null, updatedAt: this.o.store.get(id)?.updatedAt ?? record.updatedAt });
+            await this.publish(record2, name);
+            this.o.store.update(id, { autoPublish: null, updatedAt: this.o.store.get(id)?.updatedAt ?? record2.updatedAt });
             this.o.log(`link: published ${id} to ${name} by itself`);
             this.autos.delete(id);
           } catch (error) {
@@ -50371,8 +50839,8 @@ var init_link2 = __esm({
         return !this.clients.get(name)?.offline;
       }
       /** While the artifact's host cannot be reached: a note that edits are queued on this computer ({@link queuedNote}). */
-      offlineNote(record) {
-        return record.remote && !this.reachable(record.remote.name) ? queuedNote(record.remote.host) : null;
+      offlineNote(record2) {
+        return record2.remote && !this.reachable(record2.remote.name) ? queuedNote(record2.remote.host) : null;
       }
       /** Whether something is still to be pushed (the daemon then stays up). */
       busy() {
@@ -50423,9 +50891,9 @@ var init_link2 = __esm({
             return token.user;
           },
           (error) => {
-            const failure2 = error instanceof OpenArtifactError ? error : new OpenArtifactError("error", message3(error));
-            flow.outcome = { error: failure2 };
-            throw failure2;
+            const failure3 = error instanceof OpenArtifactError ? error : new OpenArtifactError("error", message3(error));
+            flow.outcome = { error: failure3 };
+            throw failure3;
           }
         );
         flow.done.catch(() => void 0);
@@ -50476,15 +50944,15 @@ var init_link2 = __esm({
        */
       removeRemote(name, force) {
         if (!this.remotes.get(name)) throw new OpenArtifactError("not_found", `No remote ${name}.`);
-        const published = this.o.store.list().filter((record) => record.remote?.name === name);
+        const published = this.o.store.list().filter((record2) => record2.remote?.name === name);
         if (published.length && !force) {
           throw new OpenArtifactError("conflict", `${published.length} artifact${published.length === 1 ? " is" : "s are"} published to ${name}: ${published.map((r) => r.id).join(", ")}.`, {
             fix: `Unpublish ${published.length === 1 ? "it" : "them"} first (open-artifact unpublish <id>), or pass --force to keep ${published.length === 1 ? "it" : "them"} local only.`
           });
         }
-        for (const record of published) {
-          this.untrack(record.id);
-          this.o.store.update(record.id, { remote: null, updatedAt: record.updatedAt });
+        for (const record2 of published) {
+          this.untrack(record2.id);
+          this.o.store.update(record2.id, { remote: null, updatedAt: record2.updatedAt });
         }
         this.flows.get(name)?.abort.abort();
         this.flows.delete(name);
@@ -50509,7 +50977,7 @@ var init_link2 = __esm({
         return Object.entries(this.remotes.list()).map(([name, remote2]) => {
           const client = this.clients.get(name);
           const stream2 = this.streams.get(name);
-          const failure2 = stream2?.lastError ? [stream2.lastError, stream2.lastCode ?? "error"] : client?.lastError ? [client.lastError, client.lastCode ?? "error"] : remote2.refreshToken ? null : [`not signed in to ${name}`, "signed_out"];
+          const failure3 = stream2?.lastError ? [stream2.lastError, stream2.lastCode ?? "error"] : client?.lastError ? [client.lastError, client.lastCode ?? "error"] : remote2.refreshToken ? null : [`not signed in to ${name}`, "signed_out"];
           return {
             name,
             host: remote2.host,
@@ -50518,21 +50986,21 @@ var init_link2 = __esm({
             connected: !!stream2?.connected,
             reachable: !client?.offline,
             lastEventId: remote2.lastEventId,
-            lastError: failure2?.[0] ?? null,
-            code: failure2?.[1] ?? null,
+            lastError: failure3?.[0] ?? null,
+            code: failure3?.[1] ?? null,
             ...client?.offline ? { note: queuedNote(remote2.host) } : {},
             ...name === chosen ? { default: true } : {},
             ...remote2.preset ? { preset: true } : {},
             ...insecureOrigin(remote2.host) ? { insecure: true } : {},
             ...this.approvalOf(name, remote2),
-            artifacts: records.filter((record) => record.remote?.name === name).map((record) => {
-              const state = this.syncs.get(record.id);
+            artifacts: records.filter((record2) => record2.remote?.name === name).map((record2) => {
+              const state = this.syncs.get(record2.id);
               return {
-                id: record.id,
-                url: artifactUrl(record.id),
-                title: record.title,
-                view_url: record.remote.url,
-                syncedAt: record.remote.syncedAt,
+                id: record2.id,
+                url: artifactUrl(record2.id),
+                title: record2.title,
+                view_url: record2.remote.url,
+                syncedAt: record2.remote.syncedAt,
                 lastSyncAt: state?.lastSyncAt ?? null,
                 pending: state?.pending ?? [],
                 lastError: state?.lastError ?? null,
@@ -50568,60 +51036,60 @@ var init_link2 = __esm({
        * Publishes an artifact to a remote: its zip goes to `link.import` under its own id, and the record remembers where
        * it went (`remote`), with `base` from what the host took. The working copy syncs from then on.
        */
-      async publish(record, name, o = {}) {
-        const localOnly = this.o.localOnly?.(record);
+      async publish(record2, name, o = {}) {
+        const localOnly = this.o.localOnly?.(record2);
         if (localOnly) throw new OpenArtifactError("unsupported", localOnly, { fix: 'Keep it on this computer for now; open it here with Artifact {action: "open"}.' });
-        if (record.remote) {
-          if (record.remote.name === name) return record;
-          throw new OpenArtifactError("conflict", `${artifactUrl(record.id)} is published to ${record.remote.name} already.`, { fix: "Unpublish it first (open-artifact unpublish <id>)." });
+        if (record2.remote) {
+          if (record2.remote.name === name) return record2;
+          throw new OpenArtifactError("conflict", `${artifactUrl(record2.id)} is published to ${record2.remote.name} already.`, { fix: "Unpublish it first (open-artifact unpublish <id>)." });
         }
         const client = this.client(name);
         if (!client.signedIn()) throw new OpenArtifactError("unauthorized", `not signed in to ${name}`, { fix: `Sign in again: open-artifact remote add ${name} ${client.host}` });
-        const page = this.o.needsPages?.(record) === true;
+        const page = this.o.needsPages?.(record2) === true;
         if (page && (await client.hello()).features?.pages !== 1) {
           throw new OpenArtifactError("unsupported", PAGE_NO_SITE, { fix: `Keep it on this computer for now; it can go to ${client.host} once that site is updated.` });
         }
-        const custom2 = this.o.siteType?.(record) ?? null;
+        const custom2 = this.o.siteType?.(record2) ?? null;
         let typeError = null;
         if (custom2) {
           if ((await client.hello()).features?.types !== 1) {
             throw new OpenArtifactError("unsupported", `${TYPES_NO_SITE} An artifact of the type ${custom2.id} stays on this computer.`, { fix: `Keep it on this computer for now; it can go to ${client.host} once that site takes published types.` });
           }
-          const uid = record.typeUid ?? custom2.uid;
-          if (custom2.uid && record.typeUid && record.typeUid !== custom2.uid) {
-            throw new OpenArtifactError("type_mismatch", `${artifactUrl(record.id)} was made with another type ${custom2.id} (uid ${record.typeUid}) than the one on this computer (uid ${custom2.uid}).`);
+          const uid = record2.typeUid ?? custom2.uid;
+          if (custom2.uid && record2.typeUid && record2.typeUid !== custom2.uid) {
+            throw new OpenArtifactError("type_mismatch", `${artifactUrl(record2.id)} was made with another type ${custom2.id} (uid ${record2.typeUid}) than the one on this computer (uid ${custom2.uid}).`);
           }
-          if (o.withType) typeError = await this.withType(client, custom2, uid, name, record.owner?.workspace ?? null);
+          if (o.withType) typeError = await this.withType(client, custom2, uid, name, record2.owner?.workspace ?? null);
         }
-        const zip = await this.o.archive(record);
+        const zip = await this.o.archive(record2);
         let imported;
         try {
-          imported = await client.import(zip, { id: record.id, type: record.type, title: record.title });
+          imported = await client.import(zip, { id: record2.id, type: record2.type, title: record2.title });
         } catch (error) {
           const code = error.code;
           if (custom2 && typeError && (code === "type_missing" || code === "not_granted" || code === "type_mismatch")) throw typeError;
           if (custom2 && (code === "type_missing" || code === "not_granted" && /unpublished/.test(error.message))) {
             throw new OpenArtifactError(code, `${error.message} The artifact was not published.`, {
-              fix: `Publish the type first: open-artifact types publish ${custom2.id} --remote ${name}; or publish both at once: open-artifact publish ${record.id} --remote ${name} --with-type.`
+              fix: `Publish the type first: open-artifact types publish ${custom2.id} --remote ${name}; or publish both at once: open-artifact publish ${record2.id} --remote ${name} --with-type.`
             });
           }
           if (code === "type_missing" || code === "type_mismatch") throw error;
           if (error.code === "conflict" || error.status === 409) {
-            throw new OpenArtifactError("conflict", `${client.host} already has an artifact with the id ${record.id} that is still published there or is not yours: it could not be published there.`, {
+            throw new OpenArtifactError("conflict", `${client.host} already has an artifact with the id ${record2.id} that is still published there or is not yours: it could not be published there.`, {
               fix: "If it is this artifact published from another computer, unpublish it there first (one you unpublished is replaced when you publish it again); otherwise publish a copy (Duplicate) instead."
             });
           }
           throw error;
         }
         const base = Object.fromEntries(Object.entries(imported.files ?? {}).map(([path4, file]) => [path4, file.etag]));
-        const remote2 = { name, host: client.host, url: imported.url || `${client.host}/a/${record.id}`, base, syncedAt: (/* @__PURE__ */ new Date()).toISOString() };
-        if (page) remote2.capabilities = capabilitiesOfRecord(record);
+        const remote2 = { name, host: client.host, url: imported.url || `${client.host}/a/${record2.id}`, base, syncedAt: (/* @__PURE__ */ new Date()).toISOString() };
+        if (page) remote2.capabilities = capabilitiesOfRecord(record2);
         const hostTitle = typeof imported.title === "string" ? imported.title.trim().slice(0, 200) : "";
-        const next = this.o.store.update(record.id, { remote: remote2, updatedAt: record.updatedAt, ...hostTitle && hostTitle !== record.title ? { title: hostTitle } : {} });
-        this.o.log(`link: published ${record.id} to ${name} (${remote2.url})`);
-        this.track(record.id);
+        const next = this.o.store.update(record2.id, { remote: remote2, updatedAt: record2.updatedAt, ...hostTitle && hostTitle !== record2.title ? { title: hostTitle } : {} });
+        this.o.log(`link: published ${record2.id} to ${name} (${remote2.url})`);
+        this.track(record2.id);
         if (!this.streams.has(name)) this.connect(name);
-        this.o.data?.published(record.id);
+        this.o.data?.published(record2.id);
         return next;
       }
       /**
@@ -50712,9 +51180,9 @@ var init_link2 = __esm({
               }, timeoutMs);
             });
             try {
-              const asked = this.client(name).typesList({ signal: abort.signal, timeoutMs: timeoutMs + 1e3 });
-              asked.catch(() => void 0);
-              const got = await Promise.race([asked, late]);
+              const asked2 = this.client(name).typesList({ signal: abort.signal, timeoutMs: timeoutMs + 1e3 });
+              asked2.catch(() => void 0);
+              const got = await Promise.race([asked2, late]);
               if (got === "late") return entry2([], `${remote2.host} did not answer within ${Math.round(timeoutMs / 1e3)} seconds. Try again later.`, "timeout");
               const listed3 = Array.isArray(got?.types) ? got.types : [];
               const types3 = [];
@@ -50747,30 +51215,30 @@ var init_link2 = __esm({
         return { ...result2, remote: name, host: client.host };
       }
       /** Takes an artifact off its host: a last sync brings the host's version home, then the record is local only. */
-      async unpublish(record) {
-        if (!record.remote) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record.id)} is not published.`);
-        const client = this.client(record.remote.name);
-        await this.syncNow(record.id);
-        const state = this.syncs.get(record.id);
+      async unpublish(record2) {
+        if (!record2.remote) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record2.id)} is not published.`);
+        const client = this.client(record2.remote.name);
+        await this.syncNow(record2.id);
+        const state = this.syncs.get(record2.id);
         if (state?.lastError) throw new OpenArtifactError("connect_failed", `Could not bring the host's version home first: ${state.lastError}`, { fix: "Try again once the host is reachable." });
-        await client.unpublish(record.id);
-        this.untrack(record.id);
-        this.o.log(`link: unpublished ${record.id} from ${record.remote.name}`);
-        const next = this.o.store.update(record.id, { remote: null, autoPublish: "off", updatedAt: record.updatedAt });
+        await client.unpublish(record2.id);
+        this.untrack(record2.id);
+        this.o.log(`link: unpublished ${record2.id} from ${record2.remote.name}`);
+        const next = this.o.store.update(record2.id, { remote: null, autoPublish: "off", updatedAt: record2.updatedAt });
         this.o.data?.unpublished(next);
         return next;
       }
       // ---- forwarding ----------------------------------------------------------------------------------------------------
       /** Whether an action on this artifact runs on the host instead of the local type server. */
-      forwards(record, type, action) {
-        if (!record.remote || LOCAL_ACTIONS.has(action) || this.renders(record, type, action)) return false;
+      forwards(record2, type, action) {
+        if (!record2.remote || LOCAL_ACTIONS.has(action) || this.renders(record2, type, action)) return false;
         if (action.startsWith("open-artifact.comments.") || action.startsWith("open-artifact.db.")) return true;
         if (FORWARDED_ACTIONS.has(action)) return true;
         return !!type?.store && SERVER_STORES.has(type.store);
       }
       /** Whether an action on a published artifact renders its working copy here (`snapshot`, Docs `export`). */
-      renders(record, type, action) {
-        return !!record.remote && (action === "snapshot" || !!type && LOCAL_RENDERS[type.id]?.has(action) === true);
+      renders(record2, type, action) {
+        return !!record2.remote && (action === "snapshot" || !!type && LOCAL_RENDERS[type.id]?.has(action) === true);
       }
       /**
        * Brings a published artifact's working copy up to date before it is rendered here: a sync now (or the one under
@@ -50778,13 +51246,13 @@ var init_link2 = __esm({
        * the latest changes made on the host (unreachable, signed out, a failed sync). `reload`: the type's store is its
        * server's (Docs, Sheets), which the local type server keeps in memory: it must be reopened to read the pull.
        */
-      async freshen(record, type) {
-        const remote2 = record.remote;
+      async freshen(record2, type) {
+        const remote2 = record2.remote;
         if (!remote2) return { note: null, reload: false };
-        if (!this.syncs.has(record.id)) this.track(record.id);
-        await this.syncNow(record.id);
+        if (!this.syncs.has(record2.id)) this.track(record2.id);
+        await this.syncNow(record2.id);
         const reload = !!type?.store && SERVER_STORES.has(type.store);
-        const failed = this.syncs.get(record.id)?.lastError ?? (this.reachable(remote2.name) ? null : `${remote2.host} is not reachable`);
+        const failed = this.syncs.get(record2.id)?.lastError ?? (this.reachable(remote2.name) ? null : `${remote2.host} is not reachable`);
         if (!failed) return { note: null, reload };
         const note = `Rendered the working copy on this computer as it is: it could not be brought up to date with ${remote2.host} (${failed}), so changes made there since the last sync may be missing.`;
         return { note, reload };
@@ -50794,24 +51262,24 @@ var init_link2 = __esm({
        * comes home at once (the host does not echo the Link's own changes as events): the paths it names, and what else the
        * sync right after it pulls without a person's event, are the agent's own, not people's edits.
        */
-      async call(record, action, args, effect = "write") {
-        const remote2 = record.remote;
-        if (!remote2) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record.id)} is not published.`);
-        if (action.startsWith("open-artifact.db.")) await this.syncNow(record.id).catch(() => void 0);
+      async call(record2, action, args, effect = "write") {
+        const remote2 = record2.remote;
+        if (!remote2) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record2.id)} is not published.`);
+        if (action.startsWith("open-artifact.db.")) await this.syncNow(record2.id).catch(() => void 0);
         let out2;
         try {
-          out2 = await this.client(remote2.name).call(record.id, action, this.inlineFiles(action, args));
+          out2 = await this.client(remote2.name).call(record2.id, action, this.inlineFiles(action, args));
         } catch (error) {
           if (error.code !== "connect_failed") throw error;
           throw new OpenArtifactError("connect_failed", `${error.message}. ${queuedNote(remote2.host)}`, { fix: "Try the action again later; meanwhile edit the files in the folder, which sync when the host is back." });
         }
-        const state = this.syncs.get(record.id);
+        const state = this.syncs.get(record2.id);
         if (effect === "write" && state) {
           const until = Date.now() + AGENT_PATH_MS;
           const written = action === "open-artifact.db.write" ? out2?.writes : void 0;
           for (const write of Array.isArray(written) ? written : []) if (typeof write?.path === "string" && write.path) state.agentPaths.set(`db/${write.path}.json`, until);
           state.agentUntil = Date.now() + AGENT_CALL_MS;
-          await this.syncNow(record.id).catch(() => void 0);
+          await this.syncNow(record2.id).catch(() => void 0);
         }
         return out2;
       }
@@ -50833,11 +51301,11 @@ var init_link2 = __esm({
       }
       // ---- the working copy ----------------------------------------------------------------------------------------------
       /** A tool wrote into the artifact's folder: sync soon. */
-      wrote(record) {
-        if (record.remote && this.syncs.has(record.id)) this.schedule(record.id, 50);
-        else if (!record.remote && record.autoPublish === "pending" && this.autoMode()) {
-          const state = this.autos.get(record.id);
-          if (!state || !state.running && !state.lastError) this.scheduleAuto(record.id, 0);
+      wrote(record2) {
+        if (record2.remote && this.syncs.has(record2.id)) this.schedule(record2.id, 50);
+        else if (!record2.remote && record2.autoPublish === "pending" && this.autoMode()) {
+          const state = this.autos.get(record2.id);
+          if (!state || !state.running && !state.lastError) this.scheduleAuto(record2.id, 0);
         }
       }
       /** Starts watching and syncing a published artifact. */
@@ -50846,8 +51314,8 @@ var init_link2 = __esm({
           this.schedule(id, 0);
           return;
         }
-        const record = this.o.store.get(id);
-        if (!record?.remote) return;
+        const record2 = this.o.store.get(id);
+        if (!record2?.remote) return;
         const state = {
           watcher: null,
           debounce: void 0,
@@ -50868,7 +51336,7 @@ var init_link2 = __esm({
         };
         this.syncs.set(id, state);
         try {
-          state.watcher = watch2(record.root, { recursive: true, persistent: false }, (_event, name) => {
+          state.watcher = watch2(record2.root, { recursive: true, persistent: false }, (_event, name) => {
             const rel = String(name ?? "").split(sep11).join("/");
             if (rel && !linkSynced(rel) && rel !== ".artifact.json") return;
             this.schedule(id, 200);
@@ -50883,7 +51351,7 @@ var init_link2 = __esm({
             return timer;
           });
         } catch (error) {
-          this.o.log(`link: cannot watch ${record.root}: ${message3(error)} (the rescan timer still syncs it)`);
+          this.o.log(`link: cannot watch ${record2.root}: ${message3(error)} (the rescan timer still syncs it)`);
         }
         if (this.rescanMs > 0) {
           state.rescan = setInterval(() => this.schedule(id, 0), this.rescanMs);
@@ -50987,16 +51455,16 @@ var init_link2 = __esm({
       }
       /** One sync pass: the three-way comparison described at the top of this file. */
       async reconcile(id, state) {
-        const record = this.o.store.get(id);
-        if (!record?.remote) return;
-        const remote2 = record.remote;
-        const root = record.root;
+        const record2 = this.o.store.get(id);
+        if (!record2?.remote) return;
+        const remote2 = record2.remote;
+        const root = record2.root;
         const client = this.client(remote2.name);
         const base = { ...remote2.base };
         const local = this.scan(root, state);
         const pushable = (path4) => !serverWrittenPath(path4);
         state.pending = [.../* @__PURE__ */ new Set([...local.keys(), ...Object.keys(base)])].filter((p) => pushable(p) && (local.get(p) ?? null) !== (base[p] ?? null)).sort();
-        await this.pushCapabilities(record, client);
+        await this.pushCapabilities(record2, client);
         const manifest = await client.manifest(id);
         const host = /* @__PURE__ */ new Map();
         for (const [path4, file] of Object.entries(manifest.files ?? {})) {
@@ -51127,21 +51595,21 @@ var init_link2 = __esm({
        * Sends a page's declared capabilities to its host when they differ from the last agreed ones
        * (`ArtifactRemote.capabilities`): an agent changed them here. The host does not echo a Link write back.
        */
-      async pushCapabilities(record, client) {
-        if (!record.remote || this.o.needsPages?.(record) !== true) return;
-        const mine = capabilitiesOfRecord(record);
-        if (record.remote.capabilities && sameJson(mine, record.remote.capabilities)) return;
-        await client.setCapabilities(record.id, mine);
-        const fresh = this.o.store.get(record.id);
-        if (fresh?.remote && fresh.remote.name === record.remote.name) {
-          this.o.store.update(record.id, { remote: { ...fresh.remote, capabilities: mine }, updatedAt: fresh.updatedAt });
+      async pushCapabilities(record2, client) {
+        if (!record2.remote || this.o.needsPages?.(record2) !== true) return;
+        const mine = capabilitiesOfRecord(record2);
+        if (record2.remote.capabilities && sameJson(mine, record2.remote.capabilities)) return;
+        await client.setCapabilities(record2.id, mine);
+        const fresh = this.o.store.get(record2.id);
+        if (fresh?.remote && fresh.remote.name === record2.remote.name) {
+          this.o.store.update(record2.id, { remote: { ...fresh.remote, capabilities: mine }, updatedAt: fresh.updatedAt });
         }
       }
       /** A message for the artifact's owning session, given with its next tool result. */
-      tell(record, text3) {
-        const owner = this.o.store.get(record.id)?.owner ?? record.owner;
+      tell(record2, text4) {
+        const owner = this.o.store.get(record2.id)?.owner ?? record2.owner;
         const key = owner && sessionKeyOf(owner) || UNOWNED_KEY;
-        this.o.inbox.append(key, { kind: "link", artifact: artifactUrl(record.id), artifactId: record.id, text: text3 });
+        this.o.inbox.append(key, { kind: "link", artifact: artifactUrl(record2.id), artifactId: record2.id, text: text4 });
       }
       // ---- events --------------------------------------------------------------------------------------------------------
       /** Opens (or keeps) the remote's event stream. */
@@ -51232,15 +51700,15 @@ var init_link2 = __esm({
       }
       /** Does what the event asks; false when its artifact is not published from here (nothing was done). */
       async apply(name, event) {
-        const record = this.o.store.get(event.artifact);
-        if (!record || record.remote?.name !== name) {
+        const record2 = this.o.store.get(event.artifact);
+        if (!record2 || record2.remote?.name !== name) {
           this.o.log(`link: ${name}: event ${event.id} (${event.type}) for ${event.artifact}, which is not published from here: acknowledged`);
           return false;
         }
-        await this.applyTo(record, name, event);
+        await this.applyTo(record2, name, event);
         return true;
       }
-      async applyTo(record, name, event) {
+      async applyTo(record2, name, event) {
         switch (event.type) {
           case "wake": {
             const threads = Array.isArray(event.threads) ? event.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
@@ -51251,52 +51719,1045 @@ var init_link2 = __esm({
               return from ? { ...rest, from } : rest;
             };
             const named2 = requests.map((r) => by({ ...r, id: r.id ?? `req_${Date.now().toString(36)}${randomBytes12(3).toString("hex")}` }));
-            this.o.fromSite?.(record.id, { threads, requests: named2 }, name);
+            this.o.fromSite?.(record2.id, { threads, requests: named2 }, name);
             const stage = event.stage === true ? this.o.stage : void 0;
-            const waits = [...threads.map((thread) => this.o.wake(record.id, { thread: by(thread) })), ...named2.map((request) => stage ? stage(record.id, request) : this.o.wake(record.id, { request }))];
+            const waits = [...threads.map((thread) => this.o.wake(record2.id, { thread: by(thread) })), ...named2.map((request) => stage ? stage(record2.id, request) : this.o.wake(record2.id, { request }))];
             await Promise.all(waits);
             return;
           }
           case "files": {
-            const state = this.syncs.get(record.id);
+            const state = this.syncs.get(record2.id);
             const byAgent = /^agent\b/.test(String(event.author ?? ""));
             if (state) for (const path4 of event.paths ?? []) byAgent ? state.agentPaths.set(path4, Date.now() + AGENT_PATH_MS) : state.personPaths.add(path4);
-            if (event.title && event.title !== record.title) this.o.store.update(record.id, { title: event.title.slice(0, 200), updatedAt: record.updatedAt });
-            if (!state) this.track(record.id);
-            await this.syncNow(record.id);
+            if (event.title && event.title !== record2.title) this.o.store.update(record2.id, { title: event.title.slice(0, 200), updatedAt: record2.updatedAt });
+            if (!state) this.track(record2.id);
+            await this.syncNow(record2.id);
             return;
           }
           case "artifact": {
             if (event.removed) {
-              this.untrack(record.id);
-              const local = this.o.store.update(record.id, { remote: null, autoPublish: "off", updatedAt: record.updatedAt });
+              this.untrack(record2.id);
+              const local = this.o.store.update(record2.id, { remote: null, autoPublish: "off", updatedAt: record2.updatedAt });
               this.o.data?.unpublished(local);
-              this.o.log(`link: ${record.id} was removed from ${name}: local only now`);
+              this.o.log(`link: ${record2.id} was removed from ${name}: local only now`);
               this.tell(
-                record,
-                `[Open Artifact] "${record.title}" (${artifactUrl(record.id)}) was removed from ${record.remote.host}: it is a local artifact again, its folder ${record.root} as it was at the last sync. Its view_url is local again.`
+                record2,
+                `[Open Artifact] "${record2.title}" (${artifactUrl(record2.id)}) was removed from ${record2.remote.host}: it is a local artifact again, its folder ${record2.root} as it was at the last sync. Its view_url is local again.`
               );
               return;
             }
-            if (event.title && event.title !== record.title) this.o.store.update(record.id, { title: event.title.slice(0, 200), updatedAt: record.updatedAt });
-            if (isRecordValue(event.capabilities) && this.o.needsPages?.(record) === true) {
+            if (event.title && event.title !== record2.title) this.o.store.update(record2.id, { title: event.title.slice(0, 200), updatedAt: record2.updatedAt });
+            if (isRecordValue(event.capabilities) && this.o.needsPages?.(record2) === true) {
               const caps = event.capabilities;
-              const fresh = this.o.store.setCapabilities(record.id, Object.keys(caps).length ? caps : null);
-              if (fresh.remote) this.o.store.update(record.id, { remote: { ...fresh.remote, capabilities: caps }, updatedAt: fresh.updatedAt });
-              this.o.log(`link: ${record.id}: capabilities set on ${name}`);
+              const fresh = this.o.store.setCapabilities(record2.id, Object.keys(caps).length ? caps : null);
+              if (fresh.remote) this.o.store.update(record2.id, { remote: { ...fresh.remote, capabilities: caps }, updatedAt: fresh.updatedAt });
+              this.o.log(`link: ${record2.id}: capabilities set on ${name}`);
             }
             return;
           }
           case "data-refresh": {
             const queries = Array.isArray(event.queries) ? event.queries.filter((q) => typeof q === "string" && q.length > 0).slice(0, 200) : [];
-            this.o.data?.requested(record.id, queries.length ? queries : void 0);
+            this.o.data?.requested(record2.id, queries.length ? queries : void 0);
             return;
           }
         }
       }
       /** The name of the account an artifact is published under (the remote's signed-in person), or `''`. */
-      ownerName(record) {
-        return record.remote && this.remotes.get(record.remote.name)?.user?.name || "";
+      ownerName(record2) {
+        return record2.remote && this.remotes.get(record2.remote.name)?.user?.name || "";
+      }
+    };
+  }
+});
+
+// packages/daemon/src/web-share-files.ts
+import { createHash as createHash9 } from "node:crypto";
+import { readdirSync as readdirSync16, readFileSync as readFileSync19, statSync as statSync14 } from "node:fs";
+import { join as join33 } from "node:path";
+function blobFilesOf(root) {
+  let entries;
+  try {
+    entries = readdirSync16(join33(root, "_blobs"), { withFileTypes: true });
+  } catch {
+    return /* @__PURE__ */ new Map();
+  }
+  return blobFileNames(entries.filter((entry2) => entry2.isFile()).map((entry2) => entry2.name));
+}
+function sharedPathOf(rel, root, blobs) {
+  if (!rel.startsWith("_blobs/")) return { path: rel };
+  const name = rel.slice("_blobs/".length);
+  if (name.includes("/")) return { path: rel };
+  const id = /^([0-9a-f]{32})(?:\.[a-z0-9]+)?$/.exec(name)?.[1];
+  if (!id || (blobs ?? blobFilesOf(root)).get(id) !== name) return { path: rel };
+  if (name !== id) return { path: `_blob/${id}`, content_type: bareType(mediaTypeOf(name)) };
+  let type = "application/octet-stream";
+  try {
+    const record2 = JSON.parse(readFileSync19(join33(root, "_blobs", `${id}.json`), "utf8"));
+    if (typeof record2?.contentType === "string" && BLOB_RECORD_MEDIA_TYPES.has(record2.contentType)) type = record2.contentType;
+  } catch {
+  }
+  return { path: `_blob/${id}`, content_type: type };
+}
+function listSharedFiles(root, cache = /* @__PURE__ */ new Map()) {
+  const leftOut = { history: 0, comments: false, agent: false, hidden: 0, unservable: [] };
+  const found2 = [];
+  const seen = /* @__PURE__ */ new Set();
+  const count4 = (dir) => {
+    let n = 0;
+    let entries;
+    try {
+      entries = readdirSync16(dir, { withFileTypes: true });
+    } catch {
+      return 0;
+    }
+    for (const entry2 of entries) n += entry2.isDirectory() ? count4(join33(dir, entry2.name)) : entry2.isFile() ? 1 : 0;
+    return n;
+  };
+  const blobs = blobFilesOf(root);
+  const walk3 = (dir, rel) => {
+    let entries;
+    try {
+      entries = readdirSync16(dir, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const entry2 of entries.sort((a, b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0)) {
+      const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
+      const full = join33(dir, entry2.name);
+      if (!rel && entry2.name === "_agent") {
+        leftOut.agent = true;
+        continue;
+      }
+      if (!rel && entry2.name === "history" && entry2.isDirectory()) {
+        leftOut.history += count4(full);
+        continue;
+      }
+      if (!rel && entry2.name === "comments.json") {
+        leftOut.comments = entry2.isFile();
+        continue;
+      }
+      if (!archiveIncludes(path4) || entry2.name.startsWith(".")) {
+        leftOut.hidden += entry2.isDirectory() ? count4(full) : entry2.isFile() ? 1 : 0;
+        continue;
+      }
+      if (entry2.isDirectory()) {
+        walk3(full, path4);
+        continue;
+      }
+      if (!entry2.isFile()) continue;
+      const served = sharedPathOf(path4, root, blobs);
+      const problem = webSharePathProblem(served.path);
+      const key = webSharePathKey(served.path);
+      if (problem || seen.has(key)) {
+        if (leftOut.unservable.length < UNSERVABLE_KEEP) leftOut.unservable.push(path4);
+        continue;
+      }
+      let stat3;
+      try {
+        stat3 = statSync14(full);
+      } catch {
+        continue;
+      }
+      let sha2564;
+      const known = cache.get(path4);
+      if (known && known.size === stat3.size && known.mtimeMs === stat3.mtimeMs) sha2564 = known.sha256;
+      else {
+        let bytes;
+        try {
+          bytes = readFileSync19(full);
+        } catch {
+          continue;
+        }
+        sha2564 = sha256Of(bytes);
+        cache.set(path4, { size: bytes.length, mtimeMs: stat3.mtimeMs, sha256: sha2564 });
+      }
+      seen.add(key);
+      found2.push({
+        path: served.path,
+        ...served.path !== path4 ? { source: path4 } : {},
+        size: cache.get(path4)?.size ?? stat3.size,
+        sha256: sha2564,
+        ...served.content_type ? { content_type: served.content_type } : {},
+        file: full
+      });
+    }
+  };
+  walk3(root, "");
+  const kept = new Set(found2.map((f) => f.source ?? f.path));
+  for (const path4 of [...cache.keys()]) if (!kept.has(path4)) cache.delete(path4);
+  return { files: found2, bytes: found2.reduce((sum, f) => sum + f.size, 0), leftOut };
+}
+function manifestFiles(files2) {
+  return files2.map(({ file: _file, ...entry2 }) => entry2);
+}
+function listingDigest(files2) {
+  const hash = createHash9("sha256");
+  for (const f of files2) hash.update(`${f.path}\0${f.sha256}\0${f.content_type ?? ""}
+`);
+  return hash.digest("hex");
+}
+function readShared(file) {
+  const bytes = readFileSync19(file.file);
+  return { bytes, sha256: sha256Of(bytes) };
+}
+var UNSERVABLE_KEEP, bareType, sha256Of;
+var init_web_share_files = __esm({
+  "packages/daemon/src/web-share-files.ts"() {
+    "use strict";
+    init_src();
+    UNSERVABLE_KEEP = 50;
+    bareType = (type) => type.split(";")[0].trim().toLowerCase();
+    sha256Of = (bytes) => createHash9("sha256").update(bytes).digest("hex");
+  }
+});
+
+// packages/daemon/src/web-share.ts
+import { watch as watch3 } from "node:fs";
+import { hostname } from "node:os";
+function notShared(id) {
+  return new OpenArtifactError("not_found", `${id} is not shared to the web.`, { status: 404, fix: `Share it: open-artifact share ${id}.` });
+}
+function endedView(ended) {
+  if (!ended) return null;
+  const { endpoint: _endpoint, share: _share, ...view2 } = ended;
+  return view2;
+}
+var SHARE_AUTO_DELAY_MS, SHARE_AUTO_MIN_INTERVAL_MS, AUTO_RATE_LIMITS_QUIET, AUTO_BACKOFF_MAX_MS, UPLOAD_TRIES, META_MS, PROGRESS_MS, AUTO_STOPS, UPLOAD_RETRIES, message4, WebShareHub;
+var init_web_share = __esm({
+  "packages/daemon/src/web-share.ts"() {
+    "use strict";
+    init_src();
+    init_paths();
+    init_remote();
+    init_web_share_client();
+    init_web_share_files();
+    SHARE_AUTO_DELAY_MS = 3e4;
+    SHARE_AUTO_MIN_INTERVAL_MS = 6e4;
+    AUTO_RATE_LIMITS_QUIET = 3;
+    AUTO_BACKOFF_MAX_MS = 30 * 6e4;
+    UPLOAD_TRIES = 4;
+    META_MS = 5 * 6e4;
+    PROGRESS_MS = 200;
+    AUTO_STOPS = /* @__PURE__ */ new Set(["unauthorized", "forbidden", "suspended", "not_found", "conflict", "unsupported_type", "too_large", "quota_exceeded", "invalid_manifest", WEB_SHARE_DISABLED]);
+    UPLOAD_RETRIES = /* @__PURE__ */ new Set(["connect_failed", "server_failed", "rate_limited", "checksum_mismatch", "timeout"]);
+    message4 = (error) => error?.message ?? String(error);
+    WebShareHub = class {
+      o;
+      flows = /* @__PURE__ */ new Map();
+      ops = /* @__PURE__ */ new Map();
+      progress = /* @__PURE__ */ new Map();
+      autos = /* @__PURE__ */ new Map();
+      caches = /* @__PURE__ */ new Map();
+      metas = /* @__PURE__ */ new Map();
+      lastSent = /* @__PURE__ */ new Map();
+      queue = [];
+      draining = false;
+      closed = false;
+      constructor(options) {
+        this.o = options;
+      }
+      // ---- settings ------------------------------------------------------------------------------------------------------
+      /** `share.enabled`: true unless the person turned sharing off. */
+      enabled() {
+        return this.o.settings().share?.enabled !== false;
+      }
+      /** The endpoint new shares and sign-ins go to: `share.endpoint`, else the official service. */
+      endpoint(raw) {
+        const value = typeof raw === "string" && raw.trim() ? raw : this.o.settings().share?.endpoint ?? DEFAULT_SHARE_ENDPOINT;
+        return checkShareEndpoint(value);
+      }
+      requireEnabled() {
+        if (this.enabled()) return;
+        throw new OpenArtifactError(WEB_SHARE_DISABLED, "Sharing to the web is turned off on this computer (share.enabled is false).", {
+          status: 403,
+          fix: "The person turns it on: open-artifact config set share.enabled true."
+        });
+      }
+      // ---- tokens --------------------------------------------------------------------------------------------------------
+      readAccounts() {
+        const raw = readJson(files.shareAccounts(), null);
+        return { version: 1, accounts: raw?.accounts && typeof raw.accounts === "object" ? raw.accounts : {} };
+      }
+      writeAccounts(data) {
+        writeJson(files.shareAccounts(), data, 384);
+      }
+      stored(endpoint) {
+        const account = this.readAccounts().accounts[endpoint];
+        return account && typeof account.token === "string" && account.token ? account : null;
+      }
+      /** Forgets the token of `endpoint` (signed out here, or the service no longer takes it). */
+      forget(endpoint, why) {
+        const data = this.readAccounts();
+        if (!data.accounts[endpoint]) return false;
+        delete data.accounts[endpoint];
+        this.writeAccounts(data);
+        this.o.log(`share: forgot the sign-in to ${endpoint} (${why})`);
+        this.o.emit?.({ type: "webshare/account" });
+        return true;
+      }
+      client(endpoint) {
+        return new WebShareClient({
+          endpoint,
+          token: () => this.stored(endpoint)?.token ?? null,
+          signedOut: () => this.forget(endpoint, "the service no longer takes its token"),
+          ...this.o.fetch ? { fetch: this.o.fetch } : {}
+        });
+      }
+      async meta(endpoint, fresh = false) {
+        const have = this.metas.get(endpoint);
+        if (have && !fresh && Date.now() - have.at < META_MS) return have.meta;
+        const meta = await this.client(endpoint).meta();
+        this.metas.set(endpoint, { meta, at: Date.now() });
+        return meta;
+      }
+      // ---- the account -----------------------------------------------------------------------------------------------------
+      /** Whether this computer is signed in at `endpoint`, as whom; `fresh` asks the service for the limits and usage. */
+      async account(rawEndpoint, fresh = false) {
+        const endpoint = this.endpoint(rawEndpoint);
+        const view2 = { enabled: this.enabled(), endpoint, signedIn: false, user: null, device: null };
+        const flow = this.flows.get(endpoint);
+        if (flow && !flow.outcome) {
+          view2.signIn = {
+            user_code: flow.start.user_code,
+            verification_uri: flow.start.verification_uri,
+            verification_uri_complete: flow.start.verification_uri_complete,
+            expires_at: new Date(flow.expiresAt).toISOString()
+          };
+        }
+        const account = this.stored(endpoint);
+        if (!account) return view2;
+        Object.assign(view2, { signedIn: true, user: account.user, device: account.device });
+        if (fresh && this.enabled()) {
+          const me = await this.client(endpoint).me();
+          if (!this.stored(endpoint)) return { ...view2, signedIn: false, user: null, device: null };
+          Object.assign(view2, { user: me.user, device: me.device ?? account.device, limits: me.limits, usage: me.usage });
+        }
+        return view2;
+      }
+      /**
+       * Starts a device sign-in at `endpoint`; the daemon polls in the background. The approval page opens in this
+       * computer's browser unless `browse` is false (the Shell shows the link itself).
+       */
+      async signIn(options = {}) {
+        this.requireEnabled();
+        const endpoint = this.endpoint(options.endpoint);
+        this.flows.get(endpoint)?.abort.abort();
+        const client = this.client(endpoint);
+        const start = await client.deviceStart({ client: { name: hostname() || "Open Artifact", app: options.app ?? "cli", version: this.o.version } });
+        if (this.closed) throw new OpenArtifactError("timeout", "The daemon is stopping.");
+        const abort = new AbortController();
+        const flow = { start, expiresAt: Date.now() + start.expires_in * 1e3, abort, outcome: null, done: Promise.resolve({ id: "", name: "" }) };
+        flow.done = pollShareDevice(client, start, { signal: abort.signal, ...this.o.sleep ? { sleep: this.o.sleep } : {} }).then(
+          (token) => {
+            if (abort.signal.aborted) {
+              flow.outcome = { error: new OpenArtifactError("cancelled", "The sign-in was given up.") };
+              throw flow.outcome.error;
+            }
+            const data = this.readAccounts();
+            data.accounts[endpoint] = { token: token.token, user: token.user, device: token.device, signedInAt: (/* @__PURE__ */ new Date()).toISOString() };
+            this.writeAccounts(data);
+            this.o.log(`share: signed in to ${endpoint} as ${token.user?.name || token.user?.id || "someone"}`);
+            this.o.emit?.({ type: "webshare/account" });
+            flow.outcome = { user: token.user };
+            return token.user;
+          },
+          (error) => {
+            const failure3 = error instanceof OpenArtifactError ? error : new OpenArtifactError("error", message4(error));
+            flow.outcome = { error: failure3 };
+            this.o.emit?.({ type: "webshare/account" });
+            throw failure3;
+          }
+        );
+        flow.done.catch(() => void 0);
+        this.flows.set(endpoint, flow);
+        this.o.emit?.({ type: "webshare/account" });
+        const opened = options.browse !== false && this.o.browse ? this.o.browse(start.verification_uri_complete) : false;
+        return {
+          endpoint,
+          user_code: start.user_code,
+          verification_uri: start.verification_uri,
+          verification_uri_complete: start.verification_uri_complete,
+          expires_in: start.expires_in,
+          opened
+        };
+      }
+      /** Waits up to `ms` for a sign-in: `done` with the user, or `pending`; a refusal or a code that ran out is thrown. */
+      async signInResult(rawEndpoint, ms) {
+        const endpoint = this.endpoint(rawEndpoint);
+        const flow = this.flows.get(endpoint);
+        if (!flow) throw new OpenArtifactError("not_found", `No sign-in to ${endpoint} is under way.`, { fix: "open-artifact account login" });
+        let timer;
+        try {
+          await Promise.race([flow.done.catch(() => void 0), new Promise((done) => timer = setTimeout(done, Math.max(0, ms)))]);
+        } finally {
+          clearTimeout(timer);
+        }
+        if (!flow.outcome) return { status: "pending" };
+        if (this.flows.get(endpoint) === flow) this.flows.delete(endpoint);
+        if ("error" in flow.outcome) throw flow.outcome.error;
+        return { status: "done", user: flow.outcome.user };
+      }
+      /** Stops a sign-in waiting for approval; `cancelled` is false when none was. */
+      cancelSignIn(rawEndpoint) {
+        const endpoint = this.endpoint(rawEndpoint);
+        const flow = this.flows.get(endpoint);
+        if (!flow) return { endpoint, cancelled: false };
+        this.flows.delete(endpoint);
+        flow.abort.abort();
+        this.o.emit?.({ type: "webshare/account" });
+        return { endpoint, cancelled: !flow.outcome };
+      }
+      /**
+       * Signs this computer out of `endpoint`: the token is revoked there (`revoked` false when the service could not be
+       * reached; it is forgotten here all the same). Automatic updates of shares there stop trying until the next sign-in.
+       */
+      async signOut(rawEndpoint) {
+        const endpoint = this.endpoint(rawEndpoint);
+        this.cancelSignIn(endpoint);
+        if (!this.stored(endpoint)) return { endpoint, signedOut: false, revoked: false };
+        let revoked = true;
+        try {
+          await this.client(endpoint).revoke();
+        } catch (error) {
+          if (error.code !== "unauthorized") {
+            revoked = false;
+            this.o.log(`share: could not revoke the token at ${endpoint}: ${message4(error)}`);
+          }
+        }
+        this.forget(endpoint, "signed out");
+        return { endpoint, signedOut: true, revoked };
+      }
+      // ---- reading a share's state ------------------------------------------------------------------------------------------
+      record(id) {
+        return this.o.store.require(id);
+      }
+      autoView(id, record2) {
+        const state = this.autos.get(id);
+        return {
+          on: record2?.share?.auto === true,
+          next_at: state?.nextAt ? new Date(state.nextAt).toISOString() : null,
+          last_error: state?.lastError ?? null,
+          code: state?.code ?? null
+        };
+      }
+      /** The artifact's share as kept here, its upload under way or last ended, its automatic updates, whether it is behind. */
+      status(rawId) {
+        const record2 = this.record(rawId);
+        return {
+          id: record2.id,
+          enabled: this.enabled(),
+          share: record2.share ?? null,
+          progress: this.progress.get(record2.id) ?? null,
+          auto: this.autoView(record2.id, record2),
+          behind: !!record2.share && this.changedSince(record2),
+          ended: record2.share ? null : endedView(this.endedOf(record2.id))
+        };
+      }
+      listing(record2) {
+        let cache = this.caches.get(record2.id);
+        if (!cache) this.caches.set(record2.id, cache = /* @__PURE__ */ new Map());
+        return listSharedFiles(this.o.store.authorizedRoot(record2), cache);
+      }
+      /** Why the service would refuse this listing before anything is sent, or `null`. */
+      refusal(record2, listing, meta) {
+        if (!meta.types.includes(record2.type)) {
+          return new OpenArtifactError("unsupported_type", `The share service cannot show ${record2.type} artifacts yet.`, { status: 422, current: { types: meta.types } });
+        }
+        if (!webShareViewerFor(this.o.version, meta.viewers)) {
+          return new OpenArtifactError("viewer_too_new", `This Open Artifact (${this.o.version}) is newer than every viewer of the share service. Try again later.`, {
+            status: 409,
+            current: { viewers: meta.viewers }
+          });
+        }
+        const over = (limit2, value, words2) => new OpenArtifactError("too_large", words2, { status: 413, current: { limit: limit2, value } });
+        if (listing.files.length > meta.limits.files) return over("files", listing.files.length, `It has ${listing.files.length} files; a share takes at most ${meta.limits.files}.`);
+        if (listing.bytes > meta.limits.share_bytes) return over("share_bytes", listing.bytes, `It is ${listing.bytes} bytes; a share takes at most ${meta.limits.share_bytes} bytes.`);
+        const big = listing.files.find((f) => f.size > meta.limits.file_bytes);
+        if (big) return over("file_bytes", big.size, `The file ${big.source ?? big.path} is ${big.size} bytes; a shared file is at most ${meta.limits.file_bytes} bytes.`);
+        return null;
+      }
+      /** What a first share of the artifact would upload and leave out, and whether it can go (the confirmation's facts). */
+      async facts(rawId) {
+        this.requireEnabled();
+        const record2 = this.record(rawId);
+        const endpoint = record2.share?.endpoint ?? this.endpoint();
+        const account = this.stored(endpoint);
+        const listing = this.listing(record2);
+        let meta = null;
+        let refusal = null;
+        try {
+          meta = await this.meta(endpoint);
+          refusal = this.refusal(record2, listing, meta);
+        } catch (error) {
+          refusal = error instanceof OpenArtifactError ? error : new OpenArtifactError("connect_failed", message4(error));
+        }
+        return {
+          id: record2.id,
+          type: record2.type,
+          title: record2.title,
+          endpoint,
+          signedIn: !!account,
+          user: account?.user ?? null,
+          files: listing.files.length,
+          bytes: listing.bytes,
+          left_out: listing.leftOut,
+          can_share: !refusal,
+          ...refusal ? { refusal: { code: refusal.code, message: refusal.message, ...webShareDetail(refusal) } } : {},
+          viewer: meta ? webShareViewerFor(this.o.version, meta.viewers) : null,
+          limits: meta?.limits ?? { share_bytes: 0, file_bytes: 0, files: 0 },
+          terms_url: meta?.terms_url ?? "",
+          privacy_url: meta?.privacy_url ?? ""
+        };
+      }
+      // ---- starting, updating, stopping -------------------------------------------------------------------------------------
+      /** Shares the artifact: create, upload, commit. Resolves once it is live. */
+      async share(rawId, options = {}) {
+        this.requireEnabled();
+        const record2 = this.record(rawId);
+        if (record2.share) {
+          throw new OpenArtifactError("conflict", `${record2.id} is shared already (${record2.share.url}).`, { status: 409, fix: `Update it: open-artifact share ${record2.id} --update.` });
+        }
+        await this.run(record2, "start", options);
+        return this.status(record2.id);
+      }
+      /** A new revision of a shared artifact now: only what changed is uploaded. */
+      async update(rawId) {
+        this.requireEnabled();
+        const record2 = this.record(rawId);
+        if (!record2.share) throw notShared(record2.id);
+        try {
+          await this.run(record2, "update", {});
+        } catch (error) {
+          await this.gone(record2.id, error);
+          throw error;
+        }
+        return this.status(record2.id);
+      }
+      /**
+       * After a refusal that may mean the share is no longer there (stopped elsewhere, taken down by the service): reads it
+       * again, so the record and `ended` say so. Quiet: the refusal itself is what the caller answers.
+       */
+      async gone(id, error) {
+        const code = error?.code;
+        if (code !== "not_found" && code !== "conflict" && code !== "forbidden") return;
+        if (!this.o.store.get(id)?.share || this.ops.has(id)) return;
+        await this.refresh(id).catch(() => void 0);
+      }
+      /**
+       * Stops sharing: the link answers 404 from then on. An upload under way is stopped first. Works with sharing turned
+       * off too: a link shared before can always be stopped.
+       */
+      async stop(rawId) {
+        const record2 = this.record(rawId);
+        const op = this.ops.get(record2.id);
+        if (op) {
+          op.abort.abort();
+          await op.done.catch(() => void 0);
+        }
+        const share = this.o.store.get(record2.id)?.share;
+        if (!share) throw notShared(record2.id);
+        try {
+          await this.client(share.endpoint).remove(share.id);
+        } catch (error) {
+          if (error.code !== "not_found") throw error;
+        }
+        this.disarm(record2.id);
+        this.progress.delete(record2.id);
+        this.setEnded(record2.id, null);
+        this.save(record2.id, null);
+        this.o.log(`share: stopped sharing ${record2.id} (${share.url})`);
+        return this.status(record2.id);
+      }
+      /** Changes a share: automatic updates (`auto`), the copy button (`allow_copy`), the title. */
+      async settings(rawId, patch) {
+        this.requireEnabled();
+        const record2 = this.record(rawId);
+        const share = record2.share;
+        if (!share) throw notShared(record2.id);
+        let next = { ...share };
+        if (patch.allow_copy !== void 0 || patch.title !== void 0) {
+          const body = { ...patch.allow_copy !== void 0 ? { allow_copy: patch.allow_copy } : {}, ...patch.title !== void 0 ? { title: String(patch.title).slice(0, 200) } : {} };
+          let answer;
+          try {
+            answer = await this.client(share.endpoint).patch(share.id, body);
+          } catch (error) {
+            await this.gone(record2.id, error);
+            throw error;
+          }
+          next = { ...next, allow_copy: answer.share.allow_copy };
+        }
+        if (patch.auto !== void 0) next.auto = patch.auto;
+        this.save(record2.id, next);
+        if (patch.auto === true) this.arm(record2.id, true);
+        if (patch.auto === false) this.disarm(record2.id);
+        return this.status(record2.id);
+      }
+      /**
+       * Reads the share from the service again. One stopped elsewhere, removed by the service or gone is no longer kept
+       * here (`ended` says which); the answer's `remote` is the service's view of it. Works with sharing turned off too.
+       */
+      async refresh(rawId) {
+        const record2 = this.record(rawId);
+        const share = record2.share;
+        if (!share) {
+          const ended = this.endedOf(record2.id);
+          if (!ended || ended.status !== "removed") throw notShared(record2.id);
+          let remote3 = null;
+          try {
+            remote3 = (await this.client(ended.endpoint).get(ended.share)).share;
+          } catch (error) {
+            if (error.code !== "not_found") throw error;
+          }
+          if (!remote3) this.setEnded(record2.id, { ...ended, status: "gone" });
+          return { ...this.status(record2.id), remote: remote3 };
+        }
+        let remote2 = null;
+        try {
+          remote2 = (await this.client(share.endpoint).get(share.id)).share;
+        } catch (error) {
+          if (error.code !== "not_found") throw error;
+        }
+        if (!remote2 || remote2.status === "revoked" || remote2.status === "removed") {
+          this.disarm(record2.id);
+          this.setEnded(record2.id, {
+            status: remote2?.status === "removed" ? "removed" : remote2?.status === "revoked" ? "revoked" : "gone",
+            url: share.url,
+            ...remote2?.removed_reason ? { reason: remote2.removed_reason } : {},
+            at: (/* @__PURE__ */ new Date()).toISOString(),
+            endpoint: share.endpoint,
+            share: share.id
+          });
+          this.save(record2.id, null);
+          this.o.log(`share: ${record2.id} is no longer shared at ${share.endpoint} (${remote2?.status ?? "gone"})`);
+        } else if (remote2.allow_copy !== share.allow_copy || remote2.content && remote2.content.id !== share.content_id) {
+          const other = !!remote2.content && remote2.content.id !== share.content_id;
+          const { digest: _digest, ...kept } = share;
+          this.save(record2.id, { ...other ? kept : share, allow_copy: remote2.allow_copy, ...remote2.content ? { content_id: remote2.content.id, updated_at: remote2.updated_at } : {} });
+        }
+        return { ...this.status(record2.id), remote: remote2 };
+      }
+      /** The signed-in person's shares at the endpoint, each with the artifact here shared as it (with sharing off too). */
+      async list(options = {}) {
+        const endpoint = this.endpoint(options.endpoint);
+        if (!this.stored(endpoint)) throw notSignedIn(endpoint);
+        const { shares } = await this.client(endpoint).list(options.all === true);
+        const mine = /* @__PURE__ */ new Map();
+        for (const record2 of this.o.store.list()) if (record2.share?.endpoint === endpoint) mine.set(record2.share.id, record2.id);
+        return { endpoint, shares: shares.map((share) => ({ ...share, artifact: mine.get(share.id) ?? null })) };
+      }
+      /** Writes the record's share without moving its `updatedAt` (a share is not an edit of the artifact). */
+      save(id, share) {
+        const record2 = this.o.store.get(id);
+        if (!record2) return;
+        this.o.store.update(id, { share, updatedAt: record2.updatedAt });
+      }
+      // ---- one upload ------------------------------------------------------------------------------------------------------
+      setProgress(id, progress, force = true) {
+        this.progress.set(id, progress);
+        const now2 = Date.now();
+        if (!force && now2 - (this.lastSent.get(id) ?? 0) < PROGRESS_MS) return;
+        this.lastSent.set(id, now2);
+        this.o.emit?.({ type: "webshare/progress", id, progress: { ...progress } });
+      }
+      /** Runs one start or update of the artifact; one at a time per artifact (`conflict` while another runs). */
+      async run(record2, kind, options) {
+        if (this.ops.get(record2.id)) throw new OpenArtifactError("conflict", `${record2.id} is being uploaded to the share service already.`, { status: 409 });
+        const abort = new AbortController();
+        const op = { kind, abort, done: Promise.resolve() };
+        op.done = (async () => {
+          const progress = { phase: "listing", kind, files_done: 0, files_total: 0, bytes_done: 0, bytes_total: 0, files_kept: 0, error: null, code: null, at: (/* @__PURE__ */ new Date()).toISOString() };
+          this.setProgress(record2.id, progress);
+          try {
+            for (let attempt = 0; ; attempt++) {
+              const changed = await this.upload(record2.id, kind, options, progress, abort.signal);
+              if (!changed) break;
+              if (attempt >= 1) throw new OpenArtifactError("conflict", "Files kept changing while they were uploaded. Try again once the artifact is quiet.", { status: 409 });
+            }
+            this.setProgress(record2.id, { ...progress, phase: "done", error: null, code: null, at: (/* @__PURE__ */ new Date()).toISOString() });
+          } catch (error) {
+            const failure3 = error instanceof OpenArtifactError ? error : new OpenArtifactError("error", message4(error));
+            this.setProgress(record2.id, { ...progress, phase: "failed", error: failure3.message, code: failure3.code, at: (/* @__PURE__ */ new Date()).toISOString() });
+            this.o.log(`share: ${kind === "start" ? "sharing" : "updating"} ${record2.id} failed: ${failure3.code}: ${failure3.message}`);
+            throw failure3;
+          }
+        })();
+        this.ops.set(record2.id, op);
+        try {
+          await op.done;
+        } finally {
+          if (this.ops.get(record2.id) === op) this.ops.delete(record2.id);
+        }
+      }
+      /**
+       * One revision: list, create (the share, or a new content of it), upload `missing`, the preview, commit, keep.
+       * `true` when a file changed between listing and upload (the caller starts again).
+       */
+      async upload(id, kind, options, progress, signal) {
+        const stopped = () => {
+          if (signal.aborted) throw new OpenArtifactError("cancelled", "The upload was stopped.", { status: 409 });
+        };
+        const record2 = this.record(id);
+        const share = record2.share ?? null;
+        if (kind === "update" && !share) throw notShared(id);
+        const endpoint = share?.endpoint ?? this.endpoint();
+        if (!this.stored(endpoint)) throw notSignedIn(endpoint);
+        const client = this.client(endpoint);
+        const meta = await this.meta(endpoint);
+        stopped();
+        const listing = this.listing(record2);
+        const refused2 = this.refusal(record2, listing, meta);
+        if (refused2) throw refused2;
+        const manifest = { type: record2.type, type_release: record2.typeRelease ?? null, runtime: this.o.version, files: manifestFiles(listing.files) };
+        const title = (options.title ?? record2.title ?? "").slice(0, 200) || record2.id;
+        stopped();
+        const restored = share ? null : await this.restoredShare(id, endpoint, client);
+        stopped();
+        const started = share ? await client.newContent(share.id, { title, manifest }) : restored ? await client.newContent(restored, { title, manifest }) : await client.create({ title, ...options.allow_copy !== void 0 ? { allow_copy: options.allow_copy } : {}, manifest });
+        if (!share && !restored) this.pending(id, { endpoint, share: started.share.id, startedAt: (/* @__PURE__ */ new Date()).toISOString() });
+        const forget = async () => {
+          if (share || restored) return;
+          try {
+            await client.remove(started.share.id);
+          } catch (error) {
+            this.o.log(`share: could not delete the unfinished share ${started.share.id}: ${message4(error)}`);
+            return;
+          }
+          this.pending(id, null);
+        };
+        try {
+          const byPath = new Map(listing.files.map((f) => [f.path, f]));
+          const send = (paths) => paths.map((p) => byPath.get(p)).filter((f) => !!f);
+          let todo = send(started.content.missing);
+          Object.assign(progress, {
+            phase: "uploading",
+            files_total: todo.length,
+            bytes_total: todo.reduce((n, f) => n + f.size, 0),
+            files_kept: listing.files.length - todo.length,
+            at: (/* @__PURE__ */ new Date()).toISOString()
+          });
+          this.setProgress(id, { ...progress });
+          for (let round = 0; ; round++) {
+            if (await this.sendFiles(id, client, started.content.upload_url, todo, progress, signal)) {
+              await forget();
+              return true;
+            }
+            stopped();
+            const picture = this.previewOf(record2);
+            if (picture) {
+              await client.preview(started.share.id, started.content.id, picture.bytes, picture.type).catch((error) => this.o.log(`share: the preview of ${id} was not taken: ${message4(error)}`));
+            }
+            Object.assign(progress, { phase: "committing", at: (/* @__PURE__ */ new Date()).toISOString() });
+            this.setProgress(id, { ...progress });
+            if (restored && options.allow_copy !== void 0 && options.allow_copy !== started.share.allow_copy) await client.patch(restored, { allow_copy: options.allow_copy });
+            try {
+              const { share: live } = await client.commit(started.share.id, started.content.id);
+              this.pending(id, null);
+              const kept = {
+                id: live.id,
+                url: live.url,
+                endpoint,
+                content_id: live.content?.id ?? started.content.id,
+                updated_at: live.updated_at,
+                allow_copy: live.allow_copy,
+                auto: this.o.store.get(id)?.share?.auto ?? false,
+                digest: listingDigest(manifest.files)
+              };
+              this.save(id, kept);
+              this.setEnded(id, null);
+              this.o.log(`share: ${share ? "updated" : restored ? "shared again (restored)" : "shared"} ${id} at ${live.url} (${todo.length} file(s) sent, ${progress.files_kept} kept)`);
+              return false;
+            } catch (error) {
+              const missing = webShareDetail(error).missing;
+              if (error.code !== "incomplete" || round >= 1 || !missing?.length) throw error;
+              todo = send(missing);
+            }
+          }
+        } catch (error) {
+          await forget();
+          throw error;
+        }
+      }
+      /** The preview picture to send, with the type its bytes have: a PNG or a JPEG of at most 1 MiB, else `null`. */
+      previewOf(record2) {
+        try {
+          const bytes = this.o.preview?.(record2) ?? null;
+          if (!bytes || bytes.length > WEB_SHARE_PREVIEW_MAX_BYTES) return null;
+          const type = webSharePreviewType(bytes);
+          return type ? { bytes, type } : null;
+        } catch {
+          return null;
+        }
+      }
+      /**
+       * Uploads `todo`, {@link WEB_SHARE_UPLOADS_AT_ONCE} at a time, each tried again after a failure the network or the
+       * service may not repeat. `true` when a file is not what the manifest said any more (it changed on disk).
+       */
+      async sendFiles(id, client, uploadUrl, todo, progress, signal) {
+        let next = 0;
+        let changed = false;
+        const inner = new AbortController();
+        const both = AbortSignal.any([signal, inner.signal]);
+        const worker = async () => {
+          while (!changed && !both.aborted && next < todo.length) {
+            const file = todo[next++];
+            for (let attempt = 1; ; attempt++) {
+              let bytes;
+              let sha2564;
+              try {
+                ({ bytes, sha256: sha2564 } = readShared(file));
+              } catch {
+                changed = true;
+                inner.abort();
+                return;
+              }
+              if (sha2564 !== file.sha256 || bytes.length !== file.size) {
+                changed = true;
+                inner.abort();
+                return;
+              }
+              try {
+                await client.upload(uploadUrl, file.path, bytes, sha2564, both);
+                break;
+              } catch (error) {
+                const code = error.code;
+                if (both.aborted) {
+                  if (changed) return;
+                  throw new OpenArtifactError("cancelled", "The upload was stopped.", { status: 409 });
+                }
+                if (!UPLOAD_RETRIES.has(code) || attempt >= UPLOAD_TRIES) throw error;
+                const retryAfter = webShareDetail(error).retry_after;
+                const wait = retryAfter !== void 0 ? retryAfter * 1e3 : (this.o.retryMs ?? 1e3) * 2 ** (attempt - 1);
+                this.o.log(`share: ${file.path} of ${id}: ${code}, trying again (${attempt}/${UPLOAD_TRIES - 1})`);
+                await sleepFor(wait, both);
+              }
+            }
+            progress.files_done++;
+            progress.bytes_done += file.size;
+            this.setProgress(id, { ...progress }, false);
+          }
+        };
+        const workers = Array.from({ length: Math.min(WEB_SHARE_UPLOADS_AT_ONCE, todo.length) }, worker);
+        const results = await Promise.allSettled(workers);
+        const failed = results.find((r) => r.status === "rejected");
+        if (failed && !changed) throw failed.reason;
+        if (signal.aborted) throw new OpenArtifactError("cancelled", "The upload was stopped.", { status: 409 });
+        return changed;
+      }
+      // ---- shares that ended elsewhere ------------------------------------------------------------------------------------
+      endedOf(id) {
+        const value = readJson(files.shareEnded(), {})[id];
+        return value && typeof value.share === "string" && typeof value.endpoint === "string" ? value : null;
+      }
+      /** Keeps (or forgets, `null`) how an artifact's share ended, across restarts. */
+      setEnded(id, value) {
+        const file = files.shareEnded();
+        const all = readJson(file, {});
+        if (value) all[id] = value;
+        else if (all[id]) delete all[id];
+        else return;
+        writeJson(file, all, 384);
+      }
+      /** The id of the artifact's share that was taken down at `endpoint` and that the service has restored since, or `null`. */
+      async restoredShare(id, endpoint, client) {
+        const ended = this.endedOf(id);
+        if (!ended || ended.status !== "removed" || ended.endpoint !== endpoint) return null;
+        try {
+          const { share } = await client.get(ended.share);
+          return share.status === "pending" ? share.id : null;
+        } catch {
+          return null;
+        }
+      }
+      // ---- first shares cut short ---------------------------------------------------------------------------------------
+      /** Keeps (or forgets, `null`) a first share created and not committed yet. */
+      pending(id, value) {
+        const file = files.sharePending();
+        const all = readJson(file, {});
+        if (value) all[id] = value;
+        else if (all[id]) delete all[id];
+        else return;
+        writeJson(file, all, 384);
+      }
+      /** Deletes the first shares a stopped daemon left uncommitted (they never went live). */
+      async cleanUp() {
+        const file = files.sharePending();
+        const all = readJson(file, {});
+        for (const [id, left] of Object.entries(all)) {
+          if (this.closed) return;
+          if (this.o.store.get(id)?.share?.id === left.share) {
+            this.pending(id, null);
+            continue;
+          }
+          try {
+            await this.client(left.endpoint).remove(left.share);
+            this.o.log(`share: deleted the unfinished share ${left.share} of ${id}`);
+          } catch (error) {
+            const code = error.code;
+            if (code !== "not_found" && code !== "unauthorized" && code !== "forbidden") {
+              this.o.log(`share: could not delete the unfinished share ${left.share} yet: ${message4(error)}`);
+              continue;
+            }
+          }
+          this.pending(id, null);
+        }
+      }
+      // ---- automatic updates --------------------------------------------------------------------------------------------
+      /**
+       * Starts: deletes first shares left unfinished, and arms automatic updates of every share that has them on. A folder
+       * changed since its share's last update gets one after the usual quiet time.
+       */
+      start() {
+        void this.cleanUp().catch((error) => this.o.log(`share: ${message4(error)}`));
+        for (const record2 of this.o.store.list()) if (record2.share?.auto) this.arm(record2.id, false);
+      }
+      close() {
+        this.closed = true;
+        for (const flow of this.flows.values()) flow.abort.abort();
+        this.flows.clear();
+        for (const op of this.ops.values()) op.abort.abort();
+        for (const id of [...this.autos.keys()]) this.disarm(id);
+      }
+      /**
+       * The artifact was deleted here (its record went to the trash, its folder stays): its automatic updates stop. Its
+       * share stays live at the service: deleting is undone by restoring the record, and only the person stops a share.
+       */
+      removed(id) {
+        this.disarm(id);
+        this.caches.delete(id);
+      }
+      /** A record changed (restored from the trash, among others): a share with automatic updates on is armed again. */
+      recordChanged(record2) {
+        if (record2.share?.auto && !this.autos.has(record2.id)) this.arm(record2.id, false);
+      }
+      /** Whether an upload is under way (the daemon does not stop for idleness meanwhile). */
+      busy() {
+        return this.ops.size > 0 || this.draining;
+      }
+      /** Watches the folder of a share with automatic updates; `now` schedules one (it was just turned on). */
+      arm(id, now2) {
+        const record2 = this.o.store.get(id);
+        if (!record2?.share?.auto || this.closed) return;
+        let state = this.autos.get(id);
+        if (!state) {
+          state = { watcher: null, timer: void 0, nextAt: null, failures: 0, lastError: null, code: null, startedAt: null, notBefore: 0, limited: 0 };
+          this.autos.set(id, state);
+          if (this.o.watch !== false) {
+            try {
+              state.watcher = watch3(this.o.store.authorizedRoot(record2), { recursive: true }, (_event, name) => {
+                const path4 = String(name ?? "").replaceAll("\\", "/");
+                if (/^(history|_agent)(\/|$)|^comments\.json$|(^|\/)\./.test(path4)) return;
+                this.touched(id);
+              });
+              state.watcher.on("error", () => void 0);
+            } catch (error) {
+              this.o.log(`share: cannot watch ${record2.root} for automatic updates: ${message4(error)}`);
+            }
+          }
+        }
+        if (now2) this.schedule(id, this.delay());
+        else if (this.changedSince(record2)) this.schedule(id, this.delay());
+      }
+      disarm(id) {
+        const state = this.autos.get(id);
+        if (!state) return;
+        this.autos.delete(id);
+        clearTimeout(state.timer);
+        state.watcher?.close();
+        const at = this.queue.indexOf(id);
+        if (at >= 0) this.queue.splice(at, 1);
+      }
+      delay() {
+        return this.o.autoDelayMs ?? SHARE_AUTO_DELAY_MS;
+      }
+      minInterval() {
+        return this.o.autoMinIntervalMs ?? SHARE_AUTO_MIN_INTERVAL_MS;
+      }
+      /** The soonest an automatic update of `state`'s artifact may start: a minute after the last start, after `retry-after`. */
+      earliest(state) {
+        return Math.max(state.notBefore, state.startedAt === null ? 0 : state.startedAt + this.minInterval());
+      }
+      /**
+       * Whether the shared files of the folder are not those of the live revision: their digest differs from the one kept
+       * with the share (a share kept without one counts as changed, once). File times and the service's clock are never
+       * compared.
+       */
+      changedSince(record2) {
+        const digest = record2.share?.digest;
+        if (!digest) return true;
+        try {
+          return listingDigest(this.listing(record2).files) !== digest;
+        } catch {
+          return false;
+        }
+      }
+      /** A file of the artifact changed: an automatic update, when it has them, runs once the folder is quiet. */
+      touched(id) {
+        if (this.autos.has(id)) this.schedule(id, this.delay());
+      }
+      schedule(id, ms) {
+        const state = this.autos.get(id);
+        if (!state || this.closed) return;
+        clearTimeout(state.timer);
+        const at = Math.max(Date.now() + ms, this.earliest(state));
+        ms = at - Date.now();
+        state.nextAt = at;
+        state.timer = setTimeout(() => {
+          state.timer = void 0;
+          if (!this.queue.includes(id)) this.queue.push(id);
+          void this.drain();
+        }, ms);
+        state.timer.unref?.();
+      }
+      /** Runs the waiting automatic updates, one at a time. */
+      async drain() {
+        if (this.draining) return;
+        this.draining = true;
+        try {
+          while (this.queue.length && !this.closed) await this.auto(this.queue.shift());
+        } finally {
+          this.draining = false;
+        }
+      }
+      /** One automatic update: skipped when nothing shared changed since the last one. */
+      async auto(id) {
+        const state = this.autos.get(id);
+        if (!state) return;
+        state.nextAt = null;
+        const record2 = this.o.store.get(id);
+        if (!record2?.share?.auto) return this.disarm(id);
+        if (!this.enabled()) {
+          Object.assign(state, { lastError: "Sharing to the web is turned off on this computer.", code: WEB_SHARE_DISABLED });
+          return;
+        }
+        if (this.ops.has(id)) return this.schedule(id, this.delay());
+        if (Date.now() < this.earliest(state)) return this.schedule(id, 0);
+        try {
+          if (!this.changedSince(record2)) return;
+          state.startedAt = Date.now();
+          await this.run(record2, "update", {});
+          Object.assign(state, { failures: 0, lastError: null, code: null, notBefore: 0, limited: 0 });
+        } catch (error) {
+          const failure3 = error instanceof OpenArtifactError ? error : new OpenArtifactError("error", message4(error));
+          state.failures++;
+          if (failure3.code === "cancelled" || AUTO_STOPS.has(failure3.code)) {
+            Object.assign(state, { lastError: failure3.message, code: failure3.code });
+            await this.gone(id, failure3);
+            return;
+          }
+          const retryAfter = webShareDetail(failure3).retry_after;
+          const backoff3 = Math.min(AUTO_BACKOFF_MAX_MS, (this.o.retryMs ?? 1e3) * 2 ** Math.min(state.failures, 16));
+          if (failure3.code === "rate_limited") {
+            state.limited++;
+            state.notBefore = Date.now() + (retryAfter !== void 0 ? retryAfter * 1e3 : backoff3);
+            const quiet = state.limited < AUTO_RATE_LIMITS_QUIET;
+            Object.assign(state, { lastError: quiet ? null : failure3.message, code: quiet ? null : failure3.code });
+            this.o.log(`share: automatic update of ${id} is rate limited; next try ${new Date(this.earliest(state)).toISOString()}`);
+            this.schedule(id, this.delay());
+            return;
+          }
+          Object.assign(state, { lastError: failure3.message, code: failure3.code, limited: 0 });
+          this.schedule(id, Math.max(retryAfter !== void 0 ? retryAfter * 1e3 : backoff3, this.delay()));
+        }
       }
     };
   }
@@ -51335,10 +52796,10 @@ function callerFromRequest(request, pids, meta = {}) {
 function uiFromRequest(request) {
   return header(request, MCP_HEADERS.ui) === "1";
 }
-async function handleMcp(message4, context2) {
+async function handleMcp(message5, context2) {
   const { tools: tools2, caller: caller2, version, origin } = context2;
   const ui = !!context2.ui && !!origin;
-  return serveMcp(message4, {
+  return serveMcp(message5, {
     version,
     // initialize also reads the client's capabilities; tools/list goes by the bridge's header alone.
     apps: (method, capabilities) => !!origin && (ui || method === "initialize" && clientShowsApps(capabilities)),
@@ -51351,9 +52812,9 @@ ${MCP_APP_NOTE}`.trim() : instructions;
     tools: (apps) => apps ? [...tools2.definitions(caller2.workspace), SHOW_TOOL] : tools2.definitions(caller2.workspace),
     call: (name, args, meta) => {
       const metaSession = meta.sessionId ?? meta.threadId ?? meta.conversationId;
-      const who = { ...caller2, ...metaSession ? { session: metaSession } : {} };
-      if (!who.workspace) who.workspace = context2.workspaceOf?.(who) ?? null;
-      return tools2.call(name, args, who);
+      const who2 = { ...caller2, ...metaSession ? { session: metaSession } : {} };
+      if (!who2.workspace) who2.workspace = context2.workspaceOf?.(who2) ?? null;
+      return tools2.call(name, args, who2);
     },
     // The view reads what to show from structuredContent.
     structured: (name) => name === SHOW_TOOL.name,
@@ -51406,13 +52867,83 @@ function profileStarters(skip = /* @__PURE__ */ new Set(), options = {}) {
     const start = (options.startOf ?? startOf)(harness);
     if (!start || "missing" in ready(start, options)) continue;
     const title = options.titleOf?.(harness) ?? harnessProfile(harness).title ?? harness;
-    starters.push({ id: `${PROFILE_STARTER_PREFIX}${harness}`, harness, title, models: !!start.models?.length });
+    starters.push({ id: `${PROFILE_STARTER_PREFIX}${harness}`, harness, title, models: !!start.models?.length || !!start.modelsFrom });
   }
   return starters;
 }
-function profileSessionModels(harness, options = {}) {
+function pathValues(root, path4, id) {
+  let at = [root];
+  for (const field of path4.split(".")) {
+    const name = field === "${id}" ? id : field;
+    const next = [];
+    for (const value of at) {
+      if (!value || typeof value !== "object") continue;
+      if (field === "*") next.push(...Array.isArray(value) ? value : Object.values(value));
+      else if (name !== void 0 && !Array.isArray(value) && Object.hasOwn(value, name)) next.push(value[name]);
+    }
+    at = next.slice(0, 1e4);
+  }
+  return at;
+}
+function modelsFromAnswer(answer, spec) {
+  const models = [];
+  for (const id of pathValues(answer, spec.ids)) {
+    if (typeof id !== "string" || !START_MODEL_ID.test(id) || models.some((m) => m.id === id)) continue;
+    const label = spec.label ? pathValues(answer, spec.label, id).map((value) => typeof value === "string" ? plain(value, 100) : "").find(Boolean) : void 0;
+    models.push({ id, label: label || id });
+    if (models.length >= PROFILE_MODELS_FROM_MAX) break;
+  }
+  return models;
+}
+async function appModels(harness, start, options) {
+  const spec = start.modelsFrom;
+  if (!spec) return null;
+  const log = options.log ?? (() => void 0);
+  const texts = [spec.url, ...Object.values(spec.headers ?? {})];
+  const needs = [...new Set(texts.flatMap((text4) => [...text4.matchAll(FILE_FIELD2)].map((m) => m[1])))];
+  const file = start.envFile ? liveEnvFile(start.envFile, needs, options.home ?? appHome(), options.alive) : {};
+  if (!file) return null;
+  const fill4 = (text4) => text4.replace(FILE_FIELD2, (_, field) => String(file[field] ?? ""));
+  const url = fill4(spec.url);
+  if (!modelsFromUrlAllowed(url)) {
+    log(`models ${harness}: the URL its profile names is not on this computer once filled in`);
+    return null;
+  }
+  const headers = Object.fromEntries(Object.entries(spec.headers ?? {}).map(([name, value]) => [name, fill4(value)]));
+  if (!Object.keys(headers).some((name) => name.toLowerCase() === "content-type")) headers["content-type"] = "application/json";
+  const key = JSON.stringify([harness, url, headers, spec]);
+  const now2 = (options.now ?? Date.now)();
+  const kept = asked.get(key);
+  if (kept && now2 - kept.at < PROFILE_MODELS_TTL_MS) return kept.models;
+  try {
+    const response = await (options.fetch ?? fetch)(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(spec.body ?? {}),
+      redirect: "error",
+      signal: AbortSignal.timeout(PROFILE_MODELS_TIMEOUT_MS)
+    });
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    const text4 = await response.text();
+    if (text4.length > ANSWER_MAX) throw new Error("its answer is too large");
+    const models = modelsFromAnswer(JSON.parse(text4), spec);
+    if (!models.length) throw new Error("its answer names no models");
+    asked.set(key, { at: now2, models });
+    return models;
+  } catch (error) {
+    log(`models ${harness}: the app did not list its models (${(error instanceof Error ? error.message : String(error)).split("\n")[0].slice(0, 200)}); its profile's own are offered`);
+    return null;
+  }
+}
+async function profileSessionModels(harness, options = {}) {
   const start = (options.startOf ?? startOf)(harness);
-  return { models: (start?.models ?? []).map((model) => ({ id: model.id, label: model.label })) };
+  if (!start) return { models: [] };
+  const models = await appModels(harness, start, options) ?? start.models ?? [];
+  return { models: models.map((model) => ({ id: model.id, label: model.label })) };
+}
+async function offers2(harness, start, model, options) {
+  if (start.models?.some((m) => m.id === model)) return true;
+  return !!(await appModels(harness, start, options))?.some((m) => m.id === model);
 }
 function startArgs(start, values) {
   const filled = { text: values.text, model: values.model || void 0, title: values.title ? plain(values.title, 200) || void 0 : void 0 };
@@ -51451,13 +52982,13 @@ async function startProfileSession(harness, request, options = {}) {
   const log = options.log ?? (() => void 0);
   const start = (options.startOf ?? startOf)(harness);
   if (!start) return { started: false, reason: "unavailable", message: "its profile has no start command" };
-  if (request.model && !start.models?.some((model) => model.id === request.model)) {
-    return { started: false, reason: "invalid_model", message: `${request.model} is not a model its profile lists` };
-  }
   const program = ready(start, options);
   if ("missing" in program) {
     log(`start ${harness}: ${program.missing}`);
     return { started: false, reason: "unavailable", message: program.missing };
+  }
+  if (request.model && !await offers2(harness, start, request.model, options)) {
+    return { started: false, reason: "invalid_model", message: `${request.model} is not a model it offers here` };
   }
   const ran = await (options.run ?? defaultRun2)(program.command, [...program.args, ...startArgs(start, request)], program.env);
   if ("error" in ran) {
@@ -51468,7 +52999,7 @@ async function startProfileSession(harness, request, options = {}) {
   log(`start ${harness}: started${session ? ` ${session}` : " (the command named no session)"}`);
   return { started: true, session };
 }
-var defaultRun2, plain;
+var defaultRun2, plain, FILE_FIELD2, asked, ANSWER_MAX;
 var init_session_starter = __esm({
   "packages/daemon/src/session-starter.ts"() {
     "use strict";
@@ -51483,44 +53014,354 @@ var init_session_starter = __esm({
         (error, stdout) => done(error ? { error } : { stdout: String(stdout) })
       );
     });
-    plain = (text3, max) => text3.replace(/[\x00-\x1f\x7f]+/g, " ").trim().slice(0, max);
+    plain = (text4, max) => text4.replace(/[\x00-\x1f\x7f]+/g, " ").trim().slice(0, max);
+    FILE_FIELD2 = /\$\{file\.([A-Za-z0-9_]+)\}/g;
+    asked = /* @__PURE__ */ new Map();
+    ANSWER_MAX = 8 * 1024 * 1024;
+  }
+});
+
+// packages/daemon/src/host-starters.ts
+import { execFile as execFile4 } from "node:child_process";
+import { existsSync as existsSync19 } from "node:fs";
+import { posix, win32 } from "node:path";
+function hostStarterOf(id) {
+  if (!id.startsWith(HOST_STARTER_PREFIX)) return null;
+  const rest = id.slice(HOST_STARTER_PREFIX.length);
+  const at = rest.indexOf(":");
+  if (at < 0) return null;
+  const host = rest.slice(0, at);
+  const agent = rest.slice(at + 1);
+  return SESSION_HOSTS.includes(host) && HOST_ID.test(agent) ? { host, agent } : null;
+}
+function hostProgram(host, { env = process.env, platform = process.platform, home: home2 = appHome(), exists = existsSync19 } = {}) {
+  const set = env[HOST_ENV[host]];
+  if (set !== void 0) {
+    const value = set.trim();
+    return !value || /^(off|0|false|no)$/i.test(value) ? null : value;
+  }
+  const { delimiter: delimiter2, join: join42 } = platform === "win32" ? win32 : posix;
+  const name = platform === "win32" ? `${host}.exe` : host;
+  const app = HOST_TITLES[host];
+  const places = [];
+  for (const dir of String(env.PATH ?? env.Path ?? "").split(delimiter2)) if (dir) places.push(join42(dir, name));
+  if (platform === "darwin") places.push(`/Applications/${app}.app/Contents/Resources/bin/${host}`, join42(home2, "Applications", `${app}.app`, "Contents", "Resources", "bin", host));
+  if (platform === "win32") {
+    if (env.LOCALAPPDATA) places.push(join42(env.LOCALAPPDATA, "Programs", app, "resources", "bin", name));
+  } else places.push(join42(home2, ".local", "bin", host), `/usr/local/bin/${host}`);
+  return places.find((path4) => exists(path4)) ?? null;
+}
+function jsonOf(text4) {
+  const trimmed = text4.trim();
+  for (const at of [0, trimmed.indexOf("{"), trimmed.indexOf("[")]) {
+    if (at < 0) continue;
+    try {
+      return JSON.parse(trimmed.slice(at));
+    } catch {
+    }
+  }
+  return void 0;
+}
+function envelopeOf(run2) {
+  for (const out2 of run2.ok ? [run2.stdout] : [run2.stdout, run2.stderr]) {
+    const value = record(jsonOf(out2));
+    if (!value || typeof value.ok !== "boolean") continue;
+    const error = record(value.error);
+    return { ok: value.ok, result: record(value.result), code: text3(error?.code), message: text3(error?.message), data: record(error?.data) };
+  }
+  return null;
+}
+function failure2(run2) {
+  if (run2.ok) return "";
+  const said = (run2.stderr || run2.stdout).trim().split(/\r?\n/).filter(Boolean).slice(-2).join(" ");
+  return (said || run2.message).slice(0, 300);
+}
+function paseoAgents(value) {
+  const agents = [];
+  let loading = false;
+  for (const item of Array.isArray(value) ? value : []) {
+    const p = record(item);
+    const agent = text3(p?.provider);
+    if (!p || !HOST_ID.test(agent)) continue;
+    const enabled = p.enabled === true || /^enabled$/i.test(text3(p.enabled));
+    if (!enabled) continue;
+    const status = text3(p.status).toLowerCase();
+    if (status === "loading") loading = true;
+    if (status === "available") agents.push({ agent, name: text3(p.label) || agent });
+  }
+  return { agents, loading };
+}
+function paseoModels(value) {
+  const models = [];
+  for (const item of Array.isArray(value) ? value : []) {
+    const m = record(item);
+    const id = text3(m?.id);
+    if (!m || !HOST_ID.test(id) || models.some((had) => had.id === id)) continue;
+    const efforts = (Array.isArray(m.thinkingOptionIds) ? m.thinkingOptionIds : []).map(text3).filter((e) => HOST_ID.test(e));
+    const defaultEffort = text3(m.defaultThinkingOptionId);
+    models.push({
+      id,
+      label: (text3(m.model) || id).slice(0, 120),
+      ...efforts.length ? { efforts: efforts.map((e) => ({ id: e, label: capital(e) })) } : {},
+      ...efforts.includes(defaultEffort) ? { defaultEffort } : {}
+    });
+    if (models.length >= MODELS_MAX) break;
+  }
+  return { models };
+}
+function orcaAgents(result2) {
+  const agents = [];
+  for (const item of Array.isArray(result2?.agents) ? result2.agents : []) {
+    const a = record(item);
+    const agent = text3(a?.id);
+    if (a && HOST_ID.test(agent) && !agents.some((had) => had.agent === agent)) agents.push({ agent, name: text3(a.name) || agent });
+  }
+  return agents;
+}
+function orcaModels(result2) {
+  const models = [];
+  let fallback;
+  for (const item of Array.isArray(result2?.models) ? result2.models : []) {
+    const m = record(item);
+    const id = text3(m?.id);
+    if (!m || !HOST_ID.test(id) || models.some((had) => had.id === id)) continue;
+    const efforts = (Array.isArray(m.efforts) ? m.efforts : []).map((e) => ({ id: text3(record(e)?.value) || text3(record(e)?.id), label: text3(record(e)?.label) })).filter((e) => HOST_ID.test(e.id));
+    const defaultEffort = text3(m.defaultEffort);
+    const has4 = efforts.some((e) => e.id === defaultEffort);
+    models.push({
+      id,
+      label: (text3(m.label) || id).slice(0, 120),
+      ...efforts.length ? { efforts: efforts.map((e) => ({ id: e.id, label: e.label || capital(e.id) })) } : {},
+      ...has4 ? { defaultEffort } : {}
+    });
+    if (m.isDefault === true && !fallback) fallback = { model: id, ...has4 ? { effort: defaultEffort } : {} };
+    if (models.length >= MODELS_MAX) break;
+  }
+  return { models, ...fallback ? { default: fallback } : {} };
+}
+var HOST_TITLES, LIST_TIMEOUT_MS, MODELS_TIMEOUT_MS, START_TIMEOUT_MS, MODELS_MAX, HOST_ID, HOST_ENV, defaultRun3, record, text3, capital, HostStarters;
+var init_host_starters = __esm({
+  "packages/daemon/src/host-starters.ts"() {
+    "use strict";
+    init_src();
+    init_nudge();
+    HOST_TITLES = { paseo: "Paseo", orca: "Orca" };
+    LIST_TIMEOUT_MS = 1e4;
+    MODELS_TIMEOUT_MS = 45e3;
+    START_TIMEOUT_MS = 6e4;
+    MODELS_MAX = 200;
+    HOST_ID = /^[A-Za-z0-9][A-Za-z0-9._:/@+[\]-]{0,199}$/;
+    HOST_ENV = { paseo: "OPEN_ARTIFACT_PASEO", orca: "OPEN_ARTIFACT_ORCA" };
+    defaultRun3 = (command, args, { cwd, timeoutMs }) => new Promise((done) => {
+      execFile4(command, args, { ...cwd ? { cwd } : {}, timeout: timeoutMs, windowsHide: true, shell: false, maxBuffer: 8 * 1024 * 1024 }, (error, stdout, stderr) => {
+        const out2 = String(stdout ?? "");
+        if (!error) return done({ ok: true, stdout: out2 });
+        done({ ok: false, stdout: out2, stderr: String(stderr ?? ""), message: error.message });
+      });
+    });
+    record = (value) => typeof value === "object" && value !== null && !Array.isArray(value) ? value : null;
+    text3 = (value) => typeof value === "string" ? value.trim() : "";
+    capital = (id) => id ? id[0].toUpperCase() + id.slice(1) : id;
+    HostStarters = class {
+      #run;
+      #program;
+      #now;
+      #log;
+      #agents = /* @__PURE__ */ new Map();
+      #listing = /* @__PURE__ */ new Map();
+      #models = /* @__PURE__ */ new Map();
+      #reading = /* @__PURE__ */ new Map();
+      constructor(options = {}) {
+        this.#run = options.run ?? defaultRun3;
+        this.#program = options.program ?? ((host) => hostProgram(host));
+        this.#now = options.now ?? Date.now;
+        this.#log = options.log ?? (() => {
+        });
+      }
+      /**
+       * The hosts' agents, as `GET harnesses` lists them (`starters`): what is kept, after waiting up to `waitMs` for a
+       * host that has none kept or whose list is old. A list read meanwhile is kept for the next ask.
+       */
+      async starters(waitMs = HOST_STARTERS_WAIT_MS) {
+        const lists = await Promise.all(
+          SESSION_HOSTS.map(async (host) => {
+            const kept = this.#agents.get(host);
+            if (this.#fresh(host, kept)) return kept.value;
+            const reading = this.#list(host);
+            if (waitMs <= 0) return kept?.value ?? [];
+            let timer;
+            const late = new Promise((done) => {
+              timer = setTimeout(() => done(kept?.value ?? []), waitMs);
+              timer.unref?.();
+            });
+            try {
+              return await Promise.race([reading, late]);
+            } finally {
+              clearTimeout(timer);
+            }
+          })
+        );
+        return lists.flat().map((a) => ({ id: `${HOST_STARTER_PREFIX}${a.host}:${a.agent}`, harness: `${a.host}:${a.agent}`, title: `${HOST_TITLES[a.host]} · ${a.name}`, models: true }));
+      }
+      /** Whether a kept answer still holds: not old, and from the command line that is there now. */
+      #fresh(host, kept) {
+        return !!kept && this.#now() - kept.at < kept.ttl && kept.program === this.#program(host);
+      }
+      /** Reads a host's agents (one read at a time) and keeps them. */
+      #list(host) {
+        const running2 = this.#listing.get(host);
+        if (running2) return running2;
+        const program = this.#program(host);
+        const reading = this.#read(host).catch((error) => {
+          this.#log(`starters: ${host} did not list its agents: ${error.message}`);
+          return { agents: [], ttl: HOST_STARTERS_TTL_MS };
+        }).then(({ agents, ttl }) => {
+          this.#agents.set(host, { value: agents, at: this.#now(), ttl, program });
+          return agents;
+        }).finally(() => this.#listing.delete(host));
+        this.#listing.set(host, reading);
+        return reading;
+      }
+      async #read(host) {
+        const program = this.#program(host);
+        if (!program) return { agents: [], ttl: HOST_STARTERS_TTL_MS };
+        if (host === "paseo") {
+          const status = await this.#run(program, ["daemon", "status", "--json"], { timeoutMs: LIST_TIMEOUT_MS });
+          if (!status.ok || text3(record(jsonOf(status.stdout))?.localDaemon) !== "running") return { agents: [], ttl: HOST_STARTERS_TTL_MS };
+          const listed4 = await this.#run(program, ["provider", "ls", "--json"], { timeoutMs: LIST_TIMEOUT_MS });
+          if (!listed4.ok) throw new Error(failure2(listed4));
+          const { agents, loading } = paseoAgents(jsonOf(listed4.stdout));
+          return { agents: agents.map((a) => ({ host, ...a })), ttl: loading ? 5e3 : HOST_STARTERS_TTL_MS };
+        }
+        const listed3 = await this.#run(program, ["agent", "installed", "--json"], { timeoutMs: LIST_TIMEOUT_MS });
+        const envelope = envelopeOf(listed3);
+        if (!envelope?.ok) return { agents: [], ttl: HOST_STARTERS_TTL_MS };
+        return { agents: orcaAgents(envelope.result).map((a) => ({ host, ...a })), ttl: HOST_STARTERS_TTL_MS };
+      }
+      /** Whether `host:<host>:<agent>` is an agent a host listed last time it was asked (or lists now). */
+      async offered(id) {
+        const of = hostStarterOf(id);
+        if (!of) return false;
+        const kept = this.#agents.get(of.host);
+        const agents = this.#fresh(of.host, kept) ? kept.value : await this.#list(of.host);
+        return agents.some((a) => a.agent === of.agent);
+      }
+      /** The name the person knows an agent of a host by (`Paseo · Claude`), from what the host listed. */
+      titleOf(id) {
+        const of = hostStarterOf(id);
+        if (!of) return id;
+        const name = this.#agents.get(of.host)?.value.find((a) => a.agent === of.agent)?.name ?? of.agent;
+        return `${HOST_TITLES[of.host]} · ${name}`;
+      }
+      /** The models an agent of a host lists (`harnesses.models`); none when it lists none or cannot be asked. */
+      async models(id) {
+        const of = hostStarterOf(id);
+        if (!of) return { models: [] };
+        const kept = this.#models.get(id);
+        if (this.#fresh(of.host, kept)) return kept.value;
+        const running2 = this.#reading.get(id);
+        if (running2) return running2;
+        const program = this.#program(of.host);
+        const reading = this.#readModels(of.host, of.agent).catch((error) => {
+          this.#log(`starters: ${of.host} did not list the models of ${of.agent}: ${error.message}`);
+          return null;
+        }).then((answer) => {
+          if (answer?.models.length) this.#models.set(id, { value: answer, at: this.#now(), ttl: HOST_STARTERS_TTL_MS, program });
+          return answer ?? { models: [] };
+        }).finally(() => this.#reading.delete(id));
+        this.#reading.set(id, reading);
+        return reading;
+      }
+      async #readModels(host, agent) {
+        const program = this.#program(host);
+        if (!program) return { models: [] };
+        if (host === "paseo") {
+          const listed4 = await this.#run(program, ["provider", "models", "--json", "--", agent], { timeoutMs: MODELS_TIMEOUT_MS });
+          if (!listed4.ok) throw new Error(failure2(listed4));
+          return paseoModels(jsonOf(listed4.stdout));
+        }
+        const listed3 = await this.#run(program, ["agent", "models", `--agent=${agent}`, "--json"], { timeoutMs: MODELS_TIMEOUT_MS });
+        const envelope = envelopeOf(listed3);
+        if (!envelope) throw new Error(failure2(listed3) || "it printed nothing to read");
+        if (envelope.ok) return orcaModels(envelope.result);
+        if (envelope.code !== "capability_unsupported") this.#log(`starters: orca agent models --agent ${agent}: ${envelope.code} ${envelope.message}`);
+        return orcaModels(envelope.data);
+      }
+      /**
+       * Starts a session of an agent of a host in `cwd`, with what the person said and the artifact's take-over prompt
+       * (`text`). `model` and `effort`: ones the agent lists; checked against its list when one is kept.
+       */
+      async start(id, request) {
+        const of = hostStarterOf(id);
+        const program = of ? this.#program(of.host) : null;
+        if (!of || !program) return { started: false, reason: "unavailable", message: "its command line was not found on this computer" };
+        const { model, effort } = request;
+        for (const value of [model, effort]) {
+          if (value !== void 0 && !HOST_ID.test(value)) return { started: false, reason: "invalid_model", message: `${JSON.stringify(value)} is not a model or effort it lists` };
+        }
+        const kept = this.#fresh(of.host, this.#models.get(id)) ? this.#models.get(id)?.value : void 0;
+        const listed3 = model && kept?.models.length ? kept.models.find((m) => m.id === model) : void 0;
+        if (model && kept?.models.length && !listed3) return { started: false, reason: "invalid_model", message: `${model} is not a model it lists` };
+        if (effort && listed3 && !(listed3.efforts ?? []).some((e) => e.id === effort)) return { started: false, reason: "invalid_model", message: `${effort} is not an effort ${model} offers` };
+        if (of.host === "paseo") {
+          const args2 = ["run", "--no-wait", "--json", `--provider=${of.agent}`, ...model ? [`--model=${model}`] : [], ...effort ? [`--thinking=${effort}`] : [], `--cwd=${request.cwd}`, `--title=${request.title.slice(0, 200)}`, "--", request.text];
+          const ran2 = await this.#run(program, args2, { cwd: request.cwd, timeoutMs: START_TIMEOUT_MS });
+          if (!ran2.ok) return { started: false, reason: "failed", message: failure2(ran2) };
+          const agent = text3(record(jsonOf(ran2.stdout))?.agentId);
+          this.#log(`starters: paseo started ${of.agent}${agent ? ` (agent ${agent})` : ""}`);
+          return { started: true };
+        }
+        const args = ["agent", "launch", `--agent=${of.agent}`, ...model ? [`--model=${model}`] : [], ...model && effort ? [`--effort=${effort}`] : [], `--prompt=${request.text}`, "--json"];
+        let ran = envelopeOf(await this.#run(program, args, { cwd: request.cwd, timeoutMs: START_TIMEOUT_MS }));
+        if (ran && !ran.ok && ran.code === "selector_not_found") {
+          const added = envelopeOf(await this.#run(program, ["repo", "add", `--path=${request.cwd}`, "--kind=folder", "--json"], { cwd: request.cwd, timeoutMs: LIST_TIMEOUT_MS }));
+          if (!added?.ok) return { started: false, reason: "failed", message: `no Orca workspace has ${request.cwd}, and adding it failed: ${added?.message || "no answer"}` };
+          this.#log(`starters: added ${request.cwd} to Orca as a folder workspace`);
+          ran = envelopeOf(await this.#run(program, args, { cwd: request.cwd, timeoutMs: START_TIMEOUT_MS }));
+        }
+        if (!ran) return { started: false, reason: "failed", message: "it printed nothing to read" };
+        if (!ran.ok) return { started: false, reason: ran.code === "runtime_unavailable" ? "unavailable" : "failed", message: ran.message || ran.code };
+        this.#log(`starters: orca started ${of.agent}`);
+        return { started: true };
+      }
+    };
   }
 });
 
 // packages/daemon/src/release-guard.ts
-function releaseMarker(record) {
+function releaseMarker(record2) {
   try {
-    const files2 = artifactDirectory(record);
+    const files2 = artifactDirectory(record2);
     const value = files2.readJson(MARKER2, null);
     return value ? { files: files2, value } : null;
   } catch {
     return null;
   }
 }
-function writtenRelease(record) {
-  const release = releaseMarker(record)?.value.release;
-  const candidates = [record.typeRelease, typeof release === "string" ? release : null].filter((v) => !!v && !!parseVersion(v));
+function writtenRelease(record2) {
+  const release = releaseMarker(record2)?.value.release;
+  const candidates = [record2.typeRelease, typeof release === "string" ? release : null].filter((v) => !!v && !!parseVersion(v));
   return candidates.sort((a, b) => compareVersions(b, a))[0] ?? null;
 }
 function isNewerRelease(written, installed) {
   return !!written && !!installed && !!parseVersion(written) && !!parseVersion(installed) && compareVersions(written, installed) > 0;
 }
-function newerReleaseError(record, written, installed) {
+function newerReleaseError(record2, written, installed) {
   return {
     code: "newer_release",
-    message: `${record.title || record.id} was written by ${record.type} ${written}; this computer has ${record.type} ${installed}, so it is read-only here and was not changed.`,
+    message: `${record2.title || record2.id} was written by ${record2.type} ${written}; this computer has ${record2.type} ${installed}, so it is read-only here and was not changed.`,
     fix: "Tell the person to update Open Artifact (open-artifact runtime update, or update the app it came with), then try again."
   };
 }
-function releaseView(record, installed) {
-  const written = writtenRelease(record);
+function releaseView(record2, installed) {
+  const written = writtenRelease(record2);
   return { read_only: isNewerRelease(written, installed), type_release: written, type_version: installed };
 }
-function readOnlyNote(record, written, installed) {
-  return `Read-only here: ${record.type} ${written} wrote this artifact and this computer has ${installed}. Do not try to change it; tell the person to update Open Artifact (open-artifact runtime update).`;
+function readOnlyNote(record2, written, installed) {
+  return `Read-only here: ${record2.type} ${written} wrote this artifact and this computer has ${installed}. Do not try to change it; tell the person to update Open Artifact (open-artifact runtime update).`;
 }
-function writeMarkerRelease(record, release) {
-  const marker = releaseMarker(record);
+function writeMarkerRelease(record2, release) {
+  const marker = releaseMarker(record2);
   if (marker && marker.value.release !== release) marker.files.writeJson(MARKER2, { ...marker.value, release });
 }
 var MARKER2, ReleaseGuard;
@@ -51548,26 +53389,26 @@ var init_release_guard = __esm({
       async call(name, args, caller2, next) {
         const input = args && typeof args === "object" ? args : {};
         const kind = name === "Artifact" || name === "ArtifactData" ? actionKindOf(name, typeof input.action === "string" ? input.action : void 0) : null;
-        const record = kind === "write" || kind === "read" || kind === "ui" ? this.recordOf(input) : null;
-        if (!record) return next(name, args, caller2);
-        const mismatch = this.options.typeMismatch?.(record) ?? null;
+        const record2 = kind === "write" || kind === "read" || kind === "ui" ? this.recordOf(input) : null;
+        if (!record2) return next(name, args, caller2);
+        const mismatch = this.options.typeMismatch?.(record2) ?? null;
         if (mismatch) {
           if (kind === "write" || kind === "ui") return { error: mismatch };
           const result3 = await next(name, args, caller2);
           if (result3.error) return result3;
           return { ...result3, notes: [...Array.isArray(result3.notes) ? result3.notes : [], `${mismatch.message} Do not try to change it.`] };
         }
-        const installed = this.options.typeVersion(record);
-        const written = writtenRelease(record);
+        const installed = this.options.typeVersion(record2);
+        const written = writtenRelease(record2);
         if (isNewerRelease(written, installed)) {
-          if (kind === "write") return { error: newerReleaseError(record, written, installed) };
+          if (kind === "write") return { error: newerReleaseError(record2, written, installed) };
           const result3 = await next(name, args, caller2);
           if (result3.error) return result3;
-          return { ...result3, read_only: true, notes: [...Array.isArray(result3.notes) ? result3.notes : [], readOnlyNote(record, written, installed)] };
+          return { ...result3, read_only: true, notes: [...Array.isArray(result3.notes) ? result3.notes : [], readOnlyNote(record2, written, installed)] };
         }
         const result2 = await next(name, args, caller2);
         if (kind === "write" && !result2.error && installed && parseVersion(installed) && (!written || compareVersions(installed, written) > 0)) {
-          const now2 = this.options.record(record.id);
+          const now2 = this.options.record(record2.id);
           if (now2) this.options.setRelease(now2, installed);
         }
         return result2;
@@ -51577,8 +53418,8 @@ var init_release_guard = __esm({
 });
 
 // packages/daemon/src/artifact-import.ts
-import { readFileSync as readFileSync19, rmSync as rmSync11, writeFileSync as writeFileSync9 } from "node:fs";
-import { join as join33 } from "node:path";
+import { readFileSync as readFileSync20, rmSync as rmSync11, writeFileSync as writeFileSync9 } from "node:fs";
+import { join as join34 } from "node:path";
 async function readArtifactArchive(bytes, source, o) {
   if (bytes.byteLength > ARTIFACT_IMPORT_LIMITS.zipBytes) throw new OpenArtifactError("too_large", `${source} is larger than ${ARTIFACT_IMPORT_LIMITS.zipBytes} bytes.`, { status: 413 });
   let checked;
@@ -51628,8 +53469,8 @@ async function unpackArtifactArchive(bytes, read, dest) {
     throw error;
   }
   try {
-    const file = join33(unpacked.temp, ".artifact.json");
-    const { id: _id, ...rest } = JSON.parse(readFileSync19(file, "utf8"));
+    const file = join34(unpacked.temp, ".artifact.json");
+    const { id: _id, ...rest } = JSON.parse(readFileSync20(file, "utf8"));
     rmSync11(file, { force: true });
     writeFileSync9(file, `${JSON.stringify({ ...rest, type: read.type.id }, null, 2)}
 `, { flag: "wx" });
@@ -51657,7 +53498,7 @@ var init_artifact_import = __esm({
       /** One file unpacked, bytes. */
       fileBytes: 256 * 1024 * 1024
     };
-    bad2 = (message4) => new OpenArtifactError("bad_archive", message4);
+    bad2 = (message5) => new OpenArtifactError("bad_archive", message5);
   }
 });
 
@@ -51729,7 +53570,7 @@ var init_remote_archive = __esm({
 // packages/daemon/src/models/cli/catalog.ts
 import { mkdtempSync as mkdtempSync3, realpathSync as realpathSync6, rmSync as rmSync12 } from "node:fs";
 import { tmpdir as tmpdir3 } from "node:os";
-import { join as join34 } from "node:path";
+import { join as join35 } from "node:path";
 function entry(id, label) {
   const clean = id.trim();
   if (!HARNESS_MODEL.test(clean) || /\s/.test(clean)) return null;
@@ -51740,8 +53581,8 @@ function lineEntry(line) {
   const at = line.indexOf(" - ");
   return at > 0 ? entry(line.slice(0, at), line.slice(at + 3)) : entry(line);
 }
-function cursorModels(text3) {
-  const lines = text3.split(/\r?\n/);
+function cursorModels(text4) {
+  const lines = text4.split(/\r?\n/);
   const start = lines.findIndex((line) => /^available models/i.test(line.trim()));
   const out2 = [];
   for (const line of lines.slice(start + 1)) {
@@ -51755,8 +53596,8 @@ function cursorModels(text3) {
   }
   return out2;
 }
-function copilotModels(text3) {
-  const lines = text3.split(/\r?\n/);
+function copilotModels(text4) {
+  const lines = text4.split(/\r?\n/);
   const start = lines.findIndex((line) => /^\s*`model`:/.test(line));
   if (start < 0) return [];
   const out2 = [];
@@ -51771,10 +53612,10 @@ function copilotModels(text3) {
   }
   return out2;
 }
-function codexModels(text3) {
+function codexModels(text4) {
   let raw;
   try {
-    raw = JSON.parse(text3.slice(Math.max(0, text3.indexOf("{"))));
+    raw = JSON.parse(text4.slice(Math.max(0, text4.indexOf("{"))));
   } catch {
     return [];
   }
@@ -51790,8 +53631,8 @@ function codexModels(text3) {
   }
   return out2;
 }
-function parseModelList(output, text3) {
-  const clean = text3.replace(ESCAPES, "");
+function parseModelList(output, text4) {
+  const clean = text4.replace(ESCAPES, "");
   const found2 = output === "cursor-models" ? cursorModels(clean) : output === "copilot-help-config" ? copilotModels(clean) : output === "codex-models" ? codexModels(clean) : clean.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith("#")).flatMap((line) => lineEntry(line) ?? []);
   const seen = /* @__PURE__ */ new Set();
   const out2 = [];
@@ -51846,7 +53687,7 @@ var init_catalog = __esm({
         if (!list) return { models: [], at, error: "This command line cannot list its models." };
         const program = cliProgram(generate2, this.#options.home ? { home: this.#options.home } : {});
         if (!program) return { models: [], at, error: "Its command line was not found on this computer." };
-        const dir = realpathSync6(mkdtempSync3(join34(this.#options.tmpRoot ?? tmpdir3(), "open-artifact-models-")));
+        const dir = realpathSync6(mkdtempSync3(join35(this.#options.tmpRoot ?? tmpdir3(), "open-artifact-models-")));
         const chunks = [];
         try {
           const outcome = await runCli({
@@ -51889,7 +53730,7 @@ var init_consent2 = __esm({
 });
 
 // packages/daemon/src/models/grants.ts
-import { join as join35 } from "node:path";
+import { join as join36 } from "node:path";
 var grantsFile, isRecord5, GrantStore;
 var init_grants2 = __esm({
   "packages/daemon/src/models/grants.ts"() {
@@ -51897,7 +53738,7 @@ var init_grants2 = __esm({
     init_src();
     init_src3();
     init_paths();
-    grantsFile = () => join35(openArtifactHome2(), "grants.json");
+    grantsFile = () => join36(openArtifactHome2(), "grants.json");
     isRecord5 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     GrantStore = class {
       file;
@@ -51917,16 +53758,16 @@ var init_grants2 = __esm({
         return lookupSampleGrant(this.read(), artifactId, typeId, imagesDeclared);
       }
       /** Records "allowed, with this source" in a tier. An artifact grant says whether the page declared images then. */
-      allow(scope, target, provider, imagesDeclared, who) {
-        this.#write(allowGrant(this.read(), scope, target, provider, imagesDeclared, void 0, who));
+      allow(scope, target, provider, imagesDeclared, who2) {
+        this.#write(allowGrant(this.read(), scope, target, provider, imagesDeclared, void 0, who2));
       }
       /**
        * `grants.revoke`: removes a tier's `sample` permission, or with `deny` (artifact only) records "not this page",
        * which holds over the `type` and `all` tiers; with `provider`, records the tier's permission again with that source
        * (the person changed the source in the AI models panel or the settings). Answers whether anything changed.
        */
-      revoke(request, who) {
-        const next = revokeGrant(this.read(), request, void 0, who);
+      revoke(request, who2) {
+        const next = revokeGrant(this.read(), request, void 0, who2);
         if (next) this.#write(next);
         return !!next;
       }
@@ -51965,15 +53806,15 @@ var init_grants2 = __esm({
 });
 
 // packages/daemon/src/models/usage.ts
-import { appendFileSync as appendFileSync3, readFileSync as readFileSync20 } from "node:fs";
-import { dirname as dirname15, join as join36 } from "node:path";
+import { appendFileSync as appendFileSync3, readFileSync as readFileSync21 } from "node:fs";
+import { dirname as dirname15, join as join37 } from "node:path";
 var usageFile, UsageLog;
 var init_usage3 = __esm({
   "packages/daemon/src/models/usage.ts"() {
     "use strict";
     init_src3();
     init_paths();
-    usageFile = () => join36(openArtifactHome2(), "usage", "models.jsonl");
+    usageFile = () => join37(openArtifactHome2(), "usage", "models.jsonl");
     UsageLog = class extends UsageBook {
       file;
       #timer;
@@ -52005,12 +53846,12 @@ var init_usage3 = __esm({
       /** Every line of the file that reads as a record, oldest first. */
       load() {
         const out2 = [];
-        let text3 = "";
+        let text4 = "";
         try {
-          text3 = readFileSync20(this.file, "utf8");
+          text4 = readFileSync21(this.file, "utf8");
         } catch {
         }
-        for (const line of text3.split("\n")) {
+        for (const line of text4.split("\n")) {
           if (!line.trim()) continue;
           try {
             out2.push(JSON.parse(line));
@@ -52020,9 +53861,9 @@ var init_usage3 = __esm({
         return out2;
       }
       /** Appends the record's line (kept in memory only when the file cannot be written: the panel shows it until a restart). */
-      keep(record) {
+      keep(record2) {
         ensureDir(dirname15(this.file));
-        appendFileSync3(this.file, `${JSON.stringify(record)}
+        appendFileSync3(this.file, `${JSON.stringify(record2)}
 `, { mode: 384 });
       }
     };
@@ -52076,9 +53917,9 @@ var init_service = __esm({
           shellShowing: options.shellShowing,
           shellUrl: options.shellUrl,
           started: (context2) => this.#used(context2, "start"),
-          record: (record) => {
-            if (record.detail) options.log(`sample ${record.artifactId} ${record.provider} ${record.code}: ${record.detail}`);
-            this.usage.append(this.#named(record));
+          record: (record2) => {
+            if (record2.detail) options.log(`sample ${record2.artifactId} ${record2.provider} ${record2.code}: ${record2.detail}`);
+            this.usage.append(this.#named(record2));
           },
           log: options.log,
           now: now2,
@@ -52131,12 +53972,12 @@ var init_service = __esm({
         return !!readModels().providers[parsed.name];
       }
       /** A usage record of an agent app says which app, and which way it was reached. */
-      #named(record) {
-        const parsed = parseProviderRef(record.provider);
-        if (parsed?.kind !== "harness" || !this.#options.harnesses) return record;
+      #named(record2) {
+        const parsed = parseProviderRef(record2.provider);
+        if (parsed?.kind !== "harness" || !this.#options.harnesses) return record2;
         const way = this.#options.harnesses.lastWay.get(parsed.harness);
         const source = this.#options.harnesses.get(parsed.harness)?.title;
-        return { ...record, ...way ? { way } : {}, ...source ? { source } : {} };
+        return { ...record2, ...way ? { way } : {}, ...source ? { source } : {} };
       }
       #sourceOptions() {
         return { ...this.#options.fetch ? { fetch: this.#options.fetch } : {}, ...this.#options.env ? { env: this.#options.env } : {} };
@@ -52220,7 +54061,7 @@ var init_service = __esm({
             input: body.input,
             modelTier: body.modelTier ?? "default",
             options,
-            onDelta: (text3) => write({ t: "delta", text: text3 }),
+            onDelta: (text4) => write({ t: "delta", text: text4 }),
             onWait: (why) => write({ t: "wait", for: why }),
             runTools: (calls, round, signal) => new Promise((resolve24, reject) => {
               const onAbort = () => {
@@ -52360,11 +54201,11 @@ var init_service = __esm({
           );
           return { ok: true, message: `${label} answered.`, model: round.model || config2.models.default, ..."models" in listed3 ? { models: listed3.models } : {} };
         } catch (error) {
-          const failure2 = signal.aborted ? null : toSampleFailure(error);
+          const failure3 = signal.aborted ? null : toSampleFailure(error);
           return {
             ok: false,
-            message: failure2 ? failure2.message : `${label} did not answer within ${TEST_MS / 1e3} seconds.`,
-            ...failure2?.status ? { status: failure2.status } : {},
+            message: failure3 ? failure3.message : `${label} did not answer within ${TEST_MS / 1e3} seconds.`,
+            ...failure3?.status ? { status: failure3.status } : {},
             ..."models" in listed3 ? { models: listed3.models } : {}
           };
         }
@@ -52459,8 +54300,8 @@ var init_mcp_client = __esm({
     McpError = class extends Error {
       code;
       retryable;
-      constructor(code, message4, retryable) {
-        super(message4);
+      constructor(code, message5, retryable) {
+        super(message5);
         this.name = "McpError";
         this.code = code;
         if (retryable) this.retryable = true;
@@ -52590,22 +54431,22 @@ var init_mcp_client = __esm({
         return this.transmit({ jsonrpc: "2.0", method, ...params === void 0 ? {} : { params } }, AbortSignal.timeout(1e4));
       }
       /** Handles one message from the server: an answer, a request or a notification. */
-      deliver(message4) {
-        if (!isRecord6(message4)) return;
-        if (typeof message4.method === "string") {
-          const id2 = message4.id;
-          if (typeof id2 === "number" || typeof id2 === "string") void this.answer(id2, message4.method);
-          else if (message4.method === "notifications/tools/list_changed") this.tools = null;
+      deliver(message5) {
+        if (!isRecord6(message5)) return;
+        if (typeof message5.method === "string") {
+          const id2 = message5.id;
+          if (typeof id2 === "number" || typeof id2 === "string") void this.answer(id2, message5.method);
+          else if (message5.method === "notifications/tools/list_changed") this.tools = null;
           return;
         }
-        const id = message4.id;
+        const id = message5.id;
         if (typeof id !== "number" && typeof id !== "string") return;
         const key = this.pending.has(id) ? id : typeof id === "string" && /^\d+$/.test(id) ? Number(id) : void 0;
         if (key === void 0 || !this.pending.has(key)) return;
-        if (isRecord6(message4.error)) {
-          const text3 = typeof message4.error.message === "string" && message4.error.message ? message4.error.message : "The connector refused the request.";
-          this.pending.reject(key, new McpError("upstream_error", text3));
-        } else this.pending.resolve(key, message4.result);
+        if (isRecord6(message5.error)) {
+          const text4 = typeof message5.error.message === "string" && message5.error.message ? message5.error.message : "The connector refused the request.";
+          this.pending.reject(key, new McpError("upstream_error", text4));
+        } else this.pending.resolve(key, message5.result);
       }
       /** Answers a request from the server: `ping` and `roots/list`; anything else is not supported. */
       async answer(id, method) {
@@ -52662,17 +54503,17 @@ var init_mcp_client = __esm({
         });
         const lines = createInterface3({ input: child.stdout, crlfDelay: Infinity });
         lines.on("line", (line) => {
-          const text3 = line.trim();
-          if (!text3) return;
-          let message4;
+          const text4 = line.trim();
+          if (!text4) return;
+          let message5;
           try {
-            message4 = JSON.parse(text3);
+            message5 = JSON.parse(text4);
           } catch {
-            this.log(`connector ${this.name}: not JSON on stdout: ${text3.slice(0, 200)}`);
+            this.log(`connector ${this.name}: not JSON on stdout: ${text4.slice(0, 200)}`);
             return;
           }
-          if (Array.isArray(message4)) for (const item of message4) this.deliver(item);
-          else this.deliver(message4);
+          if (Array.isArray(message5)) for (const item of message5) this.deliver(item);
+          else this.deliver(message5);
         });
         child.once("exit", (code, signal) => {
           lines.close();
@@ -52682,10 +54523,10 @@ var init_mcp_client = __esm({
           this.reset(new McpError("server_not_connected", `${this.name} stopped (${code ?? signal ?? "exit"})${why ? `: ${why}` : "."}`, true));
         });
       }
-      async transmit(message4) {
+      async transmit(message5) {
         const stdin = this.child?.stdin;
         if (!stdin?.writable) throw new McpError("server_not_connected", `${this.name} is not running.`, true);
-        stdin.write(`${JSON.stringify(message4)}
+        stdin.write(`${JSON.stringify(message5)}
 `);
       }
       async close() {
@@ -52719,11 +54560,11 @@ var init_mcp_client = __esm({
           ...this.protocolVersion ? { "mcp-protocol-version": this.protocolVersion } : {}
         };
       }
-      async transmit(message4, signal) {
+      async transmit(message5, signal) {
         const sentSession = this.sessionId;
         let response;
         try {
-          response = await fetch(this.config.url, { method: "POST", headers: this.headers(), body: JSON.stringify(message4), signal });
+          response = await fetch(this.config.url, { method: "POST", headers: this.headers(), body: JSON.stringify(message5), signal });
         } catch (error) {
           if (signal.aborted) throw signal.reason;
           const cause = error instanceof Error ? error.cause?.message ?? error.message : String(error);
@@ -52736,7 +54577,7 @@ var init_mcp_client = __esm({
           await response.body?.cancel();
           throw new McpError("needs_reauth", `${this.name} refused its credentials (HTTP ${status}).`);
         }
-        if (status === 404 && sentSession !== null && message4.method !== "initialize") {
+        if (status === 404 && sentSession !== null && message5.method !== "initialize") {
           await response.body?.cancel();
           if (this.sessionId === sentSession) this.sessionId = null;
           throw new SessionExpired(this.name);
@@ -52746,15 +54587,15 @@ var init_mcp_client = __esm({
           throw new McpError("rate_limited", `${this.name} is busy (HTTP 429).`, true);
         }
         if (!response.ok) {
-          const text3 = (await response.text().catch(() => "")).trim().slice(0, 300);
-          throw new McpError("upstream_error", `${this.name} answered HTTP ${status}${text3 ? `: ${text3}` : "."}`, status >= 500);
+          const text4 = (await response.text().catch(() => "")).trim().slice(0, 300);
+          throw new McpError("upstream_error", `${this.name} answered HTTP ${status}${text4 ? `: ${text4}` : "."}`, status >= 500);
         }
-        if (message4.id === void 0 || message4.method === void 0 || status === 202 || !response.body) {
+        if (message5.id === void 0 || message5.method === void 0 || status === 202 || !response.body) {
           await response.body?.cancel();
           return;
         }
         const type = (response.headers.get("content-type") ?? "").toLowerCase();
-        if (type.includes("text/event-stream")) return this.readStream(response.body, message4.id, signal);
+        if (type.includes("text/event-stream")) return this.readStream(response.body, message5.id, signal);
         let body;
         try {
           body = await response.json();
@@ -52770,7 +54611,7 @@ var init_mcp_client = __esm({
        * left at the end is read too, even an unterminated last line.
        */
       async readStream(body, id, signal) {
-        const answered = (message4) => isRecord6(message4) && message4.method === void 0 && (message4.id === id || String(message4.id) === String(id));
+        const answered = (message5) => isRecord6(message5) && message5.method === void 0 && (message5.id === id || String(message5.id) === String(id));
         const events = readSse(body, { atEnd: "all" });
         try {
           for (; ; ) {
@@ -52783,13 +54624,13 @@ var init_mcp_client = __esm({
               throw new McpError("server_not_connected", `Connection to ${this.name} (${this.config.url}) ended while reading response: ${cause}`, true);
             }
             if (step.done) return;
-            let message4;
+            let message5;
             try {
-              message4 = JSON.parse(step.value.data);
+              message5 = JSON.parse(step.value.data);
             } catch {
               continue;
             }
-            const batch = Array.isArray(message4) ? message4 : [message4];
+            const batch = Array.isArray(message5) ? message5 : [message5];
             for (const item of batch) this.deliver(item);
             if (batch.some(answered)) return;
           }
@@ -52814,20 +54655,20 @@ var init_mcp_client = __esm({
 });
 
 // packages/server-sdk/src/connectors/connectors.ts
-import { readFileSync as readFileSync21, statSync as statSync14 } from "node:fs";
+import { readFileSync as readFileSync22, statSync as statSync15 } from "node:fs";
 import { homedir as homedir9 } from "node:os";
-import { join as join37, resolve as resolve21 } from "node:path";
+import { join as join38, resolve as resolve21 } from "node:path";
 function expandHome3(path4) {
   if (path4 === "~") return homedir9();
-  if (path4.startsWith("~/")) return join37(homedir9(), path4.slice(2));
+  if (path4.startsWith("~/")) return join38(homedir9(), path4.slice(2));
   return path4;
 }
 function connectorsFile(env = process.env) {
   if (env.OPEN_ARTIFACT_CONNECTORS) return resolve21(expandHome3(env.OPEN_ARTIFACT_CONNECTORS));
-  return join37(resolve21(expandHome3(env.OPEN_ARTIFACT_HOME || "~/.agents/open-artifact")), "connectors.json");
+  return join38(resolve21(expandHome3(env.OPEN_ARTIFACT_HOME || "~/.agents/open-artifact")), "connectors.json");
 }
-function expandVariables2(text3, env = process.env) {
-  return text3.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
+function expandVariables2(text4, env = process.env) {
+  return text4.replace(/\$\{([A-Za-z_][A-Za-z0-9_]*)(?::-([^}]*))?\}/g, (_match, name, fallback) => env[name] ?? fallback ?? "");
 }
 function stringMap(value, what, env) {
   if (value === void 0) return void 0;
@@ -52869,8 +54710,8 @@ function connectorConfigOf(value, env = process.env) {
   }
   throw new Error("A server needs a command (stdio) or a url (Streamable HTTP).");
 }
-function parseConnectors(text3, env = process.env) {
-  const data = JSON.parse(text3);
+function parseConnectors(text4, env = process.env) {
+  const data = JSON.parse(text4);
   if (!isRecord7(data)) throw new Error("connectors.json must hold an object.");
   const servers = data.mcpServers ?? {};
   if (!isRecord7(servers)) throw new Error("mcpServers must be an object.");
@@ -52885,12 +54726,12 @@ function parseConnectors(text3, env = process.env) {
   }
   return out2;
 }
-var LIST_TIMEOUT_MS, isRecord7, ConnectorsHost;
+var LIST_TIMEOUT_MS2, isRecord7, ConnectorsHost;
 var init_connectors3 = __esm({
   "packages/server-sdk/src/connectors/connectors.ts"() {
     "use strict";
     init_mcp_client();
-    LIST_TIMEOUT_MS = 3e4;
+    LIST_TIMEOUT_MS2 = 3e4;
     isRecord7 = (value) => typeof value === "object" && value !== null && !Array.isArray(value);
     ConnectorsHost = class {
       file;
@@ -52914,7 +54755,7 @@ var init_connectors3 = __esm({
       refresh() {
         let stamp = "missing";
         try {
-          const stats = statSync14(this.file);
+          const stats = statSync15(this.file);
           stamp = `${stats.mtimeMs}:${stats.size}`;
         } catch {
         }
@@ -52924,7 +54765,7 @@ var init_connectors3 = __esm({
         this.fileError = null;
         if (stamp !== "missing") {
           try {
-            next = parseConnectors(readFileSync21(this.file, "utf8"));
+            next = parseConnectors(readFileSync22(this.file, "utf8"));
           } catch (error) {
             this.fileError = `${this.file} could not be read: ${error instanceof Error ? error.message : String(error)}`;
             this.log(`connectors: ${this.fileError}`);
@@ -52978,12 +54819,12 @@ var init_connectors3 = __esm({
         if (!entry2 || entry2.error !== void 0) return { server: name, kind: "connector", authStatus: "error", error: entry2?.error ?? "Not set up." };
         if (entry2.config.disabled) return { server: name, kind: "connector", authStatus: "disconnected" };
         try {
-          const tools2 = await this.clientOf(name).listTools({ timeoutMs: LIST_TIMEOUT_MS, signal: AbortSignal.timeout(LIST_TIMEOUT_MS + 5e3) });
+          const tools2 = await this.clientOf(name).listTools({ timeoutMs: LIST_TIMEOUT_MS2, signal: AbortSignal.timeout(LIST_TIMEOUT_MS2 + 5e3) });
           return { server: name, kind: "connector", authStatus: "connected", tools: tools2 };
         } catch (error) {
-          const message4 = error instanceof Error ? error.message : String(error);
-          if (error instanceof McpError && error.code === "needs_reauth") return { server: name, kind: "connector", authStatus: "needs_auth", error: message4 };
-          return { server: name, kind: "connector", authStatus: "error", error: message4 };
+          const message5 = error instanceof Error ? error.message : String(error);
+          if (error instanceof McpError && error.code === "needs_reauth") return { server: name, kind: "connector", authStatus: "needs_auth", error: message5 };
+          return { server: name, kind: "connector", authStatus: "error", error: message5 };
         }
       }
       /** Stops every server this host started. */
@@ -53018,8 +54859,8 @@ var init_connectors4 = __esm({
 
 // packages/daemon/src/page-mcp.ts
 import { randomBytes as randomBytes14 } from "node:crypto";
-import { join as join38 } from "node:path";
-import { readFileSync as readFileSync22 } from "node:fs";
+import { join as join39 } from "node:path";
+import { readFileSync as readFileSync23 } from "node:fs";
 function pageMcpErrorOf(error, server, tool2) {
   const where2 = { ...server ? { server } : {}, ...tool2 ? { tool: tool2 } : {} };
   if (error instanceof PageMcpFailure) {
@@ -53047,12 +54888,12 @@ function hostFailure(error, server) {
   if (error instanceof PageMcpFailure) return error;
   const e = error;
   const code = typeof e?.data?.code === "string" ? e.data.code : typeof e?.code === "string" ? e.code : "";
-  const message4 = typeof e?.message === "string" ? e.message : `${server} did not answer.`;
-  if (code === "rate_limited") return fail2("rate_limited", message4, { retryable: true, ...typeof e?.data?.retryAfterMs === "number" ? { retryAfterMs: e.data.retryAfterMs } : {} });
-  if (code === "needs_reauth") return fail2("needs_reauth", message4);
-  if (code === "server_unavailable" || code === "disconnected") return fail2("server_unavailable", message4, { retryable: true });
-  if (code === "timeout") return fail2("upstream_error", message4, { retryable: true });
-  return fail2("upstream_error", message4);
+  const message5 = typeof e?.message === "string" ? e.message : `${server} did not answer.`;
+  if (code === "rate_limited") return fail2("rate_limited", message5, { retryable: true, ...typeof e?.data?.retryAfterMs === "number" ? { retryAfterMs: e.data.retryAfterMs } : {} });
+  if (code === "needs_reauth") return fail2("needs_reauth", message5);
+  if (code === "server_unavailable" || code === "disconnected") return fail2("server_unavailable", message5, { retryable: true });
+  if (code === "timeout") return fail2("upstream_error", message5, { retryable: true });
+  return fail2("upstream_error", message5);
 }
 function resultOf(value) {
   const raw = value && typeof value === "object" ? value : {};
@@ -53063,7 +54904,7 @@ function resultOf(value) {
 }
 function configuredConnectorNames(file = connectorsFile()) {
   try {
-    return [...parseConnectors(readFileSync22(file, "utf8")).keys()];
+    return [...parseConnectors(readFileSync23(file, "utf8")).keys()];
   } catch {
     return [];
   }
@@ -53144,15 +54985,15 @@ var init_page_mcp2 = __esm({
       retryable;
       retryAfterMs;
       result;
-      constructor(code, message4, extra = {}) {
-        super(message4);
+      constructor(code, message5, extra = {}) {
+        super(message5);
         this.code = code;
         if (extra.retryable) this.retryable = true;
         if (extra.retryAfterMs !== void 0) this.retryAfterMs = extra.retryAfterMs;
         if (extra.result) this.result = extra.result;
       }
     };
-    fail2 = (code, message4, extra) => new PageMcpFailure(code, message4, extra);
+    fail2 = (code, message5, extra) => new PageMcpFailure(code, message5, extra);
     annotationsOf = (value) => {
       if (!value || typeof value !== "object" || Array.isArray(value)) return void 0;
       const v = value;
@@ -53207,7 +55048,7 @@ var init_page_mcp2 = __esm({
         this.#o = options;
         this.#now = options.now ?? Date.now;
         this.connectors = options.connectors ?? new ConnectorsHost({ log: (line) => options.log(line) });
-        this.#usageFile = options.usageFile ?? join38(openArtifactHome2(), "connector-usage.json");
+        this.#usageFile = options.usageFile ?? join39(openArtifactHome2(), "connector-usage.json");
       }
       // ---- the raw connectors (a type's own editor) ------------------------------------------------------------------
       /** `type.mcp.tools`. */
@@ -53404,7 +55245,7 @@ ${server}`) ? "denied" : "prompt";
         const input = body.input === void 0 || body.input === null ? {} : body.input;
         if (typeof input !== "object" || Array.isArray(input)) throw fail2("bad_request", "callTool: input is an object of the tool's arguments.");
         if (Buffer.byteLength(JSON.stringify(input)) > MCP_INPUT_MAX_BYTES) throw fail2("bad_request", `callTool: input is larger than ${MCP_INPUT_MAX_BYTES} bytes.`);
-        const watch5 = body.watch === true;
+        const watch6 = body.watch === true;
         const declared = this.#declared(artifact);
         if (!mcpToolDeclared(declared, server, tool2)) throw fail2("not_in_manifest", `The page does not declare ${tool2} of ${server}: add it to capabilities.mcp.servers.`);
         this.#checkServer(server);
@@ -53414,7 +55255,7 @@ ${server}`) ? "denied" : "prompt";
         }
         this.#inFlight.set(artifact.id, inFlight + 1);
         try {
-          return await this.#call(artifact, { view: view2, server, tool: tool2, input, watch: watch5, declared }, signal, write);
+          return await this.#call(artifact, { view: view2, server, tool: tool2, input, watch: watch6, declared }, signal, write);
         } finally {
           const left = (this.#inFlight.get(artifact.id) ?? 1) - 1;
           if (left > 0) this.#inFlight.set(artifact.id, left);
@@ -53422,13 +55263,13 @@ ${server}`) ? "denied" : "prompt";
         }
       }
       async #call(artifact, c, signal, write) {
-        const { view: view2, server, tool: tool2, input, watch: watch5, declared } = c;
+        const { view: view2, server, tool: tool2, input, watch: watch6, declared } = c;
         const lent = hostServerName(server);
         const lender = lent ? (await this.#hostOf(artifact, lent)).host : null;
         if (this.#declined.has(`${artifact.id}
 ${server}`)) throw fail2("not_granted", `The person did not allow this page to use ${server}.`);
         if (!this.#grantNow(artifact.id, server, lender)) {
-          if (watch5) throw fail2("consent_required", `The person has not allowed this page to use ${server} yet: a callTool asks them, a watch does not.`);
+          if (watch6) throw fail2("consent_required", `The person has not allowed this page to use ${server} yet: a callTool asks them, a watch does not.`);
           await this.#ask(artifact, view2, server, declared, null, signal, write, lender);
         }
         const meta = await this.#toolMeta(artifact, server, tool2).catch((error) => {
@@ -53436,7 +55277,7 @@ ${server}`)) throw fail2("not_granted", `The person did not allow this page to u
         });
         const readOnly = meta.annotations?.readOnlyHint === true;
         if (!readOnly && this.#grantNow(artifact.id, server, lender)?.tools[tool2] !== "always") {
-          if (watch5) throw fail2("approval_required", `${tool2} of ${server} is not read-only: each call needs the person's confirmation, which a watch cannot ask.`);
+          if (watch6) throw fail2("approval_required", `${tool2} of ${server} is not read-only: each call needs the person's confirmation, which a watch cannot ask.`);
           const shown = Buffer.byteLength(mcpConfirmArgumentsText(input));
           if (shown > MCP_CONFIRM_INPUT_MAX_BYTES) {
             throw fail2("bad_request", `callTool: ${tool2} needs the person's confirmation, which shows the whole arguments: they are ${shown} bytes as indented JSON, more than ${MCP_CONFIRM_INPUT_MAX_BYTES}.`);
@@ -53829,13 +55670,13 @@ ${artifactId}`)) this.#hostLists.delete(cached);
 });
 
 // packages/daemon/src/tools.ts
-import { createHash as createHash9 } from "node:crypto";
-import { existsSync as existsSync19, mkdirSync as mkdirSync8, readFileSync as readFileSync23, readdirSync as readdirSync16, rmSync as rmSync13, statSync as statSync15, writeFileSync as writeFileSync10 } from "node:fs";
+import { createHash as createHash10 } from "node:crypto";
+import { existsSync as existsSync20, mkdirSync as mkdirSync8, readFileSync as readFileSync24, readdirSync as readdirSync17, rmSync as rmSync13, statSync as statSync16, writeFileSync as writeFileSync10 } from "node:fs";
 import { homedir as homedir10 } from "node:os";
-import { basename as basename8, dirname as dirname16, isAbsolute as isAbsolute11, join as join39, resolve as resolve22, sep as sep12 } from "node:path";
+import { basename as basename8, dirname as dirname16, isAbsolute as isAbsolute11, join as join40, resolve as resolve22, sep as sep12 } from "node:path";
 import { fileURLToPath as fileURLToPath4 } from "node:url";
-function offlineOf(link, record) {
-  const note = link?.offlineNote(record);
+function offlineOf(link, record2) {
+  const note = link?.offlineNote(record2);
   return note ? { note } : {};
 }
 function sinceOf(value) {
@@ -53911,12 +55752,12 @@ function checkedPath(rel) {
 function localPathIn(value, at, root, depth = 0) {
   const home2 = homedir10();
   const under = (full, dir) => !!dir && (full === resolve22(dir) || full.startsWith(resolve22(dir) + sep12));
-  return pathIn(value, at, (full) => under(full, home2) || under(full, root) || existsSync19(full), depth);
+  return pathIn(value, at, (full) => under(full, home2) || under(full, root) || existsSync20(full), depth);
 }
 function pathOutside(value, at, workspace) {
   return pathIn(value, at, (full) => {
     const top = full.split(sep12).slice(0, 2).join(sep12) || sep12;
-    if (!existsSync19(top)) return false;
+    if (!existsSync20(top)) return false;
     try {
       workspace.resolve(full);
       return false;
@@ -53975,7 +55816,7 @@ function capabilitiesOf(value, type) {
 }
 function markerTypeUid(files2) {
   try {
-    const marker = JSON.parse(readFileSync23(files2.resolve(".artifact.json"), "utf8"));
+    const marker = JSON.parse(readFileSync24(files2.resolve(".artifact.json"), "utf8"));
     const typeUid = typeof marker.typeUid === "string" && marker.typeUid ? marker.typeUid : null;
     return { typeUid, typeSource: typeUid && typeof marker.typeSource === "string" ? marker.typeSource : null };
   } catch {
@@ -53984,7 +55825,7 @@ function markerTypeUid(files2) {
 }
 function markerCapabilities(files2) {
   try {
-    const value = JSON.parse(readFileSync23(files2.resolve(".artifact.json"), "utf8")).capabilities;
+    const value = JSON.parse(readFileSync24(files2.resolve(".artifact.json"), "utf8")).capabilities;
     return value !== void 0 && !capabilitiesProblem(value) && Object.keys(value).length ? value : void 0;
   } catch {
     return void 0;
@@ -54004,7 +55845,7 @@ function contentTitle(files2, titleFrom) {
   const parsed = titleFrom ? parseTitleFrom(titleFrom) : null;
   if (!parsed) return void 0;
   try {
-    return titleInFile(parsed.file, readFileSync23(files2.resolve(parsed.file), "utf8"), parsed.pointer)?.slice(0, 200);
+    return titleInFile(parsed.file, readFileSync24(files2.resolve(parsed.file), "utf8"), parsed.pointer)?.slice(0, 200);
   } catch {
     return void 0;
   }
@@ -54059,7 +55900,7 @@ var init_tools3 = __esm({
     OPEN_YOURSELF = `Nothing opens by itself here: once the content is written (never while it is empty), ${SHOW_IT}.`;
     OPEN_EARLY_YOURSELF = `Nothing opens by itself here: show the page right after the first playable batch (never while it is empty, before writing the rest or running check) so the person watches changes arrive live — ${SHOW_IT}.`;
     AFTER_CREATE_OPEN = "Ask first whatever the instructions say to ask before a first build, then write the files they describe into root. The page is open: it shows your writes as they land.";
-    changedNote = (count3) => `The person changed ${count3 === 1 ? "a file" : `${count3} files`} (changed_files) since you last read this artifact: read ${count3 === 1 ? "it" : "them"} before changing ${count3 === 1 ? "it" : "them"}.`;
+    changedNote = (count4) => `The person changed ${count4 === 1 ? "a file" : `${count4} files`} (changed_files) since you last read this artifact: read ${count4 === 1 ? "it" : "them"} before changing ${count4 === 1 ? "it" : "them"}.`;
     MAY_WORDS = {
       create: "create artifacts",
       modify: "change artifacts",
@@ -54076,8 +55917,8 @@ var init_tools3 = __esm({
     STOP_WORDS = /* @__PURE__ */ new Set(["the", "and", "for", "with", "that", "this", "from", "into", "about", "make", "want", "need", "some", "our", "your", "new", "can", "its", "are", "other"]);
     OTHER_INTENT = "other";
     CJK = new RegExp("\\p{Script=Han}", "u");
-    words = (text3) => ` ${text3.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
-    sha2563 = (bytes) => createHash9("sha256").update(bytes).digest("hex");
+    words = (text4) => ` ${text4.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+    sha2563 = (bytes) => createHash10("sha256").update(bytes).digest("hex");
     DATA_NO_SHA_NOTE = "This type's server reports no sha256 for documents, so if_match cannot protect writes here: read right before you write.";
     DATA_QUERY_IGNORED_NOTE = "This type's server does not run queries: docs holds the whole collection, unfiltered.";
     DATA_WRITE_KEYS = ["op", "path", "collection", "doc_id", "data", "file_path", "if_match", "field", "old", "new"];
@@ -54114,8 +55955,8 @@ var init_tools3 = __esm({
        * Given the harness, its tool names, and no offers when its `policy.offer` is `asked`.
        */
       instructions(workspace, harness) {
-        const offers2 = new Set(this.o.settings().offers ?? []);
-        const types3 = this.o.types.list(workspace).filter((t) => t.enabled && t.runnable).map((t) => ({ id: t.id, title: t.title, when: t.when, description: t.description, exports: t.exports, offer: offers2.has(t.id) ? t.offer : null }));
+        const offers3 = new Set(this.o.settings().offers ?? []);
+        const types3 = this.o.types.list(workspace).filter((t) => t.enabled && t.runnable).map((t) => ({ id: t.id, title: t.title, when: t.when, description: t.description, exports: t.exports, offer: offers3.has(t.id) ? t.offer : null }));
         if (!harness) return agentPrompt({ types: types3 });
         const profile = harnessProfile(harness);
         const base = agentPrompt({ types: types3, toolNames: profile.toolNames, offer: profile.policy?.offer !== "asked" });
@@ -54142,29 +55983,29 @@ ${base}` : base;
         const byRole = live.role ? harnessProfile(caller2.harness).policy?.roles?.[live.role] : void 0;
         const may = { ...byRole ?? {}, ...live.may ?? {} };
         if (may[need] !== false) return;
-        const who = live.role ? `A ${live.role} session` : "This session";
-        throw new OpenArtifactError("not_granted", `${who} may not ${MAY_WORDS[need]} here (${what}).`, { fix: MAY_FIX[need] });
+        const who2 = live.role ? `A ${live.role} session` : "This session";
+        throw new OpenArtifactError("not_granted", `${who2} may not ${MAY_WORDS[need]} here (${what}).`, { fix: MAY_FIX[need] });
       }
       /** Runs a tool. Failures come back as `{error}`; what waited in the caller's inbox comes along as `messages`. */
       async call(name, args, caller2) {
-        const who = { harness: caller2?.harness ?? "unknown", session: caller2?.session ?? null, workspace: caller2?.workspace ?? null };
+        const who2 = { harness: caller2?.harness ?? "unknown", session: caller2?.session ?? null, workspace: caller2?.workspace ?? null };
         const input = args && typeof args === "object" ? args : {};
         let result2;
         try {
-          if (name === "Artifact") result2 = await this.artifact(input, who);
-          else if (name === "ArtifactData") result2 = await this.data(input, who);
-          else if (name === "ArtifactComments") result2 = await this.comments(input, who);
+          if (name === "Artifact") result2 = await this.artifact(input, who2);
+          else if (name === "ArtifactData") result2 = await this.data(input, who2);
+          else if (name === "ArtifactComments") result2 = await this.comments(input, who2);
           else if (name === "ShowArtifact") result2 = await this.show(input);
           else throw new OpenArtifactError("unknown_tool", `No tool ${name}.`);
         } catch (error) {
           const { current, ...body } = errorBody(error);
           result2 = { error: body, ...current !== void 0 ? { current } : {} };
         }
-        if (this.o.ownership) result2 = this.o.ownership.afterTool(name, input, who, result2);
+        if (this.o.ownership) result2 = this.o.ownership.afterTool(name, input, who2, result2);
         const worked = artifactIdOf(String(result2.url ?? input.url ?? ""));
-        if (worked && this.o.touched && this.o.store.get(worked)) this.o.touched(who, worked);
+        if (worked && this.o.touched && this.o.store.get(worked)) this.o.touched(who2, worked);
         if (!(name === "ArtifactComments" && input.action === "wait")) {
-          const key = sessionKeyOf(who);
+          const key = sessionKeyOf(who2);
           const pending = [...key ? this.o.inbox.take(key).map((m) => m.text) : [], ...this.o.link?.notices?.() ?? []];
           if (pending.length) result2 = { ...result2, messages: pending };
         }
@@ -54196,10 +56037,11 @@ ${base}` : base;
           case "share":
             return this.share(args);
           case "delete": {
-            const record = this.o.store.require(args.url);
+            const record2 = this.o.store.require(args.url);
             this.allow(caller2, "remove", "Artifact delete");
-            this.o.store.remove(record.id);
-            return { deleted: artifactUrl(record.id), note: `The record is gone; the folder ${record.root} stays.` };
+            this.o.store.remove(record2.id);
+            const shared = record2.share ? ` It is still shared to the web at ${record2.share.url}: anyone with that link can still open it. Tell the person; only they can stop it (on the share service's page for their shares, ${webShareAccountUrl(record2.share.endpoint)}).` : "";
+            return { deleted: artifactUrl(record2.id), note: `The record is gone; the folder ${record2.root} stays.${shared}`, ...record2.share ? { web_share: record2.share.url } : {} };
           }
           default:
             throw new OpenArtifactError("invalid_argument", `Unknown action ${String(action)}.`);
@@ -54236,8 +56078,8 @@ ${base}` : base;
        * `third_party_notice` on what is read back from an artifact of a restricted type (its files, comments and
        * documents): {@link PAGE_CONTENT_NOTICE}, since the type's page, its publisher's code, may have written them.
        */
-      pageContentFields(record) {
-        const type = this.o.types.get(record.type, record.owner?.workspace ?? void 0);
+      pageContentFields(record2) {
+        const type = this.o.types.get(record2.type, record2.owner?.workspace ?? void 0);
         return type && !type.trusted ? { third_party_notice: PAGE_CONTENT_NOTICE } : {};
       }
       /** The notice beside a restricted type's instructions (create, adopt, read), or nothing. */
@@ -54284,8 +56126,8 @@ ${base}` : base;
           else if (intents.some((i) => CJK.test(i) ? i.length > 1 && want.includes(i) : i.length > 2 && wanted.includes(words(i)))) s += 6;
           const id = t.id.toLowerCase();
           if (id.includes(want) || wanted.includes(words(id))) s += 5;
-          const text3 = `${t.title} ${t.description} ${t.when ?? ""}`.toLowerCase();
-          for (const term of terms) if (text3.includes(term)) s += 1;
+          const text4 = `${t.title} ${t.description} ${t.when ?? ""}`.toLowerCase();
+          for (const term of terms) if (text4.includes(term)) s += 1;
           return s;
         };
         const ranked = types3.map((t) => ({ t, s: score(t) })).sort((a, b) => b.s - a.s || a.t.id.localeCompare(b.t.id));
@@ -54358,10 +56200,10 @@ ${rules}` };
        * Artifacts of `type` whose title shares a meaningful word with `text`, in the caller's reach: its own (`session`),
        * or its own and its workspace's (`workspace`). Most words in common first, then newest.
        */
-      similarTo(type, text3, caller2, reuse) {
+      similarTo(type, text4, caller2, reuse) {
         const generic = /* @__PURE__ */ new Set([...words(`${type.id} ${type.title} ${type.intents.join(" ")}`).trim().split(" ")]);
         const significant = (t) => new Set(words(t).trim().split(" ").filter((w) => w.length > 2 && !STOP_WORDS.has(w) && !generic.has(w)));
-        const wanted = significant(text3);
+        const wanted = significant(text4);
         if (!wanted.size) return [];
         const me = sessionKeyOf(caller2);
         const workspace = caller2.workspace ? resolve22(caller2.workspace) : null;
@@ -54426,7 +56268,7 @@ ${rules}` };
       projectScope(workspace) {
         if (!workspace) return () => false;
         const sameProject = projectMatcher(this.projectIn(workspace));
-        return (record) => sameProject(record.project) || inFolder(record.root, workspace);
+        return (record2) => sameProject(record2.project) || inFolder(record2.root, workspace);
       }
       /** The project a session's new or adopted artifact is kept under (`ArtifactRecord.project`): none without a working folder. */
       projectFor(caller2) {
@@ -54475,14 +56317,14 @@ ${rules}` };
         const home2 = resolve22(settings2.homeWorkspace);
         const slug = slugify(title);
         const unique = (dir) => {
-          let root = folderPath(join39(dir, slug));
-          for (let i = 2; existsSync19(root) && readdirSync16(root).length; i++) root = folderPath(join39(dir, `${slug}-${i}`));
+          let root = folderPath(join40(dir, slug));
+          for (let i = 2; existsSync20(root) && readdirSync17(root).length; i++) root = folderPath(join40(dir, `${slug}-${i}`));
           return root;
         };
         if (confined2 && wanted === "home") {
           throw new OpenArtifactError("not_granted", 'This app keeps artifacts in the workspace: location "home" is not available here.');
         }
-        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join39(base ?? home2, settings2.artifactsDir || "artifacts"))) };
+        if (!base || confined2 || inFolder(base, home2)) return { root: unique(folderPath(join40(base ?? home2, settings2.artifactsDir || "artifacts"))) };
         const placement = artifactsPlacement(base, harnessProfile(caller2.harness).policy?.artifacts);
         const location2 = wanted ?? placement.location;
         if (location2 === "home") {
@@ -54491,7 +56333,7 @@ ${rules}` };
         }
         const parent = workspaceArtifactsDir(base, placement);
         const fallback = !wanted && placement.locationSource === "harness";
-        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync19(parent) ? { ignore: parent } : {} };
+        return { root: unique(parent), ...fallback && placement.layers.info.gitRoot && !existsSync20(parent) ? { ignore: parent } : {} };
       }
       /** The type's actions, or `null` when they are not known; never fails. */
       async knownActions(type, start) {
@@ -54512,9 +56354,9 @@ ${rules}` };
         return !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
       }
       /** The note put before the type's own instructions: the app's rules (when any), this artifact, and how the type's commands map to the tools. */
-      hostNote(type, record, actions, opening, caller2) {
+      hostNote(type, record2, actions, opening, caller2) {
         const restricted = !type.trusted;
-        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join39(type.dir, "scripts", name)).find((file) => existsSync19(file));
+        const script = restricted ? void 0 : ["cli.mjs", "artifact.mjs"].map((name) => join40(type.dir, "scripts", name)).find((file) => existsSync20(file));
         const declares = !!(type.entry && type.entry.kind !== "static" && type.entry.actions);
         const check = this.hasCheck(type, actions);
         const profile = caller2 ? harnessProfile(caller2.harness) : null;
@@ -54522,16 +56364,16 @@ ${rules}` };
         const lines = [
           ...rules ? [`# ${profile.title || caller2.harness}'s rules`, "These win over everything else below:", rules, ""] : [],
           "# This artifact",
-          `- url: ${artifactUrl(record.id)} (pass it to Artifact, ArtifactData and ArtifactComments)`,
-          `- root: ${record.root} (the folder the instructions below call <root>)`,
-          `- view it: ${this.o.viewUrl(record.id)}`,
+          `- url: ${artifactUrl(record2.id)} (pass it to Artifact, ArtifactData and ArtifactComments)`,
+          `- root: ${record2.root} (the folder the instructions below call <root>)`,
+          `- view it: ${this.o.viewUrl(record2.id)}`,
           "",
           "# Running the type's commands here",
-          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join39(type.dir, "scripts")}/....`,
+          restricted ? `${type.scope === "installed" ? "This type was installed from a package" : "This type is in a project folder the person has not trusted yet"} (its folder is ${type.dir}). Do not run any of its files, its scripts included, with node or a shell: its page runs in the browser, and its actions run with Artifact call.` : `The instructions below were written for the type's own script. Its folder is ${type.dir}: "scripts/..." means ${join40(type.dir, "scripts")}/....`,
           actions?.length ? "- The type's actions, run with Artifact call:" : null,
           ...(actions ?? []).map((a) => `  - ${a.name}: ${a.title} — Artifact {action: "call", url, name: "${a.name}"${argsShape(a.schema)}} (${a.effect ?? "write"})`),
           !actions && declares ? `- The type's actions (such as ${type.runtime === "frame" ? "snapshot, a picture of the page" : "check"}) run with Artifact {action: "call", url, name, args?}; Artifact {action: "read", url} lists them once its page has opened.` : null,
-          script && check ? `- Running \`${scriptRunner()} ${shellWord(script)} check ${shellWord(record.root)}\` as written works too.` : null,
+          script && check ? `- Running \`${scriptRunner()} ${shellWord(script)} check ${shellWord(record2.root)}\` as written works too.` : null,
           !restricted && scriptRunner() !== "node" ? `- Where they say \`node\`, run \`${scriptRunner()}\` instead: Open Artifact runs here with that program, and there may be no \`node\`.` : null,
           `- Do not run the script's open, serve, share or wait commands: Open Artifact serves the page. The person shares it from the page's Share panel (Artifact {action: "open", url, panel: "share"}).`,
           `- Comments and requests sent from the page come to you as "${COMMENT_HEADER}" / "${REQUEST_HEADER}" messages; read them with ArtifactComments {action: "read", url} and answer with {action: "reply", url, thread_id, text}.`,
@@ -54543,9 +56385,9 @@ ${rules}` };
         ].filter((line) => line !== null);
         return lines.join("\n");
       }
-      instructionsFor(type, record, actions, opening, caller2) {
+      instructionsFor(type, record2, actions, opening, caller2) {
         const body = skillBody(type);
-        return `${this.hostNote(type, record, actions, opening, caller2)}
+        return `${this.hostNote(type, record2, actions, opening, caller2)}
 
 ---
 
@@ -54573,13 +56415,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         const placed = this.place(args.folder, caller2, title, args.location);
         const root = placed.root;
-        if (existsSync19(join39(root, ".artifact.json"))) {
+        if (existsSync20(join40(root, ".artifact.json"))) {
           const known = this.o.store.byRoot(root);
           if (known) throw new OpenArtifactError("conflict", `${root} is already the artifact ${artifactUrl(known.id)}.`, { fix: "Use that url, or give another folder." });
         }
         const owner = caller2.session || caller2.workspace ? caller2 : null;
         const workspace = this.workspaceDirectory(caller2);
-        const record = this.o.store.create({
+        const record2 = this.o.store.create({
           root,
           type: typeId,
           typeSource: type.scope,
@@ -54592,36 +56434,36 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           project: this.projectFor(caller2),
           ...workspace ? { workspaceDirectory: workspace.identity } : {}
         });
-        this.o.log(`created ${record.id} (${typeId}) at ${root} for ${sessionKeyOf(caller2) ?? "nobody"}`);
+        this.o.log(`created ${record2.id} (${typeId}) at ${root} for ${sessionKeyOf(caller2) ?? "nobody"}`);
         if (placed.ignore) this.keepOutOfGit(placed.ignore);
         const outside = !!caller2.workspace && caller2.harness !== HOME_HARNESS && !inFolder(root, caller2.workspace);
-        const auto = this.o.link?.created?.(record) === true;
+        const auto = this.o.link?.created?.(record2) === true;
         const actions = await this.knownActions(type, false);
         const check = this.hasCheck(type, actions);
         let opening;
         const wanted = args.open ?? "after_first_write";
         const inApp = this.o.harnesses().canOpen(caller2);
         if (wanted === "now" && inApp) {
-          if ((await this.open({ action: "open", url: artifactUrl(record.id) }, caller2)).opened) opening = "now";
-        } else if (wanted === "after_first_write" && inApp && this.o.openAfterFirstWrite?.(record, caller2)) {
+          if ((await this.open({ action: "open", url: artifactUrl(record2.id) }, caller2)).opened) opening = "now";
+        } else if (wanted === "after_first_write" && inApp && this.o.openAfterFirstWrite?.(record2, caller2)) {
           opening = "after_first_write";
         }
         const openEarly = type.openArtifact?.openEarly === true;
         return {
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           root,
           file_path: root,
-          view_url: this.o.viewUrl(record.id),
+          view_url: this.o.viewUrl(record2.id),
           type_url: typeUrl(typeId),
           ...opening ? { open: opening } : args.open && args.open !== "never" ? { note: this.o.harnesses().canShow(caller2) ? openEarly ? OPEN_EARLY_YOURSELF : OPEN_YOURSELF : OPEN_NOT_AVAILABLE } : {},
           ...actions?.length ? { actions } : {},
           ...this.rulesOf(caller2),
-          instructions: this.instructionsFor(type, record, actions, opening, caller2),
+          instructions: this.instructionsFor(type, record2, actions, opening, caller2),
           ...this.noticeFields(type),
           source: typeSourceOf(type).source,
           next: opening === "after_first_write" ? check ? AFTER_CREATE_OPENING_CHECK : AFTER_CREATE_OPENING : opening === "now" ? check ? AFTER_CREATE_OPEN_CHECK : AFTER_CREATE_OPEN : openEarly ? check ? AFTER_CREATE_EARLY_CHECK : AFTER_CREATE_EARLY : check ? AFTER_CREATE_CHECK : AFTER_CREATE,
-          ...isPageType(type) ? { capabilities: record.capabilities ?? {} } : {},
-          ...auto || outside || capabilityNotes(record.capabilities).length ? { notes: [...outside ? [outsideNote(root)] : [], ...auto ? [autoNote(this.o.link?.autoTarget?.() ?? null)] : [], ...capabilityNotes(record.capabilities)] } : {}
+          ...isPageType(type) ? { capabilities: record2.capabilities ?? {} } : {},
+          ...auto || outside || capabilityNotes(record2.capabilities).length ? { notes: [...outside ? [outsideNote(root)] : [], ...auto ? [autoNote(this.o.link?.autoTarget?.() ?? null)] : [], ...capabilityNotes(record2.capabilities)] } : {}
         };
       }
       /**
@@ -54630,9 +56472,9 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * the person, the project or the call chose is theirs to track.
        */
       keepOutOfGit(dir) {
-        const file = join39(dir, ".gitignore");
+        const file = join40(dir, ".gitignore");
         try {
-          if (existsSync19(file)) return;
+          if (existsSync20(file)) return;
           writeFileSync10(file, "# Open Artifact keeps the artifacts made here out of git. Delete this file to track them.\n*\n");
           this.o.log(`wrote ${file}: the artifacts folder stays out of git`);
         } catch (error) {
@@ -54642,7 +56484,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       /** A file's sha256, `null` when there is none. */
       hashOf(file) {
         try {
-          return statSync15(file).isFile() ? sha2563(readFileSync23(file)) : null;
+          return statSync16(file).isFile() ? sha2563(readFileSync24(file)) : null;
         } catch {
           return null;
         }
@@ -54652,8 +56494,8 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * where only the artifacts whose folders are in that workspace are shown (`scope: "all"` included), so a sandboxed
        * agent never learns the paths of folders it cannot reach.
        */
-      reachable(record, workspace) {
-        return !this.o.workspaceFoldersOnly || !!workspace && inFolder(record.root, workspace);
+      reachable(record2, workspace) {
+        return !this.o.workspaceFoldersOnly || !!workspace && inFolder(record2.root, workspace);
       }
       /** In a workspace-confined daemon, the caller's workspace: every folder it makes, adopts or touches stays in it. */
       workspaceDirectory(caller2) {
@@ -54662,15 +56504,15 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         return new WorkspaceDirectory(caller2.workspace);
       }
       /** In a workspace-confined daemon, the artifact's real folder, checked to be in the caller's workspace. */
-      artifactFiles(record, caller2) {
+      artifactFiles(record2, caller2) {
         const workspace = this.workspaceDirectory(caller2);
         if (!workspace) return null;
-        return new WorkspaceDirectory(workspace.resolve(this.o.store.authorizedRoot(record)));
+        return new WorkspaceDirectory(workspace.resolve(this.o.store.authorizedRoot(record2)));
       }
       async write(args, caller2) {
-        let record = this.o.store.require(args.url);
-        const directory = this.artifactFiles(record, caller2);
-        const type = this.o.types?.get(record.type, record.owner?.workspace ?? void 0) ?? null;
+        let record2 = this.o.store.require(args.url);
+        const directory = this.artifactFiles(record2, caller2);
+        const type = this.o.types?.get(record2.type, record2.owner?.workspace ?? void 0) ?? null;
         if (args.files === void 0 && (args.file_path !== void 0 || args.asset !== void 0)) {
           throw new OpenArtifactError("invalid_argument", 'publish with url writes files: {"rel/path": …}; it takes no file_path or asset.', {
             fix: 'To store a picture, font or other upload: Artifact {action: "call", url, name: "upload", args: {file: "<absolute path>"}}, and use the /_blob/<id> url it returns. To write a file of the artifact: files: {"<rel/path>": "<text>"} ({content, encoding: "base64"} for bytes).'
@@ -54691,7 +56533,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const plan = entries.map(([rel, value]) => {
           const clean = checkedPath(rel);
           if (/(^|\/)(\.artifact[^/]*|\.sharing\.json|_blobs)(\/|$)/.test(clean)) throw new OpenArtifactError("bad_path", `${rel} is the artifact's own bookkeeping.`);
-          const requested = inside(record.root, clean);
+          const requested = inside(record2.root, clean);
           const file = directory?.resolve(requested, value !== null) ?? requested;
           if (value === null) return { clean, file, bytes: null };
           const content = typeof value === "string" ? value : value?.content;
@@ -54710,7 +56552,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
               throw new OpenArtifactError("invalid_argument", `if_match ${rel}: the sha256 read returned, null (the file must not exist) or "*".`);
             }
             const clean = checkedPath(rel);
-            const requested = inside(record.root, clean);
+            const requested = inside(record2.root, clean);
             const current = this.hashOf(directory?.resolve(requested) ?? requested);
             if (expected === null ? current !== null : current !== expected.toLowerCase()) conflicts.push(clean);
           }
@@ -54722,8 +56564,8 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
                 fix: "Merge your change into the current version in current, then write again with its sha256 as if_match."
               },
               executionStatus: "not_executed",
-              url: artifactUrl(record.id),
-              current: Object.fromEntries(conflicts.map((path4) => [path4, this.fileState(record, path4, directory)]))
+              url: artifactUrl(record2.id),
+              current: Object.fromEntries(conflicts.map((path4) => [path4, this.fileState(record2, path4, directory)]))
             };
           }
         }
@@ -54738,39 +56580,39 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           writeFileSync10(file, bytes);
           written.push({ path: clean, bytes: bytes.length, sha256: sha2563(bytes) });
         }
-        if (capabilities !== void 0) record = this.o.store.setCapabilities(record.id, Object.keys(capabilities).length ? capabilities : null);
-        const changed = changedFiles(record);
-        const titled = type?.titleFrom && isPageType(type) && plan.some(({ clean }) => clean === parseTitleFrom(type.titleFrom)?.file) ? contentTitle(directory ?? new WorkspaceDirectory(record.root), type.titleFrom) : void 0;
-        this.o.store.update(record.id, { agentSeenAt: now(), ...titled && titled !== record.title ? { title: titled } : {} });
-        if (record.remote || record.autoPublish === "pending") this.o.link?.wrote(record);
-        const offline = this.o.link?.offlineNote(record) ?? null;
-        const auto = this.o.link?.autoPending?.(record) === true ? autoNote(this.o.link?.autoTarget?.() ?? null) : null;
+        if (capabilities !== void 0) record2 = this.o.store.setCapabilities(record2.id, Object.keys(capabilities).length ? capabilities : null);
+        const changed = changedFiles(record2);
+        const titled = type?.titleFrom && isPageType(type) && plan.some(({ clean }) => clean === parseTitleFrom(type.titleFrom)?.file) ? contentTitle(directory ?? new WorkspaceDirectory(record2.root), type.titleFrom) : void 0;
+        this.o.store.update(record2.id, { agentSeenAt: now(), ...titled && titled !== record2.title ? { title: titled } : {} });
+        if (record2.remote || record2.autoPublish === "pending") this.o.link?.wrote(record2);
+        const offline = this.o.link?.offlineNote(record2) ?? null;
+        const auto = this.o.link?.autoPending?.(record2) === true ? autoNote(this.o.link?.autoTarget?.() ?? null) : null;
         const notes = [...changed.length ? [changedNote(changed.length)] : [], ...offline ? [offline] : [], ...auto ? [auto] : []];
         const result2 = {
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           written,
-          view_url: this.o.viewUrl(record.id),
+          view_url: this.o.viewUrl(record2.id),
           ...changed.length ? { changed_files: changed } : {},
-          ...capabilities !== void 0 ? { capabilities: record.capabilities ?? {} } : {},
-          ...notes.length || capabilities !== void 0 ? { notes: [...notes, ...capabilities !== void 0 ? capabilityNotes(record.capabilities) : []] } : {}
+          ...capabilities !== void 0 ? { capabilities: record2.capabilities ?? {} } : {},
+          ...notes.length || capabilities !== void 0 ? { notes: [...notes, ...capabilities !== void 0 ? capabilityNotes(record2.capabilities) : []] } : {}
         };
         if (!result2.notes?.length) delete result2.notes;
-        if (args.check) result2.check = await this.runCheck(record);
+        if (args.check) result2.check = await this.runCheck(record2);
         return result2;
       }
       /** The type's check on the artifact, or the error it gave. */
-      async runCheck(record) {
+      async runCheck(record2) {
         try {
-          const out2 = await this.action(record, "check", {});
+          const out2 = await this.action(record2, "check", {});
           return out2.check ?? out2;
         } catch (error) {
           return { error: errorBody(error) };
         }
       }
       /** What a file holds now, for a conflict: its sha256 and, for text, its content. */
-      fileState(record, path4, directory) {
+      fileState(record2, path4, directory) {
         try {
-          return this.readOne(record, path4, MAX_READ, directory);
+          return this.readOne(record2, path4, MAX_READ, directory);
         } catch {
           return { sha256: null, note: "It does not exist." };
         }
@@ -54786,14 +56628,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const walk3 = (dir, rel) => {
           let entries;
           try {
-            entries = readdirSync16(directory?.resolve(dir) ?? dir, { withFileTypes: true });
+            entries = readdirSync17(directory?.resolve(dir) ?? dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const e of entries.sort((a, b) => a.name.localeCompare(b.name))) {
             if (e.name.startsWith(".") || e.name === "node_modules") continue;
             const r = rel ? `${rel}/${e.name}` : e.name;
-            const requested = join39(dir, e.name);
+            const requested = join40(dir, e.name);
             if (e.isDirectory()) walk3(requested, r);
             else found2.push({ path: r, requested });
           }
@@ -54803,8 +56645,8 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         for (const entry2 of found2.slice(page.offset, page.offset + page.limit)) {
           try {
             const file = directory?.resolve(entry2.requested) ?? entry2.requested;
-            const bytes = statSync15(file).size;
-            files2.push({ path: entry2.path, bytes, ...hashes && bytes <= MAX_LIST_HASH ? { sha256: sha2563(readFileSync23(file)) } : {} });
+            const bytes = statSync16(file).size;
+            files2.push({ path: entry2.path, bytes, ...hashes && bytes <= MAX_LIST_HASH ? { sha256: sha2563(readFileSync24(file)) } : {} });
           } catch {
           }
         }
@@ -54815,24 +56657,24 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         };
       }
       /** One file (its content and sha256) or folder (its listing) under the root; text is cut at `budget` characters. */
-      readOne(record, path4, budget, directory, page = { offset: 0, limit: MAX_LIST }) {
-        const requested = inside(record.root, path4);
+      readOne(record2, path4, budget, directory, page = { offset: 0, limit: MAX_LIST }) {
+        const requested = inside(record2.root, path4);
         const file = directory?.resolve(requested) ?? requested;
-        if (!existsSync19(file)) throw new OpenArtifactError("not_found", `No file ${path4} in ${record.root}.`);
-        const stat3 = statSync15(file);
+        if (!existsSync20(file)) throw new OpenArtifactError("not_found", `No file ${path4} in ${record2.root}.`);
+        const stat3 = statSync16(file);
         if (stat3.isDirectory()) return { path: path4, ...this.listFiles(file, true, directory, page) };
-        const buffer = readFileSync23(file);
+        const buffer = readFileSync24(file);
         const hash = sha2563(buffer);
         if (buffer.subarray(0, 8e3).includes(0)) return { path: path4, bytes: stat3.size, sha256: hash, binary: true, note: "A binary file: read it from disk if you need it." };
         if (budget <= 0) return { path: path4, bytes: stat3.size, sha256: hash, note: "Not read: this result is full. Read it on its own." };
-        const text3 = buffer.toString("utf8");
+        const text4 = buffer.toString("utf8");
         const max = Math.min(MAX_READ, budget);
         return {
           path: path4,
           bytes: stat3.size,
           sha256: hash,
-          content: text3.length > max ? `${text3.slice(0, max)}
-...(cut at ${max} characters; read the file from disk for the rest)` : text3
+          content: text4.length > max ? `${text4.slice(0, max)}
+...(cut at ${max} characters; read the file from disk for the rest)` : text4
         };
       }
       async read(args, caller2) {
@@ -54840,10 +56682,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           if (args.type_url) return this.readType(args.type_url, caller2);
           throw new OpenArtifactError("invalid_argument", "read needs url (an artifact) or type_url (a type).");
         }
-        const record = this.o.store.require(args.url);
-        const directory = this.artifactFiles(record, caller2);
-        const changed = changedFiles(record);
-        this.o.store.update(record.id, { agentSeenAt: now(), updatedAt: record.updatedAt });
+        const record2 = this.o.store.require(args.url);
+        const directory = this.artifactFiles(record2, caller2);
+        const changed = changedFiles(record2);
+        this.o.store.update(record2.id, { agentSeenAt: now(), updatedAt: record2.updatedAt });
         const seen = changed.length ? { changed_files: changed, notes: [changedNote(changed.length)] } : {};
         if (args.paths !== void 0) {
           if (!Array.isArray(args.paths) || !args.paths.length || args.paths.some((p) => typeof p !== "string" || !p)) {
@@ -54853,32 +56695,32 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           let budget = MAX_READ_TOTAL;
           const files2 = args.paths.map((path4) => {
             try {
-              const one = this.readOne(record, path4, budget, directory);
+              const one = this.readOne(record2, path4, budget, directory);
               if (typeof one.content === "string") budget -= one.content.length;
               return one;
             } catch (error) {
               return { path: path4, error: errorBody(error) };
             }
           });
-          return { url: artifactUrl(record.id), files: files2, ...seen, ...this.pageContentFields(record) };
+          return { url: artifactUrl(record2.id), files: files2, ...seen, ...this.pageContentFields(record2) };
         }
         const page = this.readPage(args);
-        if (args.path) return { ...this.readOne(record, args.path, MAX_READ, directory, page), ...seen, ...this.pageContentFields(record) };
-        const { owner, userEdits: _edits, remote: remote2, workspaceDirectory: _workspace, ...shown } = record;
-        const type = this.o.types.get(record.type, owner?.workspace ?? void 0);
+        if (args.path) return { ...this.readOne(record2, args.path, MAX_READ, directory, page), ...seen, ...this.pageContentFields(record2) };
+        const { owner, userEdits: _edits, remote: remote2, workspaceDirectory: _workspace, ...shown } = record2;
+        const type = this.o.types.get(record2.type, owner?.workspace ?? void 0);
         const actions = type ? await this.knownActions(type, false) : null;
         return {
           ...shown,
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           owner: owner ? sessionKeyOf(owner) : null,
-          view_url: this.o.viewUrl(record.id),
-          ...remote2 ? { cloud: { remote: remote2.name, host: remote2.host, view_url: remote2.url, syncedAt: remote2.syncedAt, ...offlineOf(this.o.link, record) } } : {},
-          type_url: typeUrl(record.type),
+          view_url: this.o.viewUrl(record2.id),
+          ...remote2 ? { cloud: { remote: remote2.name, host: remote2.host, view_url: remote2.url, syncedAt: remote2.syncedAt, ...offlineOf(this.o.link, record2) } } : {},
+          type_url: typeUrl(record2.type),
           // Where the type comes from; a restricted one's title is its publisher's, and so may be what its page wrote (the
           // notice: the type's, then the page content's, in the one field).
           ...type ? { type_title: type.title, ...typeLocationFields(type), ...this.sourceFields(type) } : {},
           ...type && !type.trusted ? { third_party_notice: `${restrictedTypeNotice(type)} ${PAGE_CONTENT_NOTICE}` } : {},
-          ...this.listFiles(record.root, true, directory, page),
+          ...this.listFiles(record2.root, true, directory, page),
           ...actions ? { actions } : {},
           ...seen
         };
@@ -54899,18 +56741,18 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       }
       /** Shows the page to the person (through the harness), on its Share panel or Export tab when `panel` says so. */
       async open(args, caller2) {
-        const record = this.o.store.require(args.url);
+        const record2 = this.o.store.require(args.url);
         const panel = args.panel;
         if (panel !== void 0 && !ARTIFACT_PANELS.includes(panel)) {
           throw new OpenArtifactError("invalid_argument", `panel is ${ARTIFACT_PANELS.map((p) => `"${p}"`).join(" or ")}.`);
         }
-        await this.o.openPage(record);
-        const view2 = panel ? `${this.o.viewUrl(record.id)}?${SHELL_PARAMS.panel}=${panel}` : this.o.viewUrl(record.id);
-        const shown = await this.o.harnesses().show(caller2, { url: artifactUrl(record.id), view_url: view2, title: record.title });
-        if (shown) this.o.cancelOpenAfterFirstWrite?.(record.id);
+        await this.o.openPage(record2);
+        const view2 = panel ? `${this.o.viewUrl(record2.id)}?${SHELL_PARAMS.panel}=${panel}` : this.o.viewUrl(record2.id);
+        const shown = await this.o.harnesses().show(caller2, { url: artifactUrl(record2.id), view_url: view2, title: record2.title });
+        if (shown) this.o.cancelOpenAfterFirstWrite?.(record2.id);
         const result2 = shown ? { opened: true, view_url: view2, ...shown === "browser" || shown === "desktop" ? { opened_in: shown } : {} } : { opened: false, view_url: view2, next: "Give the person this link to open it in a browser." };
         if (panel === "export") {
-          const type = this.o.types.get(record.type, record.owner?.workspace ?? void 0);
+          const type = this.o.types.get(record2.type, record2.owner?.workspace ?? void 0);
           if (type && !type.exports.length) result2.note = `${type.title} declares no export formats: the Export tab may be empty.`;
         }
         return result2;
@@ -54930,17 +56772,17 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             view_url: home2
           };
         }
-        const record = this.o.store.require(args.url);
+        const record2 = this.o.store.require(args.url);
         try {
-          await this.o.openPage(record);
+          await this.o.openPage(record2);
         } catch (error) {
-          this.o.log(`ShowArtifact ${record.id}: ${error?.message ?? error}`);
+          this.o.log(`ShowArtifact ${record2.id}: ${error?.message ?? error}`);
         }
         return {
-          url: artifactUrl(record.id),
-          title: record.title,
-          type: record.type,
-          view_url: this.o.viewUrl(record.id),
+          url: artifactUrl(record2.id),
+          title: record2.title,
+          type: record2.type,
+          view_url: this.o.viewUrl(record2.id),
           note: 'Always include view_url in your final reply too. ShowArtifact only renders an inline card and does not open a browser tab: if your app has a built-in browser (panel, tab, or browser subagent), open view_url there as well; otherwise, if your app does not visibly render MCP Apps cards inline, call Artifact {action: "open", url}.'
         };
       }
@@ -54949,40 +56791,40 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * never the agent (`lan` and `links` are refused).
        */
       async share(args) {
-        let record = this.o.store.require(args.url);
+        let record2 = this.o.store.require(args.url);
         if (args.lan !== void 0 || args.links !== void 0) {
           throw new OpenArtifactError("not_granted", "Only the person changes how an artifact is shared, in the Share panel of its page.", {
             fix: 'Artifact {action: "open", url, panel: "share"} opens the panel for them.'
           });
         }
-        if (args.cloud !== void 0 && !(record.remote && record.remote.name === args.cloud)) {
-          const refusal = siteRefusal(this.o.types?.get(record.type, record.owner?.workspace ?? void 0));
+        if (args.cloud !== void 0 && !(record2.remote && record2.remote.name === args.cloud)) {
+          const refusal = siteRefusal(this.o.types?.get(record2.type, record2.owner?.workspace ?? void 0));
           if (refusal) throw new OpenArtifactError("unsupported", refusal, { fix: "Keep it on this computer for now." });
           const name = String(args.cloud);
           if (!this.o.link || !this.o.link.agentMayPublish(name)) {
             throw new OpenArtifactError("not_granted", `Only the person publishes an artifact to the cloud${this.o.link ? ` (the remote ${name} does not let agents publish)` : ""}.`, {
-              fix: `Ask the person to publish it from the Share panel (Artifact {action: "open", url, panel: "share"}) or with \`open-artifact publish ${record.id} --remote ${name}\`.`
+              fix: `Ask the person to publish it from the Share panel (Artifact {action: "open", url, panel: "share"}) or with \`open-artifact publish ${record2.id} --remote ${name}\`.`
             });
           }
-          record = await this.o.link.publish(record, name);
-          this.o.log(`audit: published ${record.id} to ${name}, asked by the agent's Artifact share (remotes.${name}.agentMayPublish is on)`);
+          record2 = await this.o.link.publish(record2, name);
+          this.o.log(`audit: published ${record2.id} to ${name}, asked by the agent's Artifact share (remotes.${name}.agentMayPublish is on)`);
         }
-        if (record.remote) {
+        if (record2.remote) {
           return {
-            url: artifactUrl(record.id),
-            view_url: record.remote.url,
-            cloud: { remote: record.remote.name, host: record.remote.host, view_url: record.remote.url, syncedAt: record.remote.syncedAt },
-            note: `Published to ${record.remote.host}: people open it at view_url, as its owner shares it there. Keep writing files in the folder: they sync to the host, and what people change there comes back. The person changes sharing in the Share panel.${(() => {
-              const offline = this.o.link?.offlineNote(record);
+            url: artifactUrl(record2.id),
+            view_url: record2.remote.url,
+            cloud: { remote: record2.remote.name, host: record2.remote.host, view_url: record2.remote.url, syncedAt: record2.remote.syncedAt },
+            note: `Published to ${record2.remote.host}: people open it at view_url, as its owner shares it there. Keep writing files in the folder: they sync to the host, and what people change there comes back. The person changes sharing in the Share panel.${(() => {
+              const offline = this.o.link?.offlineNote(record2);
               return offline ? ` ${offline}` : "";
             })()}`
           };
         }
-        const access = await this.o.shareOf(record);
+        const access = await this.o.shareOf(record2);
         const view2 = await access.view();
         const shownLinks = Object.fromEntries(Object.entries(view2.links ?? {}).map(([role, link]) => [role, link?.on ? link.url ?? "on" : "off"]));
         return {
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           lan: view2.lan,
           addresses: view2.addresses ?? [],
           links: shownLinks,
@@ -54995,14 +56837,14 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
        * use the reserved `open-artifact.db.*` and `open-artifact.comments.*` actions; `missing` is the
        * error when the type does not have the one asked for.
        */
-      async action(record, name, args, missing, caller2) {
-        const type = this.o.types.get(record.type, record.owner?.workspace ?? void 0);
-        if (!type) throw new OpenArtifactError("type_missing", `The type ${record.type} is not installed.`);
+      async action(record2, name, args, missing, caller2) {
+        const type = this.o.types.get(record2.type, record2.owner?.workspace ?? void 0);
+        if (!type) throw new OpenArtifactError("type_missing", `The type ${record2.type} is not installed.`);
         if (!type.entry || type.entry.kind === "static" || !type.entry.actions) throw missing ?? new OpenArtifactError("unsupported", `${type.id} has no actions.`);
-        const forward = !!this.o.link?.forwards(record, type, name);
+        const forward = !!this.o.link?.forwards(record2, type, name);
         const location2 = typeLocation(type);
         if (location2.remote && !forward) {
-          const local = localPathIn(args, "args", record.root);
+          const local = localPathIn(args, "args", record2.root);
           if (local) {
             throw new OpenArtifactError(
               "unsupported",
@@ -55020,10 +56862,10 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             });
           }
         }
-        const fresh = !forward && this.o.link?.renders(record, type, name) ? await this.o.link.freshen(record, type) : null;
+        const fresh = !forward && this.o.link?.renders(record2, type, name) ? await this.o.link.freshen(record2, type) : null;
         const behind = fresh?.note ?? null;
-        if (fresh?.reload && this.o.reopenPage) await this.o.reopenPage(record);
-        else if (!forward) await this.o.openPage(record);
+        if (fresh?.reload && this.o.reopenPage) await this.o.reopenPage(record2);
+        else if (!forward) await this.o.openPage(record2);
         const own = !name.startsWith("open-artifact.");
         const actions = own ? await this.knownActions(type, true) : null;
         const unknown = (names) => new OpenArtifactError("unknown_action", `${type.id} has no action ${name}.`, {
@@ -55039,16 +56881,16 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         if (own && caller2 && effect === "write") this.allow(caller2, "modify", `Artifact call ${name}, which writes`);
         const acting = effect === "write" && this.o.agentActing ? this.o.agentActing : null;
-        acting?.(record.id, "start");
+        acting?.(record2.id, "start");
         try {
-          const out2 = forward ? await this.o.link.call(record, name, args, effect) : await this.o.typeAction(type, record, name, args);
+          const out2 = forward ? await this.o.link.call(record2, name, args, effect) : await this.o.typeAction(type, record2, name, args);
           const result2 = out2 && typeof out2 === "object" && !Array.isArray(out2) ? out2 : { result: out2 };
           if (result2.error && result2.executionStatus === "not_executed") delete result2.executionStatus;
           if (behind) result2.notes = [...Array.isArray(result2.notes) ? result2.notes : [], behind];
           if (own && caller2 && typeof result2.task === "string" && result2.pending === true) {
-            this.o.taskStarted?.({ record, type, task: result2.task, action: name, effect, caller: caller2 });
+            this.o.taskStarted?.({ record: record2, type, task: result2.task, action: name, effect, caller: caller2 });
           }
-          if (own && caller2 && effect === "write") this.o.ownership?.wrote(record.id, caller2);
+          if (own && caller2 && effect === "write") this.o.ownership?.wrote(record2.id, caller2);
           return result2;
         } catch (error) {
           if (name === "open-artifact.db.write" && !forward && !location2.remote && error instanceof OpenArtifactError && error.status === 409 && error.code === "conflict" && error.current !== void 0) {
@@ -55061,17 +56903,17 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           }
           throw error;
         } finally {
-          acting?.(record.id, "end");
+          acting?.(record2.id, "end");
         }
       }
       async callOp(args, caller2) {
-        const record = this.o.store.require(args.url);
+        const record2 = this.o.store.require(args.url);
         if (typeof args.name !== "string" || !ACTION_NAME.test(args.name) || args.name.startsWith("open-artifact.")) {
           throw new OpenArtifactError("invalid_argument", "call needs name, one of the type's actions.", { fix: 'Artifact {action: "read", url} lists them.' });
         }
         const given = args.args ?? {};
         if (!given || typeof given !== "object" || Array.isArray(given)) throw new OpenArtifactError("invalid_argument", "args: an object of the action's arguments.");
-        return this.action(record, args.name, given, void 0, caller2);
+        return this.action(record2, args.name, given, void 0, caller2);
       }
       /**
        * An adopt of an artifact this home has no record of. A take-over prompt names an artifact of the home that made it:
@@ -55090,16 +56932,16 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
       async adopt(args, caller2) {
         if (args.url) {
           const id = artifactIdOf(args.url);
-          const record2 = id ? this.o.store.get(id) ?? this.notHere(args.url) : this.o.store.require(args.url);
+          const record3 = id ? this.o.store.get(id) ?? this.notHere(args.url) : this.o.store.require(args.url);
           const workspace2 = this.workspaceDirectory(caller2);
-          if (workspace2) workspace2.resolve(record2.workspaceDirectory ? this.o.store.authorizedRoot(record2) : record2.root);
-          const owner = record2.owner ? sessionKeyOf(record2.owner) : null;
+          if (workspace2) workspace2.resolve(record3.workspaceDirectory ? this.o.store.authorizedRoot(record3) : record3.root);
+          const owner = record3.owner ? sessionKeyOf(record3.owner) : null;
           if (owner && owner !== sessionKeyOf(caller2)) this.allow(caller2, "remove", "Artifact adopt of another session's artifact");
           else this.allow(caller2, "modify", "Artifact adopt");
-          const next = this.o.store.update(record2.id, {
+          const next = this.o.store.update(record3.id, {
             owner: caller2,
             agentSeenAt: now(),
-            ...workspace2 && !record2.workspaceDirectory ? { workspaceDirectory: workspace2.identity } : {}
+            ...workspace2 && !record3.workspaceDirectory ? { workspaceDirectory: workspace2.identity } : {}
           });
           this.o.handOff?.(next.id, caller2, "adopt");
           const type2 = this.o.types.get(next.type, caller2.workspace ?? void 0);
@@ -55115,7 +56957,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
         if (!args.folder) throw new OpenArtifactError("invalid_argument", "adopt takes url (an artifact) or folder (one to add).");
         const root = this.resolveFolder(args.folder, caller2);
-        if (!existsSync19(root)) throw new OpenArtifactError("not_found", `No folder ${root}.`);
+        if (!existsSync20(root)) throw new OpenArtifactError("not_found", `No folder ${root}.`);
         const known = this.o.store.byRoot(root);
         if (known) return this.adopt({ url: artifactUrl(known.id) }, caller2);
         this.allow(caller2, "create", "Artifact adopt of a folder");
@@ -55127,7 +56969,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           if (marker === null) {
             typeId = this.o.types.list(caller2.workspace).find((t) => t.detect.some((rel) => {
               try {
-                return existsSync19(files2.resolve(rel));
+                return existsSync20(files2.resolve(rel));
               } catch {
                 return false;
               }
@@ -55141,7 +56983,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const title = args.title || contentTitle(files2, type?.titleFrom ?? null) || basename8(root);
         const capabilities = isPageType(type) ? markerCapabilities(files2) : void 0;
         const marked = markerTypeUid(files2);
-        const record = this.o.store.create({
+        const record2 = this.o.store.create({
           root,
           type: typeId,
           typeSource: type?.scope ?? null,
@@ -55154,25 +56996,25 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           project: this.projectFor(caller2),
           ...workspace ? { workspaceDirectory: workspace.identity } : {}
         });
-        const auto = this.o.link?.created?.(record) === true;
+        const auto = this.o.link?.created?.(record2) === true;
         const actions = type ? await this.knownActions(type, false) : null;
         return {
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           root,
-          view_url: this.o.viewUrl(record.id),
+          view_url: this.o.viewUrl(record2.id),
           ...actions?.length ? { actions } : {},
-          ...type ? { instructions: this.instructionsFor(type, record, actions, void 0, caller2), ...this.noticeFields(type) } : {},
+          ...type ? { instructions: this.instructionsFor(type, record2, actions, void 0, caller2), ...this.noticeFields(type) } : {},
           ...auto ? { notes: [autoNote(this.o.link?.autoTarget?.() ?? null)] } : {}
         };
       }
       // ---- ArtifactData ------------------------------------------------------------------------------------------------
       async data(args, caller2) {
-        const record = this.o.store.require(args.url);
+        const record2 = this.o.store.require(args.url);
         if (actionKindOf("ArtifactData", typeof args.action === "string" ? args.action : void 0) !== "read") this.allow(caller2, "modify", `ArtifactData ${String(args.action)}`);
-        const noStore = new OpenArtifactError("unsupported", `${record.type} keeps no document store: write its files with Artifact publish.`);
-        const db = (name, a) => this.action(record, name, a, noStore, caller2);
+        const noStore = new OpenArtifactError("unsupported", `${record2.type} keeps no document store: write its files with Artifact publish.`);
+        const db = (name, a) => this.action(record2, name, a, noStore, caller2);
         const docPath = args.path ?? (args.collection && args.doc_id ? `${args.collection}/${args.doc_id}` : args.collection);
-        const base = caller2.workspace ? resolve22(caller2.workspace) : record.root;
+        const base = caller2.workspace ? resolve22(caller2.workspace) : record2.root;
         const writeOf = (w) => {
           const out2 = {};
           for (const key of DATA_WRITE_KEYS) if (w[key] !== void 0) out2[key] = w[key];
@@ -55183,7 +57025,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           const out2 = await db("open-artifact.db.write", { writes, require_if_match: true });
           const results = Array.isArray(out2.writes) ? out2.writes : [];
           const shaKnown = results.every((r) => r.op === "delete" || typeof r.sha256 === "string");
-          return { url: artifactUrl(record.id), ...out2, ...shaKnown ? {} : { notes: [DATA_NO_SHA_NOTE] } };
+          return { url: artifactUrl(record2.id), ...out2, ...shaKnown ? {} : { notes: [DATA_NO_SHA_NOTE] } };
         };
         switch (args.action) {
           case "get":
@@ -55199,13 +57041,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
             }
             if (args.action === "query") read.query = { where: args.where ?? [], ...args.order_by ? { orderBy: args.order_by } : {} };
             const out2 = await db("open-artifact.db.read", read);
-            this.o.store.update(record.id, { agentSeenAt: now(), updatedAt: record.updatedAt });
+            this.o.store.update(record2.id, { agentSeenAt: now(), updatedAt: record2.updatedAt });
             const notes = [];
             const docs = Array.isArray(out2.docs) ? out2.docs : null;
             if (args.action === "query" && docs && out2.query !== true) notes.push(DATA_QUERY_IGNORED_NOTE);
             if (docs && docs.some((d) => typeof d.sha256 !== "string") || out2.exists === true && typeof out2.sha256 !== "string") notes.push(DATA_NO_SHA_NOTE);
-            const result2 = { url: artifactUrl(record.id), ...out2, ...notes.length ? { notes } : {}, ...this.pageContentFields(record) };
-            return args.out_file ? this.dataToFile(record, result2, args.out_file, base, this.workspaceDirectory(caller2)) : result2;
+            const result2 = { url: artifactUrl(record2.id), ...out2, ...notes.length ? { notes } : {}, ...this.pageContentFields(record2) };
+            return args.out_file ? this.dataToFile(record2, result2, args.out_file, base, this.workspaceDirectory(caller2)) : result2;
           }
           case "set":
           case "update":
@@ -55223,20 +57065,20 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         }
       }
       /** A read's result written to a JSON file: the agent reads it from disk instead of its context. */
-      dataToFile(record, result2, outFile, base, workspace) {
+      dataToFile(record2, result2, outFile, base, workspace) {
         const file = workspace ? workspace.resolve(resolve22(base, outFile)) : resolve22(base, outFile);
-        if (file === record.root || file.startsWith(record.root + sep12)) throw new OpenArtifactError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
+        if (file === record2.root || file.startsWith(record2.root + sep12)) throw new OpenArtifactError("bad_path", "out_file goes outside the artifact folder: a file there would become part of the artifact.");
         mkdirSync8(dirname16(file), { recursive: true });
         const { notes, url: _url, third_party_notice: notice, ...data } = result2;
-        const text3 = `${JSON.stringify(data, null, 2)}
+        const text4 = `${JSON.stringify(data, null, 2)}
 `;
-        writeFileSync10(file, text3);
-        const count3 = Array.isArray(data.docs) ? data.docs.length : Array.isArray(data.documents) ? data.documents.length : data.exists === true ? 1 : 0;
+        writeFileSync10(file, text4);
+        const count4 = Array.isArray(data.docs) ? data.docs.length : Array.isArray(data.documents) ? data.documents.length : data.exists === true ? 1 : 0;
         return {
-          url: artifactUrl(record.id),
+          url: artifactUrl(record2.id),
           out_file: file,
-          bytes: Buffer.byteLength(text3),
-          count: count3,
+          bytes: Buffer.byteLength(text4),
+          count: count4,
           ...typeof data.total === "number" ? { total: data.total } : {},
           ...typeof data.next_cursor === "string" ? { next_cursor: data.next_cursor } : {},
           ...notes ? { notes } : {},
@@ -55251,11 +57093,11 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
           const messages = await this.o.inbox.wait(key, Math.min(Number(args.timeout_ms) || 6e5, MAX_WAIT_MS));
           return messages.length ? { messages: messages.map((m) => m.text) } : { messages: [], timedOut: true };
         }
-        const record = this.o.store.require(args.url);
+        const record2 = this.o.store.require(args.url);
         if (args.action === "reply" || args.action === "resolve" || args.action === "reopen") this.allow(caller2, "reply", `ArtifactComments ${args.action}`);
-        const none = new OpenArtifactError("unsupported", `${record.type} has no comments.`);
-        const comments = (name, a) => this.action(record, name, a, none);
-        const url = artifactUrl(record.id);
+        const none = new OpenArtifactError("unsupported", `${record2.type} has no comments.`);
+        const comments = (name, a) => this.action(record2, name, a, none);
+        const url = artifactUrl(record2.id);
         let tracked = false;
         const allThreads = async () => {
           const out2 = await comments("open-artifact.comments.read", { all: true });
@@ -55266,7 +57108,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const notSent = (thread) => tracked && !thread.agent;
         switch (args.action) {
           case "read": {
-            const labelled = async (p) => ({ ...await p, ...this.pageContentFields(record) });
+            const labelled = async (p) => ({ ...await p, ...this.pageContentFields(record2) });
             const since = args.since !== void 0 && args.since !== "" ? sinceOf(args.since) : null;
             if (!args.thread_id && since === null) return labelled(comments("open-artifact.comments.read", { all: !!args.all }));
             const all = await allThreads();
@@ -55276,7 +57118,7 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
               threads = threads.filter((t) => t.status !== "resolved");
             }
             if (since !== null) threads = threads.filter((t) => lastActivity(t) >= since);
-            return { url, threads, ...this.pageContentFields(record) };
+            return { url, threads, ...this.pageContentFields(record2) };
           }
           case "reply": {
             if (!args.thread_id || !args.text) throw new OpenArtifactError("invalid_argument", "reply needs thread_id and text.");
@@ -55308,13 +57150,13 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
         const records = this.o.store.list();
         for (const p of paths) {
           const abs = resolve22(caller2.workspace ?? "/", p);
-          const record = records.find((a) => abs === a.root || abs.startsWith(a.root + sep12));
-          if (record && !touched.has(record.id)) {
-            touched.add(record.id);
-            this.o.store.update(record.id, { agentSeenAt: now() });
-            if (record.remote || record.autoPublish === "pending") this.o.link?.wrote(record);
-            this.o.ownership?.wrote(record.id, caller2, true);
-            this.o.touched?.(caller2, record.id);
+          const record2 = records.find((a) => abs === a.root || abs.startsWith(a.root + sep12));
+          if (record2 && !touched.has(record2.id)) {
+            touched.add(record2.id);
+            this.o.store.update(record2.id, { agentSeenAt: now() });
+            if (record2.remote || record2.autoPublish === "pending") this.o.link?.wrote(record2);
+            this.o.ownership?.wrote(record2.id, caller2, true);
+            this.o.touched?.(caller2, record2.id);
           }
         }
         return { artifacts: [...touched].map(artifactUrl) };
@@ -55324,9 +57166,9 @@ ${body ?? `(The type ${type.id} has no SKILL.md: ${type.description})`}`;
 });
 
 // packages/server-sdk/src/ws.ts
-import { createHash as createHash10 } from "node:crypto";
+import { createHash as createHash11 } from "node:crypto";
 function acceptKey(key) {
-  return createHash10("sha1").update(key + GUID).digest("base64");
+  return createHash11("sha1").update(key + GUID).digest("base64");
 }
 function acceptWebSocket(request, socket, head, protocol) {
   const key = request.headers["sec-websocket-key"];
@@ -55334,9 +57176,9 @@ function acceptWebSocket(request, socket, head, protocol) {
     socket.end("HTTP/1.1 400 Bad Request\r\n\r\n");
     return null;
   }
-  const asked = String(request.headers["sec-websocket-protocol"] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
+  const asked2 = String(request.headers["sec-websocket-protocol"] ?? "").split(",").map((p) => p.trim()).filter(Boolean);
   const lines = ["HTTP/1.1 101 Switching Protocols", "Upgrade: websocket", "Connection: Upgrade", `Sec-WebSocket-Accept: ${acceptKey(key)}`];
-  if (protocol && asked.includes(protocol)) lines.push(`Sec-WebSocket-Protocol: ${protocol}`);
+  if (protocol && asked2.includes(protocol)) lines.push(`Sec-WebSocket-Protocol: ${protocol}`);
   socket.write(`${lines.join("\r\n")}\r
 \r
 `);
@@ -55423,11 +57265,11 @@ var init_ws = __esm({
             this.fragments.push(payload);
             this.fragmentBytes += payload.length;
             if (fin) {
-              const text3 = Buffer.concat(this.fragments).toString("utf8");
+              const text4 = Buffer.concat(this.fragments).toString("utf8");
               this.fragments = [];
               this.fragmentBytes = 0;
               try {
-                this.handlers.message?.(text3);
+                this.handlers.message?.(text4);
               } catch {
               }
             }
@@ -55458,8 +57300,8 @@ var init_ws = __esm({
         }
       }
       /** Sends a text message. */
-      sendText(text3) {
-        this.frame(1, Buffer.from(text3, "utf8"));
+      sendText(text4) {
+        this.frame(1, Buffer.from(text4, "utf8"));
       }
       /** Sends a close frame with `code` and ends the connection. */
       close(code = 1e3) {
@@ -55502,11 +57344,11 @@ __export(daemon_exports, {
 });
 import { randomBytes as randomBytes15 } from "node:crypto";
 import { EventEmitter as EventEmitter5 } from "node:events";
-import { appendFileSync as appendFileSync4, createReadStream as createReadStream2, existsSync as existsSync20, mkdirSync as mkdirSync9, openSync as openSync4, readFileSync as readFileSync24, readdirSync as readdirSync17, rmSync as rmSync14, statSync as statSync16, watch as watch3, writeFileSync as writeFileSync11, writeSync, closeSync as closeSync4 } from "node:fs";
+import { appendFileSync as appendFileSync4, createReadStream as createReadStream2, existsSync as existsSync21, mkdirSync as mkdirSync9, openSync as openSync4, readFileSync as readFileSync25, readdirSync as readdirSync18, rmSync as rmSync14, statSync as statSync17, watch as watch4, writeFileSync as writeFileSync11, writeSync, closeSync as closeSync4 } from "node:fs";
 import { cp as cp3 } from "node:fs/promises";
 import { createServer as createServer2 } from "node:http";
 import { userInfo } from "node:os";
-import { basename as basename9, dirname as dirname17, extname as extname4, isAbsolute as isAbsolute12, join as join40, resolve as resolve23, sep as sep13 } from "node:path";
+import { basename as basename9, dirname as dirname17, extname as extname4, isAbsolute as isAbsolute12, join as join41, resolve as resolve23, sep as sep13 } from "node:path";
 import { Readable } from "node:stream";
 import { fileURLToPath as fileURLToPath5 } from "node:url";
 function defaultUiDir(name) {
@@ -55521,7 +57363,7 @@ function hasContent(root, rel = "", depth = 0) {
   if (depth > 4) return false;
   let entries;
   try {
-    entries = readdirSync17(join40(root, rel), { withFileTypes: true });
+    entries = readdirSync18(join41(root, rel), { withFileTypes: true });
   } catch {
     return false;
   }
@@ -55534,14 +57376,14 @@ function hasContent(root, rel = "", depth = 0) {
   return false;
 }
 function sendJson(res, status, body, headers = {}) {
-  const text3 = JSON.stringify(body);
+  const text4 = JSON.stringify(body);
   res.writeHead(status, {
     "Content-Type": "application/json; charset=utf-8",
     "Cache-Control": "no-store",
-    "Content-Length": Buffer.byteLength(text3),
+    "Content-Length": Buffer.byteLength(text4),
     ...headers
   });
-  res.end(text3);
+  res.end(text4);
 }
 function sendHtml(res, html, contentSecurityPolicy = null) {
   res.writeHead(200, {
@@ -55623,14 +57465,14 @@ function listenOn(server, port, host) {
     server.listen(port, host);
   });
 }
-function takeOverPrompt(record, typeTitle) {
-  const url = artifactUrl(record.id);
-  return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer. ${TAKE_OVER_OTHER_HOME}`;
+function takeOverPrompt(record2, typeTitle) {
+  const url = artifactUrl(record2.id);
+  return `Take over artifact ${url} (${typeTitle} "${record2.title}", folder ${record2.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions, then build it as they say. What goes in it is what this message asks for; if neither this message nor the title says, ask the person in one short question what it should be, and build it once they answer. ${TAKE_OVER_OTHER_HOME}`;
 }
-function handOverPrompt(record, typeTitle, empty2) {
-  if (empty2) return takeOverPrompt(record, typeTitle);
-  const url = artifactUrl(record.id);
-  return `Take over artifact ${url} (${typeTitle} "${record.title}", folder ${record.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions and the messages sent from its page, then read it before you change it. ${TAKE_OVER_OTHER_HOME}`;
+function handOverPrompt(record2, typeTitle, empty2) {
+  if (empty2) return takeOverPrompt(record2, typeTitle);
+  const url = artifactUrl(record2.id);
+  return `Take over artifact ${url} (${typeTitle} "${record2.title}", folder ${record2.root}): call Artifact {action: "adopt", url: "${url}"} for the type's instructions and the messages sent from its page, then read it before you change it. ${TAKE_OVER_OTHER_HOME}`;
 }
 function turnKeysOf(session) {
   return [sessionKeyOf(session), sessionKeyOf({ harness: session.harness, session: null, workspace: session.workspace })];
@@ -55653,10 +57495,12 @@ var init_daemon2 = __esm({
     init_inbox();
     init_requests();
     init_link2();
+    init_web_share();
     init_mcp2();
     init_nudge();
     init_harness_profiles();
     init_session_starter();
+    init_host_starters();
     init_ownership();
     init_paths();
     init_servers();
@@ -55736,7 +57580,7 @@ var init_daemon2 = __esm({
     restrictedStatic = (type) => !!type && !type.trusted && type.entry?.kind === "static";
     langOf = (req) => String(req?.headers["accept-language"] ?? "").split(",")[0].split(";")[0].trim() || void 0;
     isLoopback = (address) => address === "127.0.0.1" || address === "::1" || address === "::ffff:127.0.0.1";
-    escapeHtml = (text3) => text3.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+    escapeHtml = (text4) => text4.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
     scriptJson = (value) => JSON.stringify(value).replace(/</g, "\\u003c").replace(/\u2028/g, "\\u2028").replace(/\u2029/g, "\\u2029");
     FALLBACK_SHELL = `<!doctype html>
 <html lang="en">
@@ -55811,6 +57655,8 @@ var init_daemon2 = __esm({
       harnesses;
       /** Cloud remotes and the sync of what is published to them. */
       link;
+      /** Sharing artifacts to the web (the share service): the person's, never an agent tool's. */
+      webShare;
       /** Live data of published dashboards: the snapshots this computer takes for their hosts. */
       data;
       /** The runtimes on this computer and updates (`runtime.ts`). */
@@ -55823,6 +57669,8 @@ var init_daemon2 = __esm({
       harnessSources;
       /** MCP clients that declared `sampling`, and their streams (`GET /mcp`). */
       mcpSampling = new McpSampling();
+      /** The agents of Paseo and Orca that can start a session for an artifact (`host:<host>:<agent>`, host-starters.ts). */
+      hostStarters;
       /** Tool calls running now (a runtime switch waits for none). */
       toolCalls = 0;
       shellDir;
@@ -55881,6 +57729,7 @@ var init_daemon2 = __esm({
           mcp: () => this.mcpSampling.samplers(),
           ...options.harnessCli ? { cli: options.harnessCli } : {}
         });
+        this.hostStarters = options.hostStarters ?? new HostStarters({ log });
         this.models = new ModelService({
           harnesses: this.harnessSources,
           emit: (event) => this.libraryEvent(event),
@@ -55951,7 +57800,7 @@ var init_daemon2 = __esm({
           stage: (id, request) => this.wake.stage(id, request),
           fromSite: (id, items, name) => this.requests.from(id, items, name),
           sentFrom: (name) => this.requests.sentFrom(name),
-          archive: (record) => this.archiveBytes(record),
+          archive: (record2) => this.archiveBytes(record2),
           browse,
           log,
           version: VERSION5,
@@ -55960,29 +57809,40 @@ var init_daemon2 = __esm({
             this.settings = loadSettings(this.preset);
           },
           insecureHttp: () => this.preset.insecureHttp === true,
-          localOnly: (record) => siteRefusal(this.types.get(record.type, record.owner?.workspace ?? void 0)),
-          needsPages: (record) => isBuiltinPage(this.types.get(record.type, record.owner?.workspace ?? void 0)),
-          siteType: (record) => {
-            const type = this.types.get(record.type, record.owner?.workspace ?? void 0);
+          localOnly: (record2) => siteRefusal(this.types.get(record2.type, record2.owner?.workspace ?? void 0)),
+          needsPages: (record2) => isBuiltinPage(this.types.get(record2.type, record2.owner?.workspace ?? void 0)),
+          siteType: (record2) => {
+            const type = this.types.get(record2.type, record2.owner?.workspace ?? void 0);
             return type && isSiteKindType(type) ? type : null;
           },
           packType: (type, workspace) => packTypeBytes(type.dir, { settings: this.settings, registry: this.types, workspace: workspace ?? this.settings.homeWorkspace }),
           data: {
             published: (id) => this.data.published(id),
             requested: (id, queries) => void this.data.refresh(id, { ...queries ? { queries } : {}, reason: "asked from the host" }),
-            unpublished: (record) => void this.data.unpublished(record)
+            unpublished: (record2) => void this.data.unpublished(record2)
           }
+        });
+        this.webShare = new WebShareHub({
+          store: this.store,
+          settings: () => this.settings,
+          version: VERSION5,
+          browse,
+          log,
+          emit: (event) => this.libraryEvent(event),
+          preview: (record2) => this.sharePreview(record2),
+          ...Number(process.env.OPEN_ARTIFACT_SHARE_AUTO_MS) > 0 ? { autoDelayMs: Number(process.env.OPEN_ARTIFACT_SHARE_AUTO_MS) } : {},
+          ...Number(process.env.OPEN_ARTIFACT_SHARE_AUTO_MIN_MS) >= 0 && process.env.OPEN_ARTIFACT_SHARE_AUTO_MIN_MS ? { autoMinIntervalMs: Number(process.env.OPEN_ARTIFACT_SHARE_AUTO_MIN_MS) } : {}
         });
         this.data = new DataRefresher({
           store: this.store,
           settings: () => this.settings,
-          run: async (record, args) => {
-            const type = this.typeOf(record);
-            if (!type) throw new OpenArtifactError("not_found", `The type ${record.type} is not installed.`);
-            return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(DATA_REFRESH_ACTION)}`, { id: record.id, root: this.store.authorizedRoot(record), args }, void 0, DATA_REFRESH_MS);
+          run: async (record2, args) => {
+            const type = this.typeOf(record2);
+            if (!type) throw new OpenArtifactError("not_found", `The type ${record2.type} is not installed.`);
+            return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(DATA_REFRESH_ACTION)}`, { id: record2.id, root: this.store.authorizedRoot(record2), args }, void 0, DATA_REFRESH_MS);
           },
           sync: (id) => this.link.syncNow(id),
-          owner: (record) => this.link.ownerName(record),
+          owner: (record2) => this.link.ownerName(record2),
           log
         });
         this.tools = new Tools({
@@ -55994,17 +57854,17 @@ var init_daemon2 = __esm({
           workspaceFoldersOnly: options.workspaceFoldersOnly === true,
           viewUrl: (id) => this.viewUrl(id),
           // The library page, or the home page when this build has none.
-          homeUrl: () => `${this.origin}${existsSync20(join40(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
-          openPage: (record) => this.openPage(record),
-          reopenPage: (record) => this.reopenPage(record),
+          homeUrl: () => `${this.origin}${existsSync21(join41(this.homeDir, "library", "index.html")) ? LIBRARY_PATH : "/"}`,
+          openPage: (record2) => this.openPage(record2),
+          reopenPage: (record2) => this.reopenPage(record2),
           reach: (type) => this.servers.reach(type),
-          typeAction: (type, record, name, args) => this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(name)}`, { id: record.id, root: this.store.authorizedRoot(record), args }, void 0, ACTION_CALL_MS),
+          typeAction: (type, record2, name, args) => this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}${encodeURIComponent(name)}`, { id: record2.id, root: this.store.authorizedRoot(record2), args }, void 0, ACTION_CALL_MS),
           typeActions: (type, options2) => this.servers.actions(type, options2),
-          shareOf: (record) => this.shareOf(record),
+          shareOf: (record2) => this.shareOf(record2),
           log,
-          taskStarted: ({ record, type, task, action, effect, caller: caller2 }) => this.taskStarted(type.id, task, { artifactId: record.id, action, caller: caller2, write: effect === "write", at: Date.now() }),
+          taskStarted: ({ record: record2, type, task, action, effect, caller: caller2 }) => this.taskStarted(type.id, task, { artifactId: record2.id, action, caller: caller2, write: effect === "write", at: Date.now() }),
           agentActing: (id, phase) => this.agentActing(id, phase),
-          openAfterFirstWrite: (record, caller2) => this.openAfterFirstWrite(record, caller2),
+          openAfterFirstWrite: (record2, caller2) => this.openAfterFirstWrite(record2, caller2),
           cancelOpenAfterFirstWrite: (id) => this.pendingOpens.get(id)?.(),
           link: this.link,
           ownership: new Ownership({
@@ -56064,14 +57924,15 @@ var init_daemon2 = __esm({
         this.harnesses.on("changed", () => void this.harnessSources.all());
         this.harnesses.on("changed", () => this.pageMcp.hostsChanged());
         this.configureEmbedding();
-        this.store.on("changed", (record) => {
-          if (record.removed) {
-            this.closePage(record);
-            if (this.models.forget(record.id)) this.log(`sample: forgot the model permissions of the deleted artifact ${record.id}`);
-            this.pageMcp.forget(record.id);
-            this.requests.forget(record.id);
-          }
-          this.broadcast({ type: "artifacts/changed", id: record.id, ...record.removed ? { removed: true } : {} });
+        this.store.on("changed", (record2) => {
+          if (record2.removed) {
+            this.closePage(record2);
+            if (this.models.forget(record2.id)) this.log(`sample: forgot the model permissions of the deleted artifact ${record2.id}`);
+            this.pageMcp.forget(record2.id);
+            this.requests.forget(record2.id);
+            this.webShare.removed(record2.id);
+          } else this.webShare?.recordChanged(record2);
+          this.broadcast({ type: "artifacts/changed", id: record2.id, ...record2.removed ? { removed: true } : {} });
         });
         this.types.on("changed", () => {
           this.servers.typesChanged(
@@ -56091,13 +57952,13 @@ var init_daemon2 = __esm({
       }
       /** Appends a line to the daemon log (and stderr with `OPEN_ARTIFACT_LOG_STDERR=1`). */
       log(line) {
-        const text3 = `[${(/* @__PURE__ */ new Date()).toISOString()}] ${line}
+        const text4 = `[${(/* @__PURE__ */ new Date()).toISOString()}] ${line}
 `;
         try {
-          appendFileSync4(this.logFile, text3);
+          appendFileSync4(this.logFile, text4);
         } catch {
         }
-        if (!this.quiet && process.env.OPEN_ARTIFACT_LOG_STDERR === "1") process.stderr.write(text3);
+        if (!this.quiet && process.env.OPEN_ARTIFACT_LOG_STDERR === "1") process.stderr.write(text4);
       }
       /** The daemon's base URL. */
       get origin() {
@@ -56122,26 +57983,26 @@ var init_daemon2 = __esm({
         this.harnesses.embed.setArtifacts({
           hosts: () => this.hosts,
           artifact: (id) => {
-            const record = this.store.get(id);
-            return record ? { title: record.title, view_url: this.viewUrl(id) } : null;
+            const record2 = this.store.get(id);
+            return record2 ? { title: record2.title, view_url: this.viewUrl(id) } : null;
           }
         });
         this.harnesses.embed.setRemoteOf((id) => {
-          const record = this.store.get(id);
-          return record ? remoteOf(this.typeOf(record), this.pages.get(id)?.page) : null;
+          const record2 = this.store.get(id);
+          return record2 ? remoteOf(this.typeOf(record2), this.pages.get(id)?.page) : null;
         });
         this.harnesses.contexts.configure({
           record: (url) => this.store.require(url),
           // The agent's way to the type's `context` action: its host for a published artifact, else its server.
           context: async (view2) => {
-            const record = this.store.require(view2.id);
-            const type = this.typeOf(record);
+            const record2 = this.store.require(view2.id);
+            const type = this.typeOf(record2);
             if (!type?.entry || type.entry.kind === "static" || !type.entry.actions) return null;
-            if (this.link.forwards(record, type, "context")) return this.link.call(record, "context", {}, "read");
+            if (this.link.forwards(record2, type, "context")) return this.link.call(record2, "context", {}, "read");
             const actions = await this.servers.actions(type, { start: true });
             if (!actions?.some((a) => a.name === "context")) return null;
-            await this.openPage(record);
-            return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}context`, { id: record.id, root: this.store.authorizedRoot(record), args: {} }, void 0, ACTION_CALL_MS);
+            await this.openPage(record2);
+            return this.servers.call(type, "POST", `${TYPE_SERVER_ROUTES.actions}context`, { id: record2.id, root: this.store.authorizedRoot(record2), args: {} }, void 0, ACTION_CALL_MS);
           }
         });
       }
@@ -56196,17 +58057,17 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        */
       queuePageWake(id, item) {
         if (!("request" in item) || item.request.userText === void 0) return this.wake.queue(id, item);
-        const record = this.store.get(id);
-        const type = record ? this.typeOf(record) : null;
+        const record2 = this.store.get(id);
+        const type = record2 ? this.typeOf(record2) : null;
         if (type && type.trusted && !typeLocation(type).remote) return this.wake.queue(id, item);
         const { userText: _dropped, ...request } = item.request;
         return this.wake.queue(id, { request });
       }
-      typeOf(record) {
-        return this.types.get(record.type, record.owner?.workspace ?? void 0);
+      typeOf(record2) {
+        return this.types.get(record2.type, record2.owner?.workspace ?? void 0);
       }
-      agentNameOf(record) {
-        return this.harnesses.agentNameOf(record.owner?.harness);
+      agentNameOf(record2) {
+        return this.harnesses.agentNameOf(record2.owner?.harness);
       }
       /** Listens, takes the lock and writes `daemon.json`. */
       async start() {
@@ -56217,7 +58078,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
           writeSync(fd, String(process.pid));
           closeSync4(fd);
         } catch {
-          const other = Number(readFileSync24(lock, "utf8"));
+          const other = Number(readFileSync25(lock, "utf8"));
           let alive3 = false;
           try {
             process.kill(other, 0);
@@ -56256,24 +58117,25 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         }
         void this.remountShared();
         this.link.start(this.preset);
+        this.webShare.start();
         this.data.start();
         return this;
       }
       /** The library and startup use the same checked sharing record as the editor. */
-      sharedOnLan(record) {
+      sharedOnLan(record2) {
         try {
-          return readSharingState(new WorkspaceDirectory(this.store.authorizedRoot(record)))?.lan === true;
+          return readSharingState(new WorkspaceDirectory(this.store.authorizedRoot(record2)))?.lan === true;
         } catch {
           return false;
         }
       }
       async remountShared() {
-        for (const record of this.store.list()) {
-          if (!this.sharedOnLan(record)) continue;
+        for (const record2 of this.store.list()) {
+          if (!this.sharedOnLan(record2)) continue;
           try {
-            await this.openPage(record);
+            await this.openPage(record2);
           } catch (error) {
-            this.log(`sharing: could not open ${record.id} again: ${error?.message ?? error}`);
+            this.log(`sharing: could not open ${record2.id} again: ${error?.message ?? error}`);
           }
         }
       }
@@ -56298,14 +58160,14 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         }
         this.tasks.delete(key);
         if (started.write) this.agentActing(started.artifactId, "end");
-        const record = this.store.get(started.artifactId);
-        if (!record) return;
-        const message4 = taskMessage(
-          record,
+        const record2 = this.store.get(started.artifactId);
+        if (!record2) return;
+        const message5 = taskMessage(
+          record2,
           { task: body.task, action: started.action, ...body.error !== void 0 && body.error !== null ? { error: body.error } : { result: body.result ?? null } },
-          { viewUrl: this.viewUrl(record.id) }
+          { viewUrl: this.viewUrl(record2.id) }
         );
-        void this.wake.send(started.caller, { artifact: artifactUrl(record.id), artifactId: record.id, text: message4.text, source: message4.source }).catch((error) => this.log(`task ${body.task} of ${record.id}: delivery failed: ${error?.message ?? error}`));
+        void this.wake.send(started.caller, { artifact: artifactUrl(record2.id), artifactId: record2.id, text: message5.text, source: message5.source }).catch((error) => this.log(`task ${body.task} of ${record2.id}: delivery failed: ${error?.message ?? error}`));
       }
       /** The agent's write action on an artifact starts or answers. */
       agentActing(id, phase) {
@@ -56332,13 +58194,13 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
               return null;
             }
           },
-          typeVersion: (record) => this.typeOf(record)?.version ?? null,
-          setRelease: (record, release) => {
-            this.store.update(record.id, { typeRelease: release, updatedAt: record.updatedAt });
-            writeMarkerRelease(record, release);
+          typeVersion: (record2) => this.typeOf(record2)?.version ?? null,
+          setRelease: (record2, release) => {
+            this.store.update(record2.id, { typeRelease: release, updatedAt: record2.updatedAt });
+            writeMarkerRelease(record2, release);
           },
-          typeMismatch: (record) => {
-            const refusal = typeMismatch(record, this.typeOf(record));
+          typeMismatch: (record2) => {
+            const refusal = typeMismatch(record2, this.typeOf(record2));
             return refusal ? { code: refusal.code, message: refusal.message, ...refusal.fix ? { fix: refusal.fix } : {} } : null;
           }
         });
@@ -56367,10 +58229,10 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
        * and has settled, shows the page in the caller's app. `false` when that
        * app cannot show pages.
        */
-      openAfterFirstWrite(record, caller2) {
+      openAfterFirstWrite(record2, caller2) {
         if (!this.harnesses.canShow(caller2)) return false;
-        this.pendingOpens.get(record.id)?.();
-        const id = record.id;
+        this.pendingOpens.get(record2.id)?.();
+        const id = record2.id;
         const started = Date.now();
         let settle;
         const poll = setInterval(() => {
@@ -56394,11 +58256,11 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       }
       /** Opens the page and asks the caller's app to show it. */
       async openFor(id, caller2) {
-        const record = this.store.get(id);
-        if (!record) return;
+        const record2 = this.store.get(id);
+        if (!record2) return;
         try {
-          await this.openPage(record);
-          const shown = await this.harnesses.show(caller2, { url: artifactUrl(id), view_url: this.viewUrl(id), title: record.title });
+          await this.openPage(record2);
+          const shown = await this.harnesses.show(caller2, { url: artifactUrl(id), view_url: this.viewUrl(id), title: record2.title });
           this.log(`opened ${id} after the first write${shown === "browser" ? " in the browser" : shown === "desktop" ? " in Open Artifact Desktop" : shown ? "" : ": the app did not show it"}`);
         } catch (error) {
           this.log(`opening ${id} after the first write failed: ${error?.message ?? error}`);
@@ -56423,7 +58285,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         this.runtime.tick(now2);
         if (this.closed) return;
         if (!this.idleMs) return;
-        const busy = this.harnesses.connections.size > 0 || this.mcpSampling.busy() || this.pages.size > 0 || this.eventClients.size > 0 || this.typeEventClients.size > 0 || this.link.busy();
+        const busy = this.harnesses.connections.size > 0 || this.mcpSampling.busy() || this.pages.size > 0 || this.eventClients.size > 0 || this.typeEventClients.size > 0 || this.link.busy() || this.webShare.busy();
         if (busy) this.lastActivity = Date.now();
         else if (Date.now() - this.lastActivity > this.idleMs) {
           this.close("idle");
@@ -56450,6 +58312,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         for (const id of [...this.watchers.keys()]) this.unwatch(id);
         for (const stop of [...this.pendingOpens.values()]) stop();
         this.link.close();
+        this.webShare.close();
         this.data.close();
         for (const client of this.typeEventClients) client.res.end();
         this.harnesses.close();
@@ -56463,7 +58326,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         const state = readJson(files.daemon(), null);
         if (state?.pid === process.pid) rmSync14(files.daemon(), { force: true });
         try {
-          if (Number(readFileSync24(files.lock(), "utf8")) === process.pid) rmSync14(files.lock(), { force: true });
+          if (Number(readFileSync25(files.lock(), "utf8")) === process.pid) rmSync14(files.lock(), { force: true });
         } catch {
         }
         this.log(`daemon ${VERSION5} stopped (${reason})`);
@@ -56484,7 +58347,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       /**
        * Sends an event to the Library event streams only: the Shells and the home page, not adapters or type servers. A
        * page's model use (`grant/ask`, `grant/answered`, `sample/used`) goes this way: the question is the person's to
-       * answer, so it is not handed to the agent apps.
+       * answer, so it is not handed to the agent apps. So is where an upload to the share service stands (`webshare/*`).
        */
       libraryEvent(event) {
         const line = `data: ${JSON.stringify(event)}
@@ -56504,6 +58367,7 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       }
       /** Sends an event to the Library event streams, subscribed adapters and type servers. */
       broadcast(event) {
+        if (event.type === "artifacts/changed" && event.paths?.length) this.webShare?.touched(event.id);
         const line = `data: ${JSON.stringify(event)}
 
 `;
@@ -56548,9 +58412,35 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       async startByProfile(harness, app, request) {
         const out2 = await startProfileSession(harness, request, { log: (line) => this.log(line) });
         if (out2.started) return { harness, result: { started: true, ...out2.session ? { session: out2.session } : {} } };
-        if (out2.reason === "invalid_model") throw new OpenArtifactError("invalid_argument", `${app}: ${out2.message}.`);
+        if (out2.reason === "invalid_model") {
+          throw new OpenArtifactError("invalid_argument", `${request.model} is not a model ${app} offers here.`, {
+            fix: `Pick a model ${LIBRARY_ROUTES.sessionModels}?adapter=${PROFILE_STARTER_PREFIX}${harness} lists, or leave it out: the session then runs on the app's default.`
+          });
+        }
         if (out2.reason === "unavailable") {
           throw new OpenArtifactError("unavailable", `${app} cannot start a session now: ${out2.message}.`, { fix: `Open ${app} and try again.`, status: 502 });
+        }
+        throw new OpenArtifactError("unavailable", `${app} could not start a session: ${out2.message}`, {
+          fix: "Look in the app: a session that did start takes the artifact over by itself. Otherwise try again.",
+          status: 502
+        });
+      }
+      /**
+       * Starts a session of an agent of an app that hosts several (`host:<host>:<agent>`), for `artifacts.start`, in the
+       * project the artifact was made for when that folder is there, else in the artifact's own folder. The host does not
+       * say the new session's id: the session takes the artifact over itself, as its first message says.
+       */
+      async startByHost(id, harness, app, record2, request) {
+        const project = record2.project && statSync17(record2.project, { throwIfNoEntry: false })?.isDirectory() ? record2.project : null;
+        const out2 = await this.hostStarters.start(id, { ...request, cwd: project ?? record2.root, title: record2.title });
+        if (out2.started) return { harness, result: { started: true } };
+        if (out2.reason === "invalid_model") {
+          throw new OpenArtifactError("invalid_argument", `${app}: ${out2.message}.`, {
+            fix: `Pick a model ${LIBRARY_ROUTES.sessionModels}?adapter=${id} lists, and one of its efforts, or leave both out: the session then runs on the app's default.`
+          });
+        }
+        if (out2.reason === "unavailable") {
+          throw new OpenArtifactError("unavailable", `${app} cannot start a session now: ${out2.message}.`, { fix: `Open ${app.split(" · ")[0]} and try again.`, status: 502 });
         }
         throw new OpenArtifactError("unavailable", `${app} could not start a session: ${out2.message}`, {
           fix: "Look in the app: a session that did start takes the artifact over by itself. Otherwise try again.",
@@ -56575,8 +58465,8 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
         };
         if (!this.hasToken(req)) return `a page of this daemon in this computer's browser (the Shell), route ${route}`;
         const agent = header2("x-open-artifact-agent");
-        const who = header2("x-open-artifact-client") === "cli" ? "the open-artifact command line" : "a process holding the daemon token that did not say what it is";
-        return `${who}${agent ? ` inside the agent session ${agent}` : ""}, route ${route}`;
+        const who2 = header2("x-open-artifact-client") === "cli" ? "the open-artifact command line" : "a process holding the daemon token that did not say what it is";
+        return `${who2}${agent ? ` inside the agent session ${agent}` : ""}, route ${route}`;
       }
       hasToken(req) {
         return String(req.headers.authorization ?? "") === `Bearer ${this.token}`;
@@ -56644,10 +58534,10 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       sendFile(req, res, file, cache) {
         let stat3;
         try {
-          stat3 = statSync16(file);
+          stat3 = statSync17(file);
           if (stat3.isDirectory()) {
-            file = join40(file, "index.html");
-            stat3 = statSync16(file);
+            file = join41(file, "index.html");
+            stat3 = statSync17(file);
           }
         } catch {
           return this.notFound(req, res);
@@ -56670,13 +58560,13 @@ data: ${JSON.stringify({ view: view2, key: claimed.key, session: claimed.session
       homePage(req, res) {
         req.resume();
         try {
-          sendHtml(res, readFileSync24(join40(this.homeDir, "index.html"), "utf8"));
+          sendHtml(res, readFileSync25(join41(this.homeDir, "index.html"), "utf8"));
           return;
         } catch {
         }
-        const rows = this.store.list().map((record) => {
-          const type = this.typeOf(record);
-          return `<li><a href="/a/${encodeURIComponent(record.id)}">${escapeHtml(record.title)}</a> <span>${escapeHtml(type?.title ?? record.type)}</span></li>`;
+        const rows = this.store.list().map((record2) => {
+          const type = this.typeOf(record2);
+          return `<li><a href="/a/${encodeURIComponent(record2.id)}">${escapeHtml(record2.title)}</a> <span>${escapeHtml(type?.title ?? record2.type)}</span></li>`;
         }).join("\n");
         sendHtml(
           res,
@@ -56696,37 +58586,39 @@ ${rows}
         );
       }
       /** What the Shell's boot says before the page is opened: everything but `page`, `pageUrl`, `pageKind` and `problem`. */
-      bootOf(record) {
-        const type = this.typeOf(record);
-        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync20(join40(record.root, rel)));
-        const typeTitle = type?.title ?? record.type;
+      bootOf(record2) {
+        const type = this.typeOf(record2);
+        const empty2 = !!type?.detect.length && !type.detect.some((rel) => existsSync21(join41(record2.root, rel)));
+        const typeTitle = type?.title ?? record2.type;
         return {
-          id: record.id,
-          url: artifactUrl(record.id),
-          title: record.title,
-          type: record.type,
+          id: record2.id,
+          url: artifactUrl(record2.id),
+          title: record2.title,
+          type: record2.type,
           typeTitle,
-          root: record.root,
+          root: record2.root,
           page: null,
           pageUrl: null,
           pageKind: null,
           problem: null,
           empty: empty2,
-          prompt: empty2 ? takeOverPrompt(record, typeTitle) : null,
-          owner: record.owner ? { harness: record.owner.harness, key: sessionKeyOf(record.owner) } : null,
-          agentName: this.agentNameOf(record),
+          prompt: empty2 ? takeOverPrompt(record2, typeTitle) : null,
+          owner: record2.owner ? { harness: record2.owner.harness, key: sessionKeyOf(record2.owner) } : null,
+          agentName: this.agentNameOf(record2),
           userName: safeUserName(),
           version: VERSION5,
           // Written by a newer type release: the page opens view-only and the Shell says how to update.
-          ...releaseView(record, type?.version ?? null),
+          ...releaseView(record2, type?.version ?? null),
           // A restricted static type's page is framed by the Shell itself: the Shell sandboxes it (frame-host does that
           // for a frame type's page, inside its own page).
           ...restrictedStatic(type) ? { sandbox: RESTRICTED_FRAME_SANDBOX } : {},
           // The models panel is named for connectors too once the page declares one or has a connector permission.
-          ...declaredMcpServers(record.capabilities ?? null).length || Object.keys(this.models.grants.read().artifacts?.[record.id]?.mcp ?? {}).length ? { connectors: true } : {},
+          ...declaredMcpServers(record2.capabilities ?? null).length || Object.keys(this.models.grants.read().artifacts?.[record2.id]?.mcp ?? {}).length ? { connectors: true } : {},
           // A browser on another device reaches the daemon as the owner too (a forwarded port, a proxy): the Shell tells
           // from this whether a file saved in this computer's Downloads folder would be out of the person's reach.
-          computer: shellComputer(process.platform, process.env)
+          computer: shellComputer(process.platform, process.env),
+          // The Share panel offers "Anyone with the link" (the share service): this daemon can (`webshare.*`).
+          webShare: true
         };
       }
       /**
@@ -56734,30 +58626,30 @@ ${rows}
        * never started twice. With `reuse`, one that settled less than {@link BOOT_REUSE_MS} ago is taken too, once: the
        * boot request that follows the page that started it (so a failure is not kept past that pair, and a reload retries).
        */
-      openForShell(record, req, reuse) {
-        const have = this.shellOpens.get(record.id);
+      openForShell(record2, req, reuse) {
+        const have = this.shellOpens.get(record2.id);
         if (have && have.at === null) {
           if (reuse) have.taken = true;
           return have.done;
         }
         if (have && reuse && !have.taken && Date.now() - have.at < BOOT_REUSE_MS) {
-          this.shellOpens.delete(record.id);
+          this.shellOpens.delete(record2.id);
           return have.done;
         }
         const context2 = { lang: langOf(req), ...req?.headers.host ? { shell: `http://${req.headers.host}` } : {} };
         const opening = {
           at: null,
           taken: false,
-          done: this.openPage(record, context2).then(
+          done: this.openPage(record2, context2).then(
             (page) => ({ page, problem: null }),
             (error) => ({ page: null, problem: error?.message ?? String(error) })
           )
         };
-        this.shellOpens.set(record.id, opening);
+        this.shellOpens.set(record2.id, opening);
         void opening.done.then(() => {
           opening.at = Date.now();
           const forget = () => {
-            if (this.shellOpens.get(record.id) === opening) this.shellOpens.delete(record.id);
+            if (this.shellOpens.get(record2.id) === opening) this.shellOpens.delete(record2.id);
           };
           if (opening.taken) forget();
           else setTimeout(forget, BOOT_REUSE_MS).unref();
@@ -56768,10 +58660,10 @@ ${rows}
        * The finished boot object of the Shell for one artifact (never `pending`): waits for its page to open.
        * With `reuse`, takes the open the Shell's page started a moment ago ({@link openForShell}).
        */
-      async shellBoot(record, req, options = {}) {
-        const boot = this.bootOf(record);
+      async shellBoot(record2, req, options = {}) {
+        const boot = this.bootOf(record2);
         if (boot.empty) return boot;
-        const opened = await this.openForShell(record, req, options.reuse ?? false);
+        const opened = await this.openForShell(record2, req, options.reuse ?? false);
         return { ...boot, page: opened.page?.page ?? null, pageUrl: opened.page?.page_url ?? null, pageKind: opened.page?.kind ?? null, problem: opened.problem };
       }
       /**
@@ -56790,45 +58682,45 @@ ${rows}
           res.writeHead(302, { Location: found2.remote.url, "Cache-Control": "no-store" }).end();
           return;
         }
-        const record = this.touchOpened(found2);
-        this.shellsServed.add(record.id);
+        const record2 = this.touchOpened(found2);
+        this.shellsServed.add(record2.id);
         let template = null;
         try {
-          template = readFileSync24(join40(this.shellDir, "index.html"), "utf8");
+          template = readFileSync25(join41(this.shellDir, "index.html"), "utf8");
         } catch {
         }
         let boot;
-        if (template === null) boot = await this.shellBoot(record, req);
+        if (template === null) boot = await this.shellBoot(record2, req);
         else {
-          boot = this.bootOf(record);
+          boot = this.bootOf(record2);
           if (!boot.empty) {
-            void this.openForShell(record, req, false);
+            void this.openForShell(record2, req, false);
             boot = { ...boot, pending: true };
           }
         }
-        const policy = restrictedStatic(this.typeOf(record)) ? `frame-src http://*.frame.localhost:${this.port}` : null;
+        const policy = restrictedStatic(this.typeOf(record2)) ? `frame-src http://*.frame.localhost:${this.port}` : null;
         sendHtml(res, (template ?? FALLBACK_SHELL).replace(BOOT_PLACEHOLDER, () => scriptJson(boot)), policy);
       }
       // ---- library helpers ---------------------------------------------------------------------------------------------
       /** Opened in the Shell or from a list: when (the record's `updatedAt` stays). */
-      touchOpened(record) {
+      touchOpened(record2) {
         try {
-          return this.store.update(record.id, { openedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedAt: record.updatedAt });
+          return this.store.update(record2.id, { openedAt: (/* @__PURE__ */ new Date()).toISOString(), updatedAt: record2.updatedAt });
         } catch {
-          return record;
+          return record2;
         }
       }
       /** The newest change in the artifact's folder; a bounded walk, kept for 5 s. */
-      contentAt(record) {
+      contentAt(record2) {
         const now2 = Date.now();
-        const have = this.contentStamps.get(record.root);
+        const have = this.contentStamps.get(record2.root);
         if (have && now2 - have.at < 5e3) return have.value;
         let newest = 0;
         let seen = 0;
         const walk3 = (dir, rel, depth) => {
           let entries;
           try {
-            entries = readdirSync17(dir, { withFileTypes: true });
+            entries = readdirSync18(dir, { withFileTypes: true });
           } catch {
             return;
           }
@@ -56836,20 +58728,20 @@ ${rows}
             if (seen++ > 4e3) return;
             const path4 = rel ? `${rel}/${entry2.name}` : entry2.name;
             if (!isContentPath(path4) || entry2.name === "node_modules" || entry2.name === "exports") continue;
-            const full = join40(dir, entry2.name);
+            const full = join41(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 5) walk3(full, path4, depth + 1);
             } else {
               try {
-                newest = Math.max(newest, statSync16(full).mtimeMs);
+                newest = Math.max(newest, statSync17(full).mtimeMs);
               } catch {
               }
             }
           }
         };
-        walk3(record.root, "", 0);
-        const value = newest ? new Date(Math.floor(newest)).toISOString() : record.updatedAt;
-        this.contentStamps.set(record.root, { at: now2, value });
+        walk3(record2.root, "", 0);
+        const value = newest ? new Date(Math.floor(newest)).toISOString() : record2.updatedAt;
+        this.contentStamps.set(record2.root, { at: now2, value });
         return value;
       }
       /** The folder's size (a bounded walk: a huge folder reads as at least this much). */
@@ -56859,18 +58751,18 @@ ${rows}
         const walk3 = (dir, depth) => {
           let entries;
           try {
-            entries = readdirSync17(dir, { withFileTypes: true });
+            entries = readdirSync18(dir, { withFileTypes: true });
           } catch {
             return;
           }
           for (const entry2 of entries) {
             if (seen++ > 2e4) return;
-            const full = join40(dir, entry2.name);
+            const full = join41(dir, entry2.name);
             if (entry2.isDirectory()) {
               if (depth < 8 && entry2.name !== "node_modules") walk3(full, depth + 1);
             } else if (entry2.isFile()) {
               try {
-                bytes += statSync16(full).size;
+                bytes += statSync17(full).size;
               } catch {
               }
             }
@@ -56899,16 +58791,16 @@ ${rows}
        * server's open does when the marker file is missing). One that is not empty is left as it is. Throws `unsupported`
        * when the type wrote none (a type without a server, or whose server writes no starting files).
        */
-      async startBlank(record, req) {
-        if (!this.bootOf(record).empty) return record;
-        await this.openPage(record, { lang: langOf(req) });
-        if (this.bootOf(record).empty) {
-          const title = this.typeOf(record)?.title ?? record.type;
+      async startBlank(record2, req) {
+        if (!this.bootOf(record2).empty) return record2;
+        await this.openPage(record2, { lang: langOf(req) });
+        if (this.bootOf(record2).empty) {
+          const title = this.typeOf(record2)?.title ?? record2.type;
           throw new OpenArtifactError("unsupported", `${title} writes no starting files: an agent writes this artifact.`);
         }
-        this.contentStamps.delete(record.root);
-        this.broadcast({ type: "artifacts/changed", id: record.id });
-        return this.store.get(record.id) ?? record;
+        this.contentStamps.delete(record2.root);
+        this.broadcast({ type: "artifacts/changed", id: record2.id });
+        return this.store.get(record2.id) ?? record2;
       }
       /** A folder a Library call names (absolute or `~/...`), resolved; it must exist and be a folder. */
       folderArg(value) {
@@ -56917,33 +58809,33 @@ ${rows}
         const root = resolve23(expandHome(given));
         let dir = false;
         try {
-          dir = statSync16(root).isDirectory();
+          dir = statSync17(root).isDirectory();
         } catch {
         }
         if (!dir) throw new OpenArtifactError("not_found", `No folder ${root}.`);
         return root;
       }
-      async duplicate(record, name) {
-        const source = this.store.authorizedRoot(record);
-        const workspace = record.workspaceDirectory;
+      async duplicate(record2, name) {
+        const source = this.store.authorizedRoot(record2);
+        const workspace = record2.workspaceDirectory;
         const inherited = {
-          type: record.type,
-          typeSource: record.typeSource,
-          typeRelease: record.typeRelease,
-          typeUid: record.typeUid ?? null,
-          owner: record.owner,
-          project: record.project ?? null,
+          type: record2.type,
+          typeSource: record2.typeSource,
+          typeRelease: record2.typeRelease,
+          typeUid: record2.typeUid ?? null,
+          owner: record2.owner,
+          project: record2.project ?? null,
           ...workspace ? { workspaceDirectory: workspace } : {}
         };
-        if (record.type === "docs") {
-          const type = this.typeOf(record);
+        if (record2.type === "docs") {
+          const type = this.typeOf(record2);
           if (!type) throw new OpenArtifactError("unsupported", "The Docs type is unavailable.");
-          if (workspace) await this.openPage(record);
+          if (workspace) await this.openPage(record2);
           const copy = await this.servers.call(
             type,
             "POST",
             TYPE_SERVER_ROUTES.actions + "duplicate",
-            { root: source, id: record.id, args: { name: name ?? record.title.slice(0, 249) + " (copy)" } },
+            { root: source, id: record2.id, args: { name: name ?? record2.title.slice(0, 249) + " (copy)" } },
             void 0,
             ACTION_CALL_MS
           );
@@ -56952,10 +58844,10 @@ ${rows}
         const directory = workspace ? new WorkspaceDirectory(workspace.root, workspace) : void 0;
         const parent = directory?.root === source ? source : dirname17(source);
         const base = basename9(source) || "work";
-        const target = (name2) => directory?.resolve(join40(parent, name2), false) ?? join40(parent, name2);
+        const target = (name2) => directory?.resolve(join41(parent, name2), false) ?? join41(parent, name2);
         let root = target(`${base}-copy`);
         const skip = (name2) => name2.startsWith(".") || name2 === "history" || name2 === "exports" || name2 === "node_modules" || name2 === "_agent";
-        const children = readdirSync17(source).filter((name2) => !skip(name2));
+        const children = readdirSync18(source).filter((name2) => !skip(name2));
         for (let n = 2; ; n++) {
           try {
             mkdirSync9(root);
@@ -56967,7 +58859,7 @@ ${rows}
         }
         const files2 = directory ? new WorkspaceDirectory(source) : void 0;
         for (const name2 of children) {
-          await cp3(join40(source, name2), join40(root, name2), {
+          await cp3(join41(source, name2), join41(root, name2), {
             recursive: true,
             errorOnExist: false,
             ...files2 ? { dereference: true, filter: (path4) => {
@@ -56976,50 +58868,65 @@ ${rows}
             } } : {}
           });
         }
-        return this.store.create({ ...inherited, root, title: `Copy of ${record.title}`.slice(0, 200) });
+        return this.store.create({ ...inherited, root, title: `Copy of ${record2.title}`.slice(0, 200) });
       }
       thumbnailFile(id) {
-        return join40(files.thumbnails(), `${id}.jpg`);
+        return join41(files.thumbnails(), `${id}.jpg`);
+      }
+      /**
+       * The picture sent with a share as its preview: the artifact's thumbnail (a JPEG) when it is current (taken at the
+       * folder's newest change), else `null` (nothing is drawn for it; the share goes without one). The hub sends it with
+       * the type its bytes have, and only when it is at most 1 MiB.
+       */
+      sharePreview(record2) {
+        const v = this.thumbnailOf(record2.id);
+        if (!v || v !== this.contentAt(record2)) return null;
+        try {
+          return readFileSync25(this.thumbnailFile(record2.id));
+        } catch {
+          return null;
+        }
       }
       /** The content stamp a thumbnail was taken at, or `null`. */
       thumbnailOf(id) {
-        return readJson(join40(files.thumbnails(), `${id}.json`), null)?.v ?? null;
+        return readJson(join41(files.thumbnails(), `${id}.json`), null)?.v ?? null;
       }
       /** The thumbnail's Library API address (carrying its content stamp as `v=`), or `null` when none exists. */
       thumbnailUrlOf(id) {
         const v = this.thumbnailOf(id);
-        if (!v || !existsSync20(this.thumbnailFile(id))) return null;
+        if (!v || !existsSync21(this.thumbnailFile(id))) return null;
         return `/api/open-artifact.${LIBRARY_ROUTES.thumbnail}?id=${encodeURIComponent(id)}&v=${encodeURIComponent(v)}`;
       }
       /** One artifact as lists show it. */
-      artifactView(record) {
-        const type = this.typeOf(record);
-        const live = this.harnesses.statusOf(record.owner);
+      artifactView(record2) {
+        const type = this.typeOf(record2);
+        const live = this.harnesses.statusOf(record2.owner);
         return {
-          id: record.id,
-          url: artifactUrl(record.id),
-          title: record.title,
-          type: record.type,
-          typeTitle: type?.title ?? record.type,
+          id: record2.id,
+          url: artifactUrl(record2.id),
+          title: record2.title,
+          type: record2.type,
+          typeTitle: type?.title ?? record2.type,
           typeMissing: !type,
-          root: record.root,
+          root: record2.root,
           // Moved or renamed outside Open Artifact (or deleted): the record still names the old place.
-          folderMissing: !existsSync20(record.root),
-          project: record.project ?? null,
-          view_url: this.viewUrl(record.id),
-          page_url: this.pages.get(record.id)?.page_url ?? this.viewUrl(record.id),
-          owner: record.owner ? { harness: record.owner.harness, session: record.owner.session, workspace: record.owner.workspace, ...live, working: this.harnesses.workingOn(record.owner, record.id) } : null,
-          pinned: !!record.pinnedAt,
-          createdAt: record.createdAt,
-          updatedAt: record.updatedAt,
-          openedAt: record.openedAt ?? null,
-          contentAt: this.contentAt(record),
-          thumbnail: this.thumbnailUrlOf(record.id),
-          shared: this.sharedOnLan(record),
-          open: this.pages.has(record.id),
-          remote: record.remote ? { name: record.remote.name, host: record.remote.host, url: record.remote.url, syncedAt: record.remote.syncedAt } : null,
-          ...releaseView(record, type?.version ?? null),
-          ...this.requests.has(record.id) ? { requests: this.requests.of(record.id) } : {}
+          folderMissing: !existsSync21(record2.root),
+          project: record2.project ?? null,
+          view_url: this.viewUrl(record2.id),
+          page_url: this.pages.get(record2.id)?.page_url ?? this.viewUrl(record2.id),
+          owner: record2.owner ? { harness: record2.owner.harness, session: record2.owner.session, workspace: record2.owner.workspace, ...live, working: this.harnesses.workingOn(record2.owner, record2.id) } : null,
+          pinned: !!record2.pinnedAt,
+          createdAt: record2.createdAt,
+          updatedAt: record2.updatedAt,
+          openedAt: record2.openedAt ?? null,
+          contentAt: this.contentAt(record2),
+          thumbnail: this.thumbnailUrlOf(record2.id),
+          shared: this.sharedOnLan(record2),
+          open: this.pages.has(record2.id),
+          remote: record2.remote ? { name: record2.remote.name, host: record2.remote.host, url: record2.remote.url, syncedAt: record2.remote.syncedAt } : null,
+          webShare: record2.share ? { url: record2.share.url, endpoint: record2.share.endpoint, updated_at: record2.share.updated_at, auto: record2.share.auto, allow_copy: record2.share.allow_copy } : null,
+          ...releaseView(record2, type?.version ?? null),
+          ...this.requests.has(record2.id) ? { requests: this.requests.of(record2.id) } : {}
         };
       }
       typeView(type) {
@@ -57057,7 +58964,7 @@ ${rows}
         for (const dir of folders) {
           if (skip && resolve23(skip) === dir) continue;
           const root = this.types.roots(dir).find((r) => r.scope === "project");
-          if (!root || !existsSync20(root.root)) continue;
+          if (!root || !existsSync21(root.root)) continue;
           const types3 = this.types.list(dir, { includeShadowed: true }).filter((t) => t.scope === "project");
           if (types3.length) out2.push({ dir, root: root.root, trusted: root.trusted, types: types3.map((t) => this.typeView(t)) });
         }
@@ -57147,9 +59054,9 @@ ${rows}
               changed();
               return sendJson(res, 200, made2);
             }
-            const record = this.store.require(body.artifact);
-            const made = typeFromPage(record, this.typeOf(record), { id: body.id, scope: body.scope, name: body.name, project }, o);
-            this.log(`audit: made the type ${made.id} from ${record.id} at ${made.dir}, asked by ${this.askedBy(req, name)}`);
+            const record2 = this.store.require(body.artifact);
+            const made = typeFromPage(record2, this.typeOf(record2), { id: body.id, scope: body.scope, name: body.name, project }, o);
+            this.log(`audit: made the type ${made.id} from ${record2.id} at ${made.dir}, asked by ${this.askedBy(req, name)}`);
             if (made.scope === "project" && project) this.typeProjects.add(resolve23(project));
             changed();
             return sendJson(res, 200, made);
@@ -57287,67 +59194,67 @@ ${rows}
         if (folder && !isAbsolute12(folder)) throw new OpenArtifactError("invalid_argument", "folder: where to put it, as an absolute path.");
         const base = folder ? resolve23(folder) : this.tools.resolveFolder(void 0, { harness: "home", session: null, workspace }, read.top);
         let dest = base;
-        if (!folder) for (let n = 2; existsSync20(dest); n++) dest = `${base}-${n}`;
+        if (!folder) for (let n = 2; existsSync21(dest); n++) dest = `${base}-${n}`;
         const unpacked = await unpackArtifactArchive(bytes, read, dest);
-        const record = await this.adoptFolder(unpacked.root);
-        if (!record) {
+        const record2 = await this.adoptFolder(unpacked.root);
+        if (!record2) {
           rmSync14(unpacked.root, { recursive: true, force: true });
           throw new OpenArtifactError("bad_archive", `${label} could not be added as an artifact.`);
         }
-        this.log(`audit: imported ${label} as ${record.id} (${read.type.id}${read.marker.typeUid ? `, uid ${read.marker.typeUid}` : ""}) at ${record.root}, asked by ${this.askedBy(req, name)}`);
-        return sendJson(res, 201, { ...this.artifactView(record), files: unpacked.files, bytes: unpacked.bytes });
+        this.log(`audit: imported ${label} as ${record2.id} (${read.type.id}${read.marker.typeUid ? `, uid ${read.marker.typeUid}` : ""}) at ${record2.root}, asked by ${this.askedBy(req, name)}`);
+        return sendJson(res, 201, { ...this.artifactView(record2), files: unpacked.files, bytes: unpacked.bytes });
       }
       /**
        * Resolves the artifact's page: `page` is what the Shell frames, an
        * absolute address on the page's own origin.
        */
-      async openPage(record, context2 = {}) {
-        record = { ...record, root: this.store.authorizedRoot(record) };
-        const type = this.typeOf(record);
-        if (!type) throw new OpenArtifactError("type_missing", `The type ${record.type} is not installed.`);
-        const mismatch = typeMismatch(record, type);
+      async openPage(record2, context2 = {}) {
+        record2 = { ...record2, root: this.store.authorizedRoot(record2) };
+        const type = this.typeOf(record2);
+        if (!type) throw new OpenArtifactError("type_missing", `The type ${record2.type} is not installed.`);
+        const mismatch = typeMismatch(record2, type);
         if (mismatch) throw mismatch;
         if (!type.runnable || !type.entry) throw new OpenArtifactError("type_not_runnable", type.problems.join(" ") || `${type.id} cannot open.`);
         const kind = type.entry.kind;
         let out2;
         if (kind === "static") {
-          const page = `${this.frameOrigin(record.id)}/`;
+          const page = `${this.frameOrigin(record2.id)}/`;
           out2 = { kind, page, page_url: page };
-          this.watchFolder(record);
+          this.watchFolder(record2);
         } else {
-          const got = await this.servers.open(type, record, { ...context2.lang ? { lang: context2.lang } : {}, shell: context2.shell ?? this.origin });
+          const got = await this.servers.open(type, record2, { ...context2.lang ? { lang: context2.lang } : {}, shell: context2.shell ?? this.origin });
           out2 = { kind, page: got.url, page_url: got.page_url };
         }
-        this.pages.set(record.id, { ...out2, lastUsed: Date.now() });
+        this.pages.set(record2.id, { ...out2, lastUsed: Date.now() });
         return out2;
       }
       /**
        * Closes the artifact in its type server, waiting for it, then opens it again: what a sync pulled into a folder its
        * server keeps in memory (a published doc's or Sheet's `doc/`, `sheet/`) is read anew. Its open pages reconnect.
        */
-      async reopenPage(record) {
-        const type = this.typeOf(record);
+      async reopenPage(record2) {
+        const type = this.typeOf(record2);
         if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
-          await this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record.id }).catch(() => void 0);
+          await this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record2.id }).catch(() => void 0);
         }
-        await this.openPage(record);
+        await this.openPage(record2);
       }
       /** The artifact left the list: its type server may let it go. */
-      closePage(record) {
-        this.pages.delete(record.id);
-        this.unwatch(record.id);
-        const type = this.typeOf(record);
+      closePage(record2) {
+        this.pages.delete(record2.id);
+        this.unwatch(record2.id);
+        const type = this.typeOf(record2);
         if (type?.entry?.kind === "server" && type.entry.open && this.servers.isReady(type.id)) {
-          this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record.id }).catch(() => void 0);
+          this.servers.call(type, "POST", TYPE_SERVER_ROUTES.close, { id: record2.id }).catch(() => void 0);
         }
       }
       /** A static entry's artifact folder: what changed goes out as `artifacts/changed` with the paths. */
-      watchFolder(record) {
-        if (this.watchers.has(record.id)) return;
+      watchFolder(record2) {
+        if (this.watchers.has(record2.id)) return;
         const changed = /* @__PURE__ */ new Set();
         let timer;
         try {
-          const watcher = watch3(record.root, { recursive: true, persistent: false }, (_event, name) => {
+          const watcher = watch4(record2.root, { recursive: true, persistent: false }, (_event, name) => {
             const rel = String(name ?? "").split(sep13).join("/");
             if (!rel || rel.split("/").some((part) => part.startsWith("."))) return;
             changed.add(rel);
@@ -57355,12 +59262,12 @@ ${rows}
             timer = setTimeout(() => {
               const paths = [...changed];
               changed.clear();
-              this.contentStamps.delete(record.root);
-              this.broadcast({ type: "artifacts/changed", id: record.id, paths });
+              this.contentStamps.delete(record2.root);
+              this.broadcast({ type: "artifacts/changed", id: record2.id, paths });
             }, 150);
           });
-          watcher.on("error", () => this.unwatch(record.id));
-          this.watchers.set(record.id, { watcher, stop: () => clearTimeout(timer) });
+          watcher.on("error", () => this.unwatch(record2.id));
+          this.watchers.set(record2.id, { watcher, stop: () => clearTimeout(timer) });
         } catch {
         }
       }
@@ -57378,10 +59285,10 @@ ${rows}
           res.writeHead(405, { Allow: "GET, HEAD" }).end();
           return;
         }
-        const record = this.store.get(id);
-        const type = record ? this.typeOf(record) : null;
-        if (!record || type?.entry?.kind !== "static") return this.notFound(req, res);
-        if (typeMismatch(record, type)) return this.notFound(req, res);
+        const record2 = this.store.get(id);
+        const type = record2 ? this.typeOf(record2) : null;
+        if (!record2 || type?.entry?.kind !== "static") return this.notFound(req, res);
+        if (typeMismatch(record2, type)) return this.notFound(req, res);
         if (req.method === "GET" && req.headers["sec-fetch-dest"] === "document" && url.searchParams.has(SHELL_PARAMS.shell)) {
           res.writeHead(302, { Location: this.origin + shellPath(id), "Cache-Control": "no-store" }).end();
           return;
@@ -57398,7 +59305,7 @@ ${rows}
         let base = type.dir;
         if (rel === "/_root" || rel.startsWith("/_root/")) {
           try {
-            base = this.store.authorizedRoot(record);
+            base = this.store.authorizedRoot(record2);
           } catch {
             return this.notFound(req, res);
           }
@@ -57412,7 +59319,7 @@ ${rows}
         } catch {
           return this.notFound(req, res);
         }
-        if (existsSync20(file) && !realInside(base, file)) return this.notFound(req, res);
+        if (existsSync21(file) && !realInside(base, file)) return this.notFound(req, res);
         if (!type.trusted) res.setHeader("Content-Security-Policy", installedTypeCsp(type.network));
         this.sendFile(req, res, file, "no-cache");
       }
@@ -57423,13 +59330,13 @@ ${rows}
        * zipped here. A type without a server, or whose server has no such route,
        * answers `unsupported`.
        */
-      async sendArchive(req, res, record) {
-        if (this.typeOf(record)?.entry?.kind === "static") {
+      async sendArchive(req, res, record2) {
+        if (this.typeOf(record2)?.entry?.kind === "static") {
           res.setHeader("X-Content-Type-Options", "nosniff");
-          return sendArchive(req, res, this.store.authorizedRoot(record));
+          return sendArchive(req, res, this.store.authorizedRoot(record2));
         }
         const head = req.method === "HEAD";
-        const answer = await this.archiveAnswer(record, head ? "HEAD" : "GET");
+        const answer = await this.archiveAnswer(record2, head ? "HEAD" : "GET");
         const headers = { "Content-Type": "application/zip", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" };
         const disposition = answer.headers.get("content-disposition");
         if (disposition) headers["Content-Disposition"] = disposition;
@@ -57447,13 +59354,13 @@ ${rows}
         body.pipe(res);
       }
       /** The type server's answer to `/__open-artifact/archive` for the artifact, refused answers thrown. */
-      async archiveAnswer(record, method, timeoutMs) {
-        const type = this.typeOf(record);
+      async archiveAnswer(record2, method, timeoutMs) {
+        const type = this.typeOf(record2);
         const entry2 = type?.entry;
-        const unsupported = () => new OpenArtifactError("unsupported", `${type?.title ?? record.type} folders cannot be zipped here.`);
+        const unsupported = () => new OpenArtifactError("unsupported", `${type?.title ?? record2.type} folders cannot be zipped here.`);
         if (!type || !entry2 || entry2.kind === "static") throw unsupported();
-        await this.openPage(record);
-        const answer = await this.servers.fetchRaw(type, method, TYPE_SERVER_ROUTES.archive, { id: record.id }, timeoutMs);
+        await this.openPage(record2);
+        const answer = await this.servers.fetchRaw(type, method, TYPE_SERVER_ROUTES.archive, { id: record2.id }, timeoutMs);
         if (!answer.ok) {
           const body = typeLocation(type).remote ? await remoteErrorBody(type, answer) : await answer.json().catch(() => null);
           if (answer.status === 404 || answer.status === 405) throw unsupported();
@@ -57463,28 +59370,28 @@ ${rows}
         return answer;
       }
       /** The artifact's folder as a zip, made by its type server with the export's rules (what Link publishes). */
-      async archiveBytes(record) {
-        if (this.typeOf(record)?.entry?.kind === "static") return zipBytes(await archiveEntries(this.store.authorizedRoot(record)));
-        const answer = await this.archiveAnswer(record, "GET", 3e5);
-        const type = this.typeOf(record);
+      async archiveBytes(record2) {
+        if (this.typeOf(record2)?.entry?.kind === "static") return zipBytes(await archiveEntries(this.store.authorizedRoot(record2)));
+        const answer = await this.archiveAnswer(record2, "GET", 3e5);
+        const type = this.typeOf(record2);
         if (type && typeLocation(type).remote) return remoteArchiveBytes(type, answer);
         return new Uint8Array(await answer.arrayBuffer());
       }
       /** The artifact's LAN sharing, through its type server's `/__open-artifact/share`. */
-      async shareOf(record) {
-        const type = this.typeOf(record);
+      async shareOf(record2) {
+        const type = this.typeOf(record2);
         const entry2 = type?.entry;
         if (type && entry2 && entry2.kind !== "static" && entry2.share) {
-          await this.openPage(record);
+          await this.openPage(record2);
           return {
-            view: () => this.servers.call(type, "GET", TYPE_SERVER_ROUTES.share, void 0, { id: record.id }),
+            view: () => this.servers.call(type, "GET", TYPE_SERVER_ROUTES.share, void 0, { id: record2.id }),
             update: (change) => {
-              const request = { id: record.id, ...change };
+              const request = { id: record2.id, ...change };
               return this.servers.call(type, "POST", TYPE_SERVER_ROUTES.share, request);
             }
           };
         }
-        throw new OpenArtifactError("unsupported", `${type?.title ?? record.type} pages cannot be shared on the network.`);
+        throw new OpenArtifactError("unsupported", `${type?.title ?? record2.type} pages cannot be shared on the network.`);
       }
       // ---- Type API: what the type servers this daemon started call back ------------------------------------------------
       /** The Type API token of a type (`OPEN_ARTIFACT_TYPE_TOKEN`). */
@@ -57497,17 +59404,17 @@ ${rows}
         }
         return token;
       }
-      presenceOf(record) {
-        const live = this.harnesses.statusOf(record.owner);
+      presenceOf(record2) {
+        const live = this.harnesses.statusOf(record2.owner);
         return {
-          presence: live.live ? "online" : record.owner ? "offline" : "none",
+          presence: live.live ? "online" : record2.owner ? "offline" : "none",
           canSend: true,
-          canSendSession: !!record.owner,
-          busy: this.harnesses.workingOn(record.owner, record.id),
-          agentName: this.agentNameOf(record),
-          wakesIdle: this.harnesses.wakesIdle(record.owner?.harness),
-          waiting: this.requests.waitingCount(record.id),
-          requests: this.requests.of(record.id)
+          canSendSession: !!record2.owner,
+          busy: this.harnesses.workingOn(record2.owner, record2.id),
+          agentName: this.agentNameOf(record2),
+          wakesIdle: this.harnesses.wakesIdle(record2.owner?.harness),
+          waiting: this.requests.waitingCount(record2.id),
+          requests: this.requests.of(record2.id)
         };
       }
       typeEvent(event) {
@@ -57517,13 +59424,13 @@ data: ${JSON.stringify(e)}
 
 `);
           if (event.type === "artifacts/changed" && client.ids.has(event.id)) {
-            const record = this.store.get(event.id);
-            send(record ? { type: "artifact", id: event.id, title: record.title } : { type: "artifact", id: event.id, removed: true });
+            const record2 = this.store.get(event.id);
+            send(record2 ? { type: "artifact", id: event.id, title: record2.title } : { type: "artifact", id: event.id, removed: true });
           } else if (event.type === "harness/changed" || event.type === "wake/state" || event.type === "request/state") {
             for (const id of client.ids) {
               if (event.type !== "harness/changed" && event.artifactId !== id) continue;
-              const record = this.store.get(id);
-              if (record) send({ type: "presence", id, ...this.presenceOf(record) });
+              const record2 = this.store.get(id);
+              if (record2) send({ type: "presence", id, ...this.presenceOf(record2) });
             }
           }
         }
@@ -57538,9 +59445,9 @@ data: ${JSON.stringify(e)}
         const get2 = req.method === "GET";
         const theirs = (raw) => {
           const id = artifactIdOf(String(raw ?? ""));
-          const record = id ? this.store.get(id) : null;
-          if (!record || record.type !== typeId) throw new OpenArtifactError("not_found", `No artifact ${String(raw)} of type ${typeId}.`);
-          return record;
+          const record2 = id ? this.store.get(id) : null;
+          if (!record2 || record2.type !== typeId) throw new OpenArtifactError("not_found", `No artifact ${String(raw)} of type ${typeId}.`);
+          return record2;
         };
         if (name.startsWith("mcp.")) {
           const body2 = get2 ? {} : await readJsonBody(req);
@@ -57550,37 +59457,37 @@ data: ${JSON.stringify(e)}
         if (name === TYPE_API_ROUTES.sample) {
           if (get2) throw new OpenArtifactError("invalid_argument", `type.${name} is a POST.`, { status: 405 });
           const request = await readJsonBody(req, SAMPLE_BODY_LIMIT);
-          const record = theirs(request.id);
-          return this.models.stream(this.sampleArtifact(record), request, res);
+          const record2 = theirs(request.id);
+          return this.models.stream(this.sampleArtifact(record2), request, res);
         }
         const body = get2 ? {} : await readJsonBody(req);
         if (get2) req.resume();
         switch (name) {
           case TYPE_API_ROUTES.artifact: {
-            const record = theirs(url.searchParams.get("id"));
+            const record2 = theirs(url.searchParams.get("id"));
             const answer = {
-              id: record.id,
-              url: artifactUrl(record.id),
-              root: record.root,
-              title: record.title,
-              owner: record.owner ? { label: `${record.owner.harness}${record.owner.session ? ` · ${record.owner.session}` : ""}`, harness: record.owner.harness } : null,
-              agentName: this.agentNameOf(record),
-              view_url: this.viewUrl(record.id),
+              id: record2.id,
+              url: artifactUrl(record2.id),
+              root: record2.root,
+              title: record2.title,
+              owner: record2.owner ? { label: `${record2.owner.harness}${record2.owner.session ? ` · ${record2.owner.session}` : ""}`, harness: record2.owner.harness } : null,
+              agentName: this.agentNameOf(record2),
+              view_url: this.viewUrl(record2.id),
               // The type server serves a read-only artifact's pages as a viewer's (release-guard.ts).
-              ...releaseView(record, this.typeOf(record)?.version ?? null)
+              ...releaseView(record2, this.typeOf(record2)?.version ?? null)
             };
             return sendJson(res, 200, answer);
           }
           case TYPE_API_ROUTES.wake: {
             const request = body;
-            const record = theirs(request.id);
+            const record2 = theirs(request.id);
             const threads = Array.isArray(request.threads) ? request.threads.filter((t) => !!t && typeof t === "object" && !!t.id) : [];
             const requests = Array.isArray(request.requests) ? request.requests.filter((r) => !!r && typeof r === "object" && typeof r.text === "string") : [];
             if (!threads.length && !requests.length) throw new OpenArtifactError("invalid_argument", "wake needs threads or requests.");
             const named2 = requests.map((r) => ({ ...r, id: typeof r.id === "string" && r.id ? r.id.slice(0, 128) : `req_${randomBytes15(6).toString("hex")}` }));
             const waits = [
-              ...threads.map((thread) => this.wake.queue(record.id, { thread })),
-              ...named2.map((r) => request.stage === true ? this.wake.stage(record.id, r) : this.queuePageWake(record.id, { request: r }))
+              ...threads.map((thread) => this.wake.queue(record2.id, { thread })),
+              ...named2.map((r) => request.stage === true ? this.wake.stage(record2.id, r) : this.queuePageWake(record2.id, { request: r }))
             ];
             const result2 = (await Promise.all(waits)).at(-1);
             const status = result2.via === "live" ? result2.status === "resumed" ? "resumed" : result2.status === "failed" ? "failed" : "delivered" : result2.via === "wait" ? "delivered" : result2.via === "inbox" ? "inbox" : "failed";
@@ -57607,9 +59514,9 @@ data: ${JSON.stringify(e)}
             const client = { res, typeId, ids };
             this.typeEventClients.add(client);
             for (const id of ids) {
-              const record = this.store.get(id);
-              if (record) res.write(`event: presence
-data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
+              const record2 = this.store.get(id);
+              if (record2) res.write(`event: presence
+data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record2) })}
 
 `);
             }
@@ -57617,25 +59524,25 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             return;
           }
           case TYPE_API_ROUTES.touch: {
-            const record = theirs(body.id);
+            const record2 = theirs(body.id);
             const title = typeof body.title === "string" ? body.title.trim().slice(0, 200) : "";
-            this.contentStamps.delete(record.root);
+            this.contentStamps.delete(record2.root);
             const author = String(body.author ?? "");
             const patch = {};
-            if (title && title !== record.title) patch.title = title;
+            if (title && title !== record2.title) patch.title = title;
             const paths = Array.isArray(body.paths) ? body.paths.filter((x) => typeof x === "string").slice(0, 200) : [];
-            if (author && author !== "agent" && !this.isAgentActing(record.id)) {
+            if (author && author !== "agent" && !this.isAgentActing(record2.id)) {
               const at = (/* @__PURE__ */ new Date()).toISOString();
               patch.lastUserEditAt = at;
-              if (paths.length) patch.userEdits = userEditsAfter(record, paths, at);
+              if (paths.length) patch.userEdits = userEditsAfter(record2, paths, at);
             }
-            if (Object.keys(patch).length) this.store.update(record.id, patch);
-            this.broadcast({ type: "artifacts/changed", id: record.id, author, paths });
+            if (Object.keys(patch).length) this.store.update(record2.id, patch);
+            this.broadcast({ type: "artifacts/changed", id: record2.id, author, paths });
             return sendJson(res, 200, { ok: true });
           }
           case TYPE_API_ROUTES.context: {
-            const record = theirs(body.id);
-            this.harnesses.contexts.noted(record.id, typeof body.at === "string" ? body.at : (/* @__PURE__ */ new Date()).toISOString());
+            const record2 = theirs(body.id);
+            this.harnesses.contexts.noted(record2.id, typeof body.at === "string" ? body.at : (/* @__PURE__ */ new Date()).toISOString());
             return sendJson(res, 200, { ok: true });
           }
           case TYPE_API_ROUTES.task: {
@@ -57653,8 +59560,8 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             return sendJson(res, 200, this.models.tool(theirs(request.id).id, request));
           }
           case TYPE_API_ROUTES.sampleLimits: {
-            const record = theirs(url.searchParams.get("id"));
-            return sendJson(res, 200, await this.models.limits(this.sampleArtifact(record), url.searchParams.get("images") === "1"));
+            const record2 = theirs(url.searchParams.get("id"));
+            return sendJson(res, 200, await this.models.limits(this.sampleArtifact(record2), url.searchParams.get("images") === "1"));
           }
           case TYPE_API_ROUTES.sampleState: {
             const artifact = this.sampleArtifact(theirs(url.searchParams.get("id")));
@@ -57665,25 +59572,25 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
         }
       }
       /** An artifact as a page's connector call needs it. */
-      mcpArtifact(record) {
-        const { typeNotice } = this.sampleArtifact(record);
-        return { id: record.id, title: record.title, ...typeNotice ? { typeNotice } : {}, capabilities: record.capabilities ?? null, ownerHarness: record.owner?.harness ?? null };
+      mcpArtifact(record2) {
+        const { typeNotice } = this.sampleArtifact(record2);
+        return { id: record2.id, title: record2.title, ...typeNotice ? { typeNotice } : {}, capabilities: record2.capabilities ?? null, ownerHarness: record2.owner?.harness ?? null };
       }
       /** An artifact as a `sample` call or the person's routes about it need it. */
-      sampleArtifact(record) {
-        const type = this.typeOf(record);
-        const declared = record.capabilities?.sample;
+      sampleArtifact(record2) {
+        const type = this.typeOf(record2);
+        const declared = record2.capabilities?.sample;
         const images = !!declared && typeof declared === "object" && declared.images === true;
         let typeNotice;
         if (type && type.scope !== "builtin" && !type.trusted) {
           typeNotice = type.scope === "installed" ? `This page comes from the type ${type.title}, installed from a package: it is not one of Open Artifact's own.` : `This page comes from the type ${type.title} of a project folder you have not trusted: it is not one of Open Artifact's own.`;
         }
-        const owner = record.owner?.harness ? { harness: record.owner.harness, session: record.owner.session ?? null, workspace: record.owner.workspace ?? null } : null;
-        const openers = this.harnesses.embed.openersOf(record.id);
+        const owner = record2.owner?.harness ? { harness: record2.owner.harness, session: record2.owner.session ?? null, workspace: record2.owner.workspace ?? null } : null;
+        const openers = this.harnesses.embed.openersOf(record2.id);
         return {
-          id: record.id,
-          typeId: record.type,
-          title: record.title,
+          id: record2.id,
+          typeId: record2.type,
+          title: record2.title,
           imagesDeclared: images,
           ...typeNotice ? { typeNotice } : {},
           ...owner ? { owner } : {},
@@ -57794,6 +59701,107 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             throw new OpenArtifactError("not_found", `No call ${name}.`);
         }
       }
+      // ---- sharing to the web -----------------------------------------------------------------------------------------
+      /**
+       * `webshare.*` (`WEB_SHARE_ROUTES`): the share service, for the person. Only from the command line or this daemon's
+       * own Shell and home page; signing in, sharing, updating, stopping and changing a share are refused to a caller that
+       * says it runs inside an agent's session, and each is an `audit:` line. No answer carries the device token.
+       */
+      async webShareCall(req, res, name, url, get2) {
+        const W = WEB_SHARE_ROUTES;
+        const refusal = this.originRefusal(req, name);
+        if (refusal) {
+          req.resume();
+          return sendJson(res, 403, { code: "not_granted", message: refusal });
+        }
+        const reads = [W.account, W.status, W.facts, W.list];
+        if (reads.includes(name) !== get2) throw new OpenArtifactError("invalid_argument", `${name} is a ${get2 ? "write (POST)" : "read (GET)"}.`, { status: 405 });
+        const personOnly2 = {
+          [W.signIn]: "Signing this computer in to the share service",
+          [W.start]: "Sharing an artifact to the web",
+          [W.update]: "Updating an artifact shared to the web",
+          [W.stop]: "Stopping sharing an artifact to the web",
+          [W.settings]: "Changing a shared artifact's settings"
+        };
+        if (personOnly2[name] && req.headers["x-open-artifact-agent"]) {
+          req.resume();
+          return sendJson(res, 403, { code: "not_granted", message: `${personOnly2[name]} is for the person to decide: they run open-artifact share or open-artifact account in their own terminal.` });
+        }
+        const body = get2 ? {} : await readJsonBody(req);
+        const id = () => get2 ? url.searchParams.get("id") : body.id ?? body.url;
+        const endpoint = () => {
+          const value = get2 ? url.searchParams.get("endpoint") : body.endpoint;
+          return typeof value === "string" && value ? value : void 0;
+        };
+        const bool = (value, field) => {
+          if (value === void 0 || value === null) return void 0;
+          if (typeof value !== "boolean") throw new OpenArtifactError("invalid_argument", `${field}: true or false.`);
+          return value;
+        };
+        const hub = this.webShare;
+        switch (name) {
+          case W.account:
+            return sendJson(res, 200, await hub.account(endpoint(), url.searchParams.get("fresh") === "1"));
+          case W.signIn: {
+            const started = await hub.signIn({ endpoint: endpoint(), browse: body.browse !== false, app: body.app === "desktop" ? "desktop" : "cli" });
+            this.log(`audit: signing in to the share service ${started.endpoint}, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, started);
+          }
+          case W.signInWait: {
+            const ms = Math.min(Math.max(Number(body.ms) || 25e3, 0), 6e4);
+            return sendJson(res, 200, await hub.signInResult(endpoint(), ms));
+          }
+          case W.signInCancel:
+            return sendJson(res, 200, hub.cancelSignIn(endpoint()));
+          case W.signOut: {
+            const out2 = await hub.signOut(endpoint());
+            if (out2.signedOut) this.log(`audit: signed out of the share service ${out2.endpoint}, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, out2);
+          }
+          case W.status:
+            return sendJson(res, 200, hub.status(id()));
+          case W.facts:
+            return sendJson(res, 200, await hub.facts(id()));
+          case W.list:
+            return sendJson(res, 200, await hub.list({ all: url.searchParams.get("all") === "1", endpoint: endpoint() }));
+          case W.start: {
+            const record2 = this.store.require(id());
+            const allowCopy = bool(body.allow_copy, "allow_copy");
+            this.log(`audit: sharing ${record2.id} to the web, asked by ${this.askedBy(req, name)}`);
+            const view2 = await hub.share(record2.id, { ...allowCopy !== void 0 ? { allow_copy: allowCopy } : {}, ...typeof body.title === "string" ? { title: body.title } : {} });
+            return sendJson(res, 200, view2);
+          }
+          case W.update: {
+            const record2 = this.store.require(id());
+            this.log(`audit: updating ${record2.id} on the web, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, await hub.update(record2.id));
+          }
+          case W.stop: {
+            const record2 = this.store.require(id());
+            const view2 = await hub.stop(record2.id);
+            this.log(`audit: stopped sharing ${record2.id} to the web, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, view2);
+          }
+          case W.settings: {
+            const record2 = this.store.require(id());
+            const auto = bool(body.auto, "auto");
+            const allowCopy = bool(body.allow_copy, "allow_copy");
+            const title = typeof body.title === "string" ? body.title : void 0;
+            const view2 = await hub.settings(record2.id, { ...auto !== void 0 ? { auto } : {}, ...allowCopy !== void 0 ? { allow_copy: allowCopy } : {}, ...title !== void 0 ? { title } : {} });
+            const said = [
+              ...auto !== void 0 ? [`automatic updates ${auto ? "on" : "off"}`] : [],
+              ...allowCopy !== void 0 ? [`copying ${allowCopy ? "allowed" : "not allowed"}`] : [],
+              ...title !== void 0 ? ["a new title"] : []
+            ];
+            if (said.length) this.log(`audit: ${said.join(", ")} for ${record2.id} on the web, asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 200, view2);
+          }
+          case W.refresh:
+            return sendJson(res, 200, await hub.refresh(id()));
+          default:
+            throw new OpenArtifactError("not_found", `No /api/open-artifact.${name}.`);
+        }
+      }
       // ---- Library API ------------------------------------------------------------------------------------------------
       async api(req, res, name, url) {
         if (name.startsWith("type.") && name !== TYPE_ICON_ROUTE) {
@@ -57826,15 +59834,15 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             return sendJson(res, 200, { artifacts: list.map((a) => this.artifactView(a)) });
           }
           case R.artifact: {
-            const record = this.store.require(url.searchParams.get("id"));
-            const detail = { ...this.artifactView(record), bytes: this.folderBytes(record.root) };
+            const record2 = this.store.require(url.searchParams.get("id"));
+            const detail = { ...this.artifactView(record2), bytes: this.folderBytes(record2.root) };
             return sendJson(res, 200, detail);
           }
           case R.boot: {
             if (!get2) throw new OpenArtifactError("invalid_argument", `${R.boot} is a read (GET).`);
-            const record = this.store.require(url.searchParams.get("id"));
-            this.shellsServed.add(record.id);
-            return sendJson(res, 200, await this.shellBoot(record, req, { reuse: url.searchParams.get("fresh") !== "1" }));
+            const record2 = this.store.require(url.searchParams.get("id"));
+            this.shellsServed.add(record2.id);
+            return sendJson(res, 200, await this.shellBoot(record2, req, { reuse: url.searchParams.get("fresh") !== "1" }));
           }
           case R.types: {
             const workspace = url.searchParams.get("workspace") || void 0;
@@ -57914,7 +59922,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
           case R.harnesses: {
             const info = this.harnesses.info();
             const own = new Set(info.adapters.filter((a) => a.caps.sessions?.start === true && !a.polling).map((a) => a.harness));
-            const starters = profileStarters(own);
+            const starters = [...profileStarters(own), ...await this.hostStarters.starters()];
             const recent = this.harnesses.recentSessions((harness) => nudgeReady(harness));
             return sendJson(res, 200, { ...info, ...starters.length ? { starters } : {}, ...recent.length ? { recent } : {} });
           }
@@ -57925,7 +59933,7 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             const adapter = url.searchParams.get("adapter") ?? "";
             if (!adapter) throw new OpenArtifactError("invalid_argument", `adapter: the id of a connected adapter, as ${R.harnesses} lists it in adapters[].id.`);
             const profiled = profileStarterHarness(adapter);
-            const answer = profiled ? profileSessionModels(profiled) : await this.harnesses.sessionModels(adapter);
+            const answer = hostStarterOf(adapter) ? await this.hostStarters.models(adapter) : profiled ? await profileSessionModels(profiled, { log: (line) => this.log(line) }) : await this.harnesses.sessionModels(adapter);
             return sendJson(res, 200, answer);
           }
           case R.desktopSettings: {
@@ -57979,8 +59987,8 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
           }
           case R.share: {
             const body = get2 ? {} : await readJsonBody(req);
-            const record = this.store.require(get2 ? url.searchParams.get("id") : body.id ?? body.url);
-            const access = await this.shareOf(record);
+            const record2 = this.store.require(get2 ? url.searchParams.get("id") : body.id ?? body.url);
+            const access = await this.shareOf(record2);
             if (get2) return sendJson(res, 200, await access.view());
             const change = {
               ...typeof body.lan === "boolean" ? { lan: body.lan } : {},
@@ -57989,17 +59997,17 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
               ...body.guests && typeof body.guests === "object" && !Array.isArray(body.guests) ? { guests: body.guests } : {}
             };
             const view2 = await access.update(change);
-            this.broadcast({ type: "artifacts/changed", id: record.id });
+            this.broadcast({ type: "artifacts/changed", id: record2.id });
             return sendJson(res, 200, view2);
           }
           case R.archive:
             return this.sendArchive(req, res, this.store.require(url.searchParams.get("id")));
           case R.thumbnail: {
-            const record = this.store.require(url.searchParams.get("id"));
+            const record2 = this.store.require(url.searchParams.get("id"));
             if (get2) {
               let image2;
               try {
-                image2 = readFileSync24(this.thumbnailFile(record.id));
+                image2 = readFileSync25(this.thumbnailFile(record2.id));
               } catch {
                 throw new OpenArtifactError("not_found", "No thumbnail yet.");
               }
@@ -58012,30 +60020,30 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
             }
             const image = await readBody2(req, 4 << 20);
             if (image.length < 4 || image[0] !== 255 || image[1] !== 216) throw new OpenArtifactError("invalid_argument", "The body is not a JPEG.");
-            const v = url.searchParams.get("v") || this.contentAt(record);
+            const v = url.searchParams.get("v") || this.contentAt(record2);
             ensureDir(files.thumbnails());
-            writeFileSync11(this.thumbnailFile(record.id), image);
-            writeJson(join40(files.thumbnails(), `${record.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
+            writeFileSync11(this.thumbnailFile(record2.id), image);
+            writeJson(join41(files.thumbnails(), `${record2.id}.json`), { v, at: (/* @__PURE__ */ new Date()).toISOString() });
             return sendJson(res, 200, { thumbnail: v });
           }
           case R.restore: {
             const body = await readJsonBody(req);
-            const record = this.store.restore(artifactIdOf(body.id));
-            if (!record) throw new OpenArtifactError("not_found", "Nothing to restore.");
-            return sendJson(res, 200, this.artifactView(record));
+            const record2 = this.store.restore(artifactIdOf(body.id));
+            if (!record2) throw new OpenArtifactError("not_found", "Nothing to restore.");
+            return sendJson(res, 200, this.artifactView(record2));
           }
           case R.open: {
             const body = await readJsonBody(req);
-            const record = this.touchOpened(this.store.require(body.id ?? body.url));
-            const page = await this.openPage(record, { lang: langOf(req) });
-            const shown = body.host !== false && record.owner ? await this.harnesses.hostOpen(record.owner, { url: artifactUrl(record.id), view_url: this.viewUrl(record.id), title: record.title }) : false;
-            return sendJson(res, 200, { view_url: this.viewUrl(record.id), page: page.page, page_url: page.page_url, shownInHarness: shown });
+            const record2 = this.touchOpened(this.store.require(body.id ?? body.url));
+            const page = await this.openPage(record2, { lang: langOf(req) });
+            const shown = body.host !== false && record2.owner ? await this.harnesses.hostOpen(record2.owner, { url: artifactUrl(record2.id), view_url: this.viewUrl(record2.id), title: record2.title }) : false;
+            return sendJson(res, 200, { view_url: this.viewUrl(record2.id), page: page.page, page_url: page.page_url, shownInHarness: shown });
           }
           case R.preview: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const page = await this.openPage(record, { lang: langOf(req) });
-            return sendJson(res, 200, { page_url: page.page_url, view_url: this.viewUrl(record.id) });
+            const record2 = this.store.require(body.id ?? body.url);
+            const page = await this.openPage(record2, { lang: langOf(req) });
+            return sendJson(res, 200, { page_url: page.page_url, view_url: this.viewUrl(record2.id) });
           }
           case R.create: {
             const body = await readJsonBody(req);
@@ -58057,34 +60065,34 @@ data: ${JSON.stringify({ type: "presence", id, ...this.presenceOf(record) })}
               caller2
             );
             if (made.error) return sendJson(res, statusOf(new OpenArtifactError(made.error.code, made.error.message)), made.error);
-            let record = this.store.update(artifactIdOf(made.url), { owner: null, createdBy: null });
+            let record2 = this.store.update(artifactIdOf(made.url), { owner: null, createdBy: null });
             if (blank) {
               try {
-                record = await this.startBlank(record, req);
+                record2 = await this.startBlank(record2, req);
               } catch (error) {
-                this.closePage(record);
-                this.store.remove(record.id);
-                rmSync14(join40(files.trash(), `${record.id}.json`), { force: true });
+                this.closePage(record2);
+                this.store.remove(record2.id);
+                rmSync14(join41(files.trash(), `${record2.id}.json`), { force: true });
                 try {
-                  if (readdirSync17(record.root).every((name2) => name2 === ".artifact.json")) rmSync14(record.root, { recursive: true, force: true });
+                  if (readdirSync18(record2.root).every((name2) => name2 === ".artifact.json")) rmSync14(record2.root, { recursive: true, force: true });
                 } catch {
                 }
                 throw error;
               }
-              this.log(`audit: made ${record.id} (${record.type}) blank at ${record.root}, asked by ${this.askedBy(req, name)}`);
-              return sendJson(res, 201, { ...this.artifactView(record), prompt: null });
+              this.log(`audit: made ${record2.id} (${record2.type}) blank at ${record2.root}, asked by ${this.askedBy(req, name)}`);
+              return sendJson(res, 201, { ...this.artifactView(record2), prompt: null });
             }
-            const view2 = this.artifactView(record);
+            const view2 = this.artifactView(record2);
             return sendJson(res, 201, { ...view2, prompt: body.prompt ? `${body.prompt}
 
-${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeTitle) });
+${takeOverPrompt(record2, view2.typeTitle)}` : takeOverPrompt(record2, view2.typeTitle) });
           }
           case R.blank: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const was = this.bootOf(record).empty;
-            const next = await this.startBlank(record, req);
-            if (was) this.log(`audit: started ${record.id} (${record.type}) blank at ${record.root}, asked by ${this.askedBy(req, name)}`);
+            const record2 = this.store.require(body.id ?? body.url);
+            const was = this.bootOf(record2).empty;
+            const next = await this.startBlank(record2, req);
+            if (was) this.log(`audit: started ${record2.id} (${record2.type}) blank at ${record2.root}, asked by ${this.askedBy(req, name)}`);
             return sendJson(res, 200, this.artifactView(next));
           }
           case R.add: {
@@ -58092,40 +60100,40 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             const root = this.folderArg(body.folder);
             const known = this.store.byRoot(root);
             if (known) return sendJson(res, 200, this.artifactView(known));
-            const marked = readJson(join40(root, ".artifact.json"), null);
+            const marked = readJson(join41(root, ".artifact.json"), null);
             const of = typeof marked?.id === "string" ? this.store.get(marked.id) : null;
-            if (of && !existsSync20(of.root)) {
+            if (of && !existsSync21(of.root)) {
               throw new OpenArtifactError("conflict", `${root} is the folder of ${of.id} ("${of.title}"), which the library has at ${of.root}, a folder that is gone.`, {
                 fix: `Relocate that artifact instead: ${LIBRARY_ROUTES.relocate} { id: "${of.id}", folder: "${root}" }.`
               });
             }
-            const record = await this.adoptFolder(root);
-            if (!record) {
+            const record2 = await this.adoptFolder(root);
+            if (!record2) {
               throw new OpenArtifactError("invalid_argument", `${root} holds no artifact of a type this computer knows: no .artifact.json, and no type's marker files.`);
             }
-            this.log(`audit: added the folder ${root} as ${record.id} (${record.type}), asked by ${this.askedBy(req, name)}`);
-            return sendJson(res, 201, this.artifactView(record));
+            this.log(`audit: added the folder ${root} as ${record2.id} (${record2.type}), asked by ${this.askedBy(req, name)}`);
+            return sendJson(res, 201, this.artifactView(record2));
           }
           case R.relocate: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
+            const record2 = this.store.require(body.id ?? body.url);
             const root = this.folderArg(body.folder);
-            const marked = readJson(join40(root, ".artifact.json"), null);
+            const marked = readJson(join41(root, ".artifact.json"), null);
             if (!marked) throw new OpenArtifactError("invalid_argument", `${root} has no .artifact.json: it is not an artifact's folder.`);
-            if (marked.id !== record.id) {
-              throw new OpenArtifactError("conflict", `${root} is not the folder of ${record.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
-                fix: `Choose the folder ${record.id} was moved to, or add this one as an artifact of its own (${LIBRARY_ROUTES.add}).`
+            if (marked.id !== record2.id) {
+              throw new OpenArtifactError("conflict", `${root} is not the folder of ${record2.id}: its .artifact.json names ${typeof marked.id === "string" ? marked.id : "no id"}.`, {
+                fix: `Choose the folder ${record2.id} was moved to, or add this one as an artifact of its own (${LIBRARY_ROUTES.add}).`
               });
             }
             const other = this.store.byRoot(root);
-            if (other && other.id !== record.id) throw new OpenArtifactError("conflict", `${root} is already the folder of ${other.id}.`);
-            if (resolve23(record.root) === root) return sendJson(res, 200, this.artifactView(record));
-            this.closePage(record);
-            this.shellOpens.delete(record.id);
-            this.contentStamps.delete(record.root);
-            const next = this.store.update(record.id, { root, updatedAt: record.updatedAt });
-            this.log(`audit: relocated ${record.id} from ${record.root} to ${root}, asked by ${this.askedBy(req, name)}`);
-            this.broadcast({ type: "artifacts/changed", id: record.id });
+            if (other && other.id !== record2.id) throw new OpenArtifactError("conflict", `${root} is already the folder of ${other.id}.`);
+            if (resolve23(record2.root) === root) return sendJson(res, 200, this.artifactView(record2));
+            this.closePage(record2);
+            this.shellOpens.delete(record2.id);
+            this.contentStamps.delete(record2.root);
+            const next = this.store.update(record2.id, { root, updatedAt: record2.updatedAt });
+            this.log(`audit: relocated ${record2.id} from ${record2.root} to ${root}, asked by ${this.askedBy(req, name)}`);
+            this.broadcast({ type: "artifacts/changed", id: record2.id });
             return sendJson(res, 200, this.artifactView(next));
           }
           case R.assign: {
@@ -58135,15 +60143,15 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
               return sendJson(res, 403, { code: "not_granted", message: refusal });
             }
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const had = sessionKeyOf(record.owner);
+            const record2 = this.store.require(body.id ?? body.url);
+            const had = sessionKeyOf(record2.owner);
             if (had && body.move !== true) {
-              throw new OpenArtifactError("conflict", `${record.id} belongs to the session ${had} already.`, {
+              throw new OpenArtifactError("conflict", `${record2.id} belongs to the session ${had} already.`, {
                 fix: 'Only an artifact no session owns is assigned. The person moves it by picking another session in the Ask pane of its page (move: true); a session takes it with Artifact {action: "adopt", url}.'
               });
             }
             const key = typeof body.session === "string" ? body.session : "";
-            if (had && key === had) return sendJson(res, 200, { artifact: this.artifactView(record), delivered: [] });
+            if (had && key === had) return sendJson(res, 200, { artifact: this.artifactView(record2), delivered: [] });
             const from = had ? `, moved from ${had}` : "";
             const live = key ? this.harnesses.sessions.get(key) : void 0;
             if (!live?.conn || !live.ref.session) {
@@ -58155,10 +60163,10 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
               }
               const owner2 = { harness: recent.harness, session: recent.session, workspace: recent.workspace ?? this.harnesses.workspaceOf({ harness: recent.harness, session: recent.session, workspace: null }) };
               const app = recent.harnessTitle ?? recent.harness;
-              const view2 = this.artifactView(record);
+              const view2 = this.artifactView(record2);
               const woke = await nudgeSession(owner2, view2.url, {
                 log: (line) => this.log(line),
-                text: `Open Artifact: the person handed you an artifact from its page. ${handOverPrompt(record, view2.typeTitle, this.bootOf(record).empty)}`
+                text: `Open Artifact: the person handed you an artifact from its page. ${handOverPrompt(record2, view2.typeTitle, this.bootOf(record2).empty)}`
               });
               if (!woke) {
                 throw new OpenArtifactError("unavailable", `${app} did not take the message for that session, so the artifact was not handed over.`, {
@@ -58166,21 +60174,21 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
                   status: 502
                 });
               }
-              const now2 = this.store.require(record.id);
+              const now2 = this.store.require(record2.id);
               if ((sessionKeyOf(now2.owner) ?? null) !== (had ?? null)) return sendJson(res, 200, { artifact: this.artifactView(now2), delivered: [] });
               this.harnesses.remember(owner2);
               this.wake.nudgedNow(owner2);
-              const next2 = this.store.update(record.id, { owner: owner2 });
-              this.log(`audit: assigned ${record.id} to the session ${key}, woken through ${app}'s command line${from}, asked by ${this.askedBy(req, name)}`);
-              const moved = this.wake.handOff(record.id, owner2, "assign");
+              const next2 = this.store.update(record2.id, { owner: owner2 });
+              this.log(`audit: assigned ${record2.id} to the session ${key}, woken through ${app}'s command line${from}, asked by ${this.askedBy(req, name)}`);
+              const moved = this.wake.handOff(record2.id, owner2, "assign");
               const answer2 = { artifact: this.artifactView(next2), delivered: moved.map(() => ({ via: "inbox" })) };
               return sendJson(res, 200, answer2);
             }
             const owner = { harness: live.ref.harness, session: live.ref.session, workspace: live.ref.workspace ?? this.harnesses.workspaceOf(live.ref) };
-            const next = this.store.update(record.id, { owner });
-            this.log(`audit: assigned ${record.id} to the session ${key}${from}, asked by ${this.askedBy(req, name)}`);
-            this.wake.handOff(record.id, owner, "assign");
-            const delivered = (await this.wake.deliverWaiting(record.id, owner)).map((r) => ({ via: r.via, ...r.status ? { status: r.status } : {} }));
+            const next = this.store.update(record2.id, { owner });
+            this.log(`audit: assigned ${record2.id} to the session ${key}${from}, asked by ${this.askedBy(req, name)}`);
+            this.wake.handOff(record2.id, owner, "assign");
+            const delivered = (await this.wake.deliverWaiting(record2.id, owner)).map((r) => ({ via: r.via, ...r.status ? { status: r.status } : {} }));
             const answer = { artifact: this.artifactView(next), delivered };
             return sendJson(res, 200, answer);
           }
@@ -58191,10 +60199,10 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
               return sendJson(res, 403, { code: "not_granted", message: refusal });
             }
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const had = sessionKeyOf(record.owner);
+            const record2 = this.store.require(body.id ?? body.url);
+            const had = sessionKeyOf(record2.owner);
             if (had && body.move !== true) {
-              throw new OpenArtifactError("conflict", `${record.id} belongs to the session ${had} already.`, {
+              throw new OpenArtifactError("conflict", `${record2.id} belongs to the session ${had} already.`, {
                 fix: 'A session is only started for an artifact no session owns. The person moves it by picking a new session in the Ask pane of its page (move: true); a session takes it with Artifact {action: "adopt", url}.'
               });
             }
@@ -58203,12 +60211,14 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             const noStarter = () => new OpenArtifactError("not_found", `No connected app ${adapterId || "(none given)"} can start a session now.`, {
               fix: `Pick one of the adapters ${R.harnesses} lists with caps.sessions.start (its id).`
             });
-            const profiled = profileStarterHarness(adapterId);
-            const starter = adapterId && !profiled ? this.harnesses.sessionStarter(adapterId) : null;
+            const hosted = hostStarterOf(adapterId);
+            const profiled = hosted ? null : profileStarterHarness(adapterId);
+            const starter = adapterId && !profiled && !hosted ? this.harnesses.sessionStarter(adapterId) : null;
             const profileStart = profiled ? startOf(profiled, (line) => this.log(line)) : null;
-            const startHarness = profiled ? profileStart ? profiled : null : starter?.harness ?? null;
+            const hostOffers = hosted ? await this.hostStarters.offered(adapterId) : false;
+            const startHarness = hosted ? hostOffers ? `${hosted.host}:${hosted.agent}` : null : profiled ? profileStart ? profiled : null : starter?.harness ?? null;
             if (!startHarness) throw noStarter();
-            const app = this.harnesses.titleOf(startHarness) ?? startHarness;
+            const app = hosted ? this.hostStarters.titleOf(adapterId) : this.harnesses.titleOf(startHarness) ?? startHarness;
             const picked = (field) => {
               const value = body[field];
               if (value === void 0 || value === null) return "";
@@ -58220,8 +60230,8 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
             const model = picked("model");
             const effort = picked("effort");
             if (effort && !model) throw new OpenArtifactError("invalid_argument", "effort goes with model: it is one of the efforts that model offers.", { fix: "Send model too, or leave effort out." });
-            if (profileStart && (effort || model && !profileStart.models?.some((m) => m.id === model))) {
-              throw new OpenArtifactError("invalid_argument", effort ? `${app} takes a model, not a reasoning effort.` : `${model} is not a model ${app} offers here.`, {
+            if (profileStart && effort) {
+              throw new OpenArtifactError("invalid_argument", `${app} takes a model, not a reasoning effort.`, {
                 fix: `Pick a model ${R.sessionModels}?adapter=${adapterId} lists, without an effort, or leave both out: the session then runs on the app's default.`
               });
             }
@@ -58231,15 +60241,15 @@ ${takeOverPrompt(record, view2.typeTitle)}` : takeOverPrompt(record, view2.typeT
               });
             }
             const on = model ? `, on the model ${JSON.stringify(model)}${effort ? ` with the effort ${JSON.stringify(effort)}` : ""}` : "";
-            const view2 = this.artifactView(record);
-            const takeOver = handOverPrompt(record, view2.typeTitle, this.bootOf(record).empty);
-            const asked = body.text === void 0 || body.text === null ? "" : askRequestText(body.text);
-            const text3 = !asked ? takeOver : asked.includes(view2.url) ? asked : `${asked}
+            const view2 = this.artifactView(record2);
+            const takeOver = handOverPrompt(record2, view2.typeTitle, this.bootOf(record2).empty);
+            const asked2 = body.text === void 0 || body.text === null ? "" : askRequestText(body.text);
+            const text4 = !asked2 ? takeOver : asked2.includes(view2.url) ? asked2 : `${asked2}
 
 ${takeOver}`;
-            const started = profileStart ? await this.startByProfile(startHarness, app, { text: text3, ...model ? { model } : {}, title: record.title }) : await this.harnesses.startSession(adapterId, { text: text3, artifact: { id: record.id, url: view2.url, title: record.title, type: record.type, root: record.root }, ...model ? { model } : {}, ...model && effort ? { effort } : {} }).catch((error) => {
-              const { code, message: message4 } = errorBody(error);
-              this.log(`start ${record.id}: session.start on ${startHarness} failed (${code}): ${message4}`);
+            const started = hosted ? await this.startByHost(adapterId, startHarness, app, record2, { text: text4, ...model ? { model } : {}, ...model && effort ? { effort } : {} }) : profileStart ? await this.startByProfile(startHarness, app, { text: text4, ...model ? { model } : {}, title: record2.title }) : await this.harnesses.startSession(adapterId, { text: text4, artifact: { id: record2.id, url: view2.url, title: record2.title, type: record2.type, root: record2.root }, ...model ? { model } : {}, ...model && effort ? { effort } : {} }).catch((error) => {
+              const { code, message: message5 } = errorBody(error);
+              this.log(`start ${record2.id}: session.start on ${startHarness} failed (${code}): ${message5}`);
               if (code === "timeout") {
                 throw new OpenArtifactError("timeout", `${app} did not answer in ${Math.round(SESSION_START_TIMEOUT_MS / 1e3)} seconds, so it is not known whether it started a session.`, {
                   fix: "Look in the app: a session that did start takes the artifact over by itself. Otherwise try again.",
@@ -58247,38 +60257,38 @@ ${takeOver}`;
                 });
               }
               if (code === "disconnected") throw new OpenArtifactError("disconnected", `${app} disconnected before it started a session.`, { fix: "Open the app and try again.", status: 502 });
-              throw new OpenArtifactError("unavailable", `${app} could not start a session: ${message4}`, { status: 502 });
+              throw new OpenArtifactError("unavailable", `${app} could not start a session: ${message5}`, { status: 502 });
             });
             if (!started) throw noStarter();
             const { harness, result: result2 } = started;
             if (!result2.started) {
               throw new OpenArtifactError("unavailable", `${app} did not start a session.`, { fix: "Try again, or start a session in the app yourself and hand the artifact to it.", status: 502 });
             }
-            const now2 = this.store.require(record.id);
+            const now2 = this.store.require(record2.id);
             const taken = now2.owner && sessionKeyOf(now2.owner) && sessionKeyOf(now2.owner) !== had ? now2.owner : null;
             if (!result2.session || taken) {
               const mine = !!taken && taken.harness === harness && taken.session === result2.session;
-              this.log(`audit: started a session of ${harness} for ${record.id}${result2.session ? ` (${result2.session})` : ""}${on}, asked by ${this.askedBy(req, name)}`);
+              this.log(`audit: started a session of ${harness} for ${record2.id}${result2.session ? ` (${result2.session})` : ""}${on}, asked by ${this.askedBy(req, name)}`);
               const answer2 = { artifact: this.artifactView(now2), started: true, ...mine && result2.session ? { session: result2.session } : {} };
               return sendJson(res, 200, answer2);
             }
             const ref = { harness, session: result2.session, workspace: result2.workspace ?? null };
             const owner = { ...ref, workspace: ref.workspace ?? this.harnesses.workspaceOf(ref) };
             this.harnesses.remember(owner);
-            const next = this.store.update(record.id, { owner });
-            this.log(`audit: started the session ${sessionKeyOf(owner)} for ${record.id}, now its owner${on}${from}, asked by ${this.askedBy(req, name)}`);
-            this.wake.handOff(record.id, owner, "assign");
-            await this.wake.deliverWaiting(record.id, owner);
+            const next = this.store.update(record2.id, { owner });
+            this.log(`audit: started the session ${sessionKeyOf(owner)} for ${record2.id}, now its owner${on}${from}, asked by ${this.askedBy(req, name)}`);
+            this.wake.handOff(record2.id, owner, "assign");
+            await this.wake.deliverWaiting(record2.id, owner);
             const answer = { artifact: this.artifactView(next), started: true, session: result2.session };
             return sendJson(res, 200, answer);
           }
           case R.update: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
+            const record2 = this.store.require(body.id ?? body.url);
             const patch = {};
             if (typeof body.title === "string" && body.title.trim()) patch.title = body.title.trim().slice(0, 200);
             if (typeof body.pinned === "boolean") patch.pinnedAt = body.pinned ? (/* @__PURE__ */ new Date()).toISOString() : null;
-            return sendJson(res, 200, this.artifactView(this.store.update(record.id, patch)));
+            return sendJson(res, 200, this.artifactView(this.store.update(record2.id, patch)));
           }
           case R.duplicate: {
             const body = await readJsonBody(req);
@@ -58286,15 +60296,17 @@ ${takeOver}`;
           }
           case R.delete: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            this.store.remove(record.id);
-            return sendJson(res, 200, { deleted: record.id, folderKept: record.root });
+            const record2 = this.store.require(body.id ?? body.url);
+            this.store.remove(record2.id);
+            const shared = record2.share ? { webShare: { url: record2.share.url, manage: webShareAccountUrl(record2.share.endpoint) } } : {};
+            if (record2.share) this.log(`share: ${record2.id} was deleted here; its share ${record2.share.url} stays live until the person stops it`);
+            return sendJson(res, 200, { deleted: record2.id, folderKept: record2.root, ...shared });
           }
           case R.ask: {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const text3 = askRequestText(body.text);
-            const result2 = await this.wake.ask(record.id, text3, typeof body.label === "string" ? body.label : void 0);
+            const record2 = this.store.require(body.id ?? body.url);
+            const text4 = askRequestText(body.text);
+            const result2 = await this.wake.ask(record2.id, text4, typeof body.label === "string" ? body.label : void 0);
             return sendJson(res, 200, result2);
           }
           case R.adopt: {
@@ -58371,19 +60383,19 @@ ${takeOver}`;
           case "artifacts.publish": {
             const body = await readJsonBody(req);
             const folder = typeof body.folder === "string" && body.folder ? resolve23(expandHome(body.folder)) : null;
-            let record = folder ? this.store.byRoot(folder) : this.store.require(body.id ?? body.url);
+            let record2 = folder ? this.store.byRoot(folder) : this.store.require(body.id ?? body.url);
             let adopted = false;
-            if (!record && folder && body.adopt === true) {
-              record = await this.adoptFolder(folder);
-              adopted = record !== null;
+            if (!record2 && folder && body.adopt === true) {
+              record2 = await this.adoptFolder(folder);
+              adopted = record2 !== null;
             }
-            if (!record) {
+            if (!record2) {
               throw new OpenArtifactError("not_found", `No artifact in ${body.folder}.`, {
                 fix: `Give the artifact id, or the folder an artifact lives in. To make the folder an artifact first, adopt it with its type: open-artifact artifact '{"action":"adopt","folder":"${folder ?? body.folder}","type_url":"open-artifact://type/<type>"}' (open-artifact types lists them).`
               });
             }
             let remote2 = typeof body.remote === "string" ? body.remote : "";
-            if (!remote2 && record.remote) remote2 = record.remote.name;
+            if (!remote2 && record2.remote) remote2 = record2.remote.name;
             if (!remote2) {
               const names = Object.keys(this.link.remotes.list());
               const chosen = this.link.defaultRemote();
@@ -58394,11 +60406,11 @@ ${takeOver}`;
               }
               remote2 = chosen;
             }
-            const already = record.remote?.name === remote2;
+            const already = record2.remote?.name === remote2;
             if (body.withType === true && req.headers["x-open-artifact-agent"]) {
               throw new OpenArtifactError("not_granted", "Publishing a type to a site is for the person to decide: they run open-artifact publish <id> --with-type in their own terminal.", { status: 403 });
             }
-            const next = await this.link.publish(record, remote2, { withType: body.withType === true });
+            const next = await this.link.publish(record2, remote2, { withType: body.withType === true });
             const confirmsData = next.type === DATA_TYPE && body.data === true && next.dataPublish !== true;
             if (!already || confirmsData) {
               this.log(`audit: ${already ? "confirmed the data of" : "published"} ${next.id} to ${remote2}${!already && confirmsData ? " with its data" : ""}, asked by ${this.askedBy(req, name)}`);
@@ -58416,26 +60428,26 @@ ${takeOver}`;
           }
           case "artifacts.data": {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            if (record.type !== DATA_TYPE) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record.id)} is not a Data dashboard.`);
+            const record2 = this.store.require(body.id ?? body.url);
+            if (record2.type !== DATA_TYPE) throw new OpenArtifactError("invalid_argument", `${artifactUrl(record2.id)} is not a Data dashboard.`);
             if (typeof body.publish === "boolean") {
-              if (body.publish !== (record.dataPublish === true)) {
-                this.log(`audit: ${body.publish ? "confirmed publishing the data of" : "stopped publishing the data of"} ${record.id}, asked by ${this.askedBy(req, name)}`);
+              if (body.publish !== (record2.dataPublish === true)) {
+                this.log(`audit: ${body.publish ? "confirmed publishing the data of" : "stopped publishing the data of"} ${record2.id}, asked by ${this.askedBy(req, name)}`);
               }
-              await this.data.confirm(record.id, body.publish);
+              await this.data.confirm(record2.id, body.publish);
             }
             if (body.refresh === true) {
-              const fresh = this.store.require(record.id);
+              const fresh = this.store.require(record2.id);
               if (!this.data.eligible(fresh)) throw new OpenArtifactError("invalid_argument", fresh.remote ? "Its data is not published: confirm publishing its data first." : "It is not published.");
-              await this.data.refresh(record.id, { reason: "asked here" });
+              await this.data.refresh(record2.id, { reason: "asked here" });
             }
-            return sendJson(res, 200, this.data.status(record.id));
+            return sendJson(res, 200, this.data.status(record2.id));
           }
           case "artifacts.unpublish": {
             const body = await readJsonBody(req);
-            const record = this.store.require(body.id ?? body.url);
-            const from = record.remote?.name;
-            const next = await this.link.unpublish(record);
+            const record2 = this.store.require(body.id ?? body.url);
+            const from = record2.remote?.name;
+            const next = await this.link.unpublish(record2);
             this.log(`audit: unpublished ${next.id} from ${from}, asked by ${this.askedBy(req, name)}`);
             return sendJson(res, 200, { url: artifactUrl(next.id), id: next.id, view_url: this.viewUrl(next.id) });
           }
@@ -58473,6 +60485,20 @@ ${takeOver}`;
             return sendJson(res, 200, this.harnesses.pollStatus(await this.pollBody(req)));
           case "session.detach":
             return sendJson(res, 200, this.harnesses.pollDetach(await this.pollBody(req)));
+          case WEB_SHARE_ROUTES.account:
+          case WEB_SHARE_ROUTES.signIn:
+          case WEB_SHARE_ROUTES.signInWait:
+          case WEB_SHARE_ROUTES.signInCancel:
+          case WEB_SHARE_ROUTES.signOut:
+          case WEB_SHARE_ROUTES.status:
+          case WEB_SHARE_ROUTES.facts:
+          case WEB_SHARE_ROUTES.start:
+          case WEB_SHARE_ROUTES.update:
+          case WEB_SHARE_ROUTES.stop:
+          case WEB_SHARE_ROUTES.settings:
+          case WEB_SHARE_ROUTES.refresh:
+          case WEB_SHARE_ROUTES.list:
+            return this.webShareCall(req, res, name, url, get2);
           default:
             throw new OpenArtifactError("not_found", `No /api/open-artifact.${name}.`);
         }
@@ -58516,17 +60542,17 @@ ${takeOver}`;
           return sendJson(res, 400, { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
         }
         const ui = uiFromRequest(req);
-        const messages = (Array.isArray(body) ? body : [body]).filter((message4) => !this.mcpSampling.answer(mcpSession, message4));
+        const messages = (Array.isArray(body) ? body : [body]).filter((message5) => !this.mcpSampling.answer(mcpSession, message5));
         if (!messages.length) {
           res.writeHead(202).end();
           return;
         }
         body = Array.isArray(body) ? messages : messages[0];
         let sampling = null;
-        const one = (message4) => {
-          const caller2 = callerFromRequest(req, this.harnesses, message4?.params?._meta);
-          if (message4?.method === "initialize") sampling = this.mcpSampling.initialize(message4, caller2.harness) ?? sampling;
-          return handleMcp(message4, { tools: this.tools, caller: caller2, version: VERSION5, workspaceOf: (ref) => this.harnesses.workspaceOf(ref), ui, origin: this.origin });
+        const one = (message5) => {
+          const caller2 = callerFromRequest(req, this.harnesses, message5?.params?._meta);
+          if (message5?.method === "initialize") sampling = this.mcpSampling.initialize(message5, caller2.harness) ?? sampling;
+          return handleMcp(message5, { tools: this.tools, caller: caller2, version: VERSION5, workspaceOf: (ref) => this.harnesses.workspaceOf(ref), ui, origin: this.origin });
         };
         if (Array.isArray(body)) {
           const out3 = (await Promise.all(body.map(one))).filter((reply) => reply !== null);
@@ -58575,9 +60601,9 @@ ${takeOver}`;
         const view2 = String(url.searchParams.get("view") ?? "");
         let ws = null;
         const early = [];
-        const write = (text3) => {
-          if (ws) ws.sendText(text3);
-          else early.push(text3);
+        const write = (text4) => {
+          if (ws) ws.sendText(text4);
+          else early.push(text4);
         };
         const sink = {
           send: (command) => write(JSON.stringify({ type: "command", command })),
@@ -58597,7 +60623,7 @@ ${takeOver}`;
         }
         ws.handlers = { close: () => this.harnesses.embed.detach(view2, sink) };
         ws.sendText(JSON.stringify({ type: "view", view: view2, key: claimed.key, session: claimed.session }));
-        for (const text3 of early.splice(0)) ws.sendText(text3);
+        for (const text4 of early.splice(0)) ws.sendText(text4);
       }
     };
   }
@@ -58607,7 +60633,7 @@ ${takeOver}`;
 init_child();
 init_src();
 import { execFileSync as execFileSync2 } from "node:child_process";
-import { existsSync as existsSync21, readFileSync as readFileSync25, realpathSync as realpathSync7 } from "node:fs";
+import { existsSync as existsSync22, readFileSync as readFileSync26, realpathSync as realpathSync7 } from "node:fs";
 import { resolve as resolvePath2, sep as sep14 } from "node:path";
 import { createInterface as createInterface4 } from "node:readline";
 
@@ -58689,6 +60715,13 @@ var ACT_TEXT = {
   // A type's pages and instructions go to everyone who opens its artifacts on the site: never an agent's to send.
   "type-publish": { what: "Publishing a type to a site", panel: "run the command" },
   "type-unpublish": { what: "Taking a type off a site", panel: "run the command" },
+  // Anyone with the link sees what goes to the share service: never an agent's to send, change or take down.
+  "share-login": { what: "Signing this computer in to the share service", panel: "run the command" },
+  "share-start": { what: "Sharing an artifact to the web (anyone with the link can see it)", panel: "run the command" },
+  "share-update": { what: "Updating an artifact shared to the web", panel: "run the command" },
+  "share-auto": { what: "Turning automatic updates of a shared artifact on or off", panel: "run the command" },
+  "share-settings": { what: "Changing a shared artifact’s settings on the web", panel: "run the command" },
+  "share-stop": { what: "Stopping sharing an artifact to the web", panel: "run the command" },
   // Every harness's connection drops and every open page reconnects: the person's call, not one session's.
   "daemon-restart": { what: "Restarting the Open Artifact daemon (every connected app and open page reconnects)", panel: "restart it" }
 };
@@ -58698,9 +60731,9 @@ function agentMay(act, remote2, settings2) {
 }
 function personOnlyRefusal(act, agent, options) {
   if (!agent || agentMay(act, options.remote, options.settings)) return null;
-  const text3 = ACT_TEXT[act];
-  return `${text3.what} is the person's decision, and this command runs inside an agent session (${agent.harness}: ${agent.variable} is set), so it was not done.
-Ask the person to ${text3.panel}, or to run \`${options.command}\` in their own terminal.`;
+  const text4 = ACT_TEXT[act];
+  return `${text4.what} is the person's decision, and this command runs inside an agent session (${agent.harness}: ${agent.variable} is set), so it was not done.
+Ask the person to ${text4.panel}, or to run \`${options.command}\` in their own terminal.`;
 }
 function dataChoice(options) {
   if (!options.live || options.confirmed) return "none";
@@ -58743,8 +60776,8 @@ function grokLeaves(event, input) {
   if (event === "SessionStart") return true;
   return event === "Stop" && typeof input.reason === "string" && input.reason !== "end_turn";
 }
-var bothContexts = (text3) => ({ additional_context: text3, additionalContext: text3 });
-var claudeContext = (event, text3) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text3 } });
+var bothContexts = (text4) => ({ additional_context: text4, additionalContext: text4 });
+var claudeContext = (event, text4) => ({ hookSpecificOutput: { hookEventName: event, additionalContext: text4 } });
 function named(name, events, answer, leaves = never) {
   return { name, event: (event) => events[event] ?? event, leaves, session: knownSession, workspace: knownWorkspace, answer };
 }
@@ -58752,39 +60785,39 @@ var HOOK_DIALECTS2 = Object.freeze({
   "claude-code": named(
     "claude-code",
     { SessionStart: "SessionStart", UserPromptSubmit: "UserPromptSubmit", Stop: "Stop" },
-    (event, text3) => event === "Stop" ? { decision: "block", reason: text3 } : claudeContext(event, text3)
+    (event, text4) => event === "Stop" ? { decision: "block", reason: text4 } : claudeContext(event, text4)
   ),
   cursor: named(
     "cursor",
     { sessionStart: "SessionStart", postToolUse: "UserPromptSubmit", stop: "Stop" },
-    (event, text3) => event === "stop" ? { followup_message: text3 } : bothContexts(text3),
+    (event, text4) => event === "stop" ? { followup_message: text4 } : bothContexts(text4),
     leavesForPrompt
   ),
   copilot: named(
     "copilot",
     { sessionStart: "SessionStart", userPromptTransformed: "UserPromptSubmit", postToolUse: "UserPromptSubmit", agentStop: "Stop" },
-    (event, text3, input) => {
-      if (event === "agentStop") return { decision: "block", reason: text3 };
+    (event, text4, input) => {
+      if (event === "agentStop") return { decision: "block", reason: text4 };
       if (event === "userPromptTransformed") return { modifiedTransformedPrompt: `${String(input.transformedPrompt ?? input.prompt ?? "")}
 
-${text3}` };
-      return bothContexts(text3);
+${text4}` };
+      return bothContexts(text4);
     },
     leavesForPrompt
   ),
   antigravity: named(
     "antigravity",
     { SessionStart: "SessionStart", PreInvocation: "UserPromptSubmit", Stop: "Stop" },
-    (event, text3) => (
+    (event, text4) => (
       // Antigravity shares Claude Code's event names but not its output: steps to add to the conversation, and
       // `decision: "continue"` on Stop, whose reason it adds as a system message.
-      event === "Stop" ? { decision: "continue", reason: text3 } : { injectSteps: [{ systemMessage: { systemMessage: text3 } }] }
+      event === "Stop" ? { decision: "continue", reason: text4 } : { injectSteps: [{ systemMessage: { systemMessage: text4 } }] }
     )
   ),
   grok: named(
     "grok",
     { SessionStart: "SessionStart", PostToolUse: "UserPromptSubmit", Stop: "Stop" },
-    (event, text3) => event === "Stop" ? { decision: "block", reason: text3 } : claudeContext(event, text3),
+    (event, text4) => event === "Stop" ? { decision: "block", reason: text4 } : claudeContext(event, text4),
     grokLeaves
   )
 });
@@ -58802,20 +60835,20 @@ var ANY = {
   leaves: leavesForPrompt,
   session: knownSession,
   workspace: knownWorkspace,
-  answer(event, text3, input) {
+  answer(event, text4, input) {
     switch (event) {
       case "Stop":
       case "agentStop":
-        return { decision: "block", reason: text3 };
+        return { decision: "block", reason: text4 };
       case "stop":
-        return { followup_message: text3 };
+        return { followup_message: text4 };
       case "sessionStart":
       case "postToolUse":
-        return bothContexts(text3);
+        return bothContexts(text4);
       case "userPromptTransformed":
-        return HOOK_DIALECTS2.copilot.answer(event, text3, input);
+        return HOOK_DIALECTS2.copilot.answer(event, text4, input);
       default:
-        return claudeContext(event, text3);
+        return claudeContext(event, text4);
     }
   }
 };
@@ -58836,7 +60869,7 @@ function fill2(value, event) {
   if (value && typeof value === "object") return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fill2(item, event)]));
   return value;
 }
-function setPath(target, path4, text3) {
+function setPath(target, path4, text4) {
   const keys = path4.split(".").filter(Boolean);
   if (!keys.length) return;
   let at = target;
@@ -58847,7 +60880,7 @@ function setPath(target, path4, text3) {
   }
   const last = keys.at(-1);
   if (last === "__proto__" || last === "constructor" || last === "prototype") return;
-  at[last] = text3;
+  at[last] = text4;
 }
 function custom(mapping) {
   const events = mapping.events ?? {};
@@ -58858,12 +60891,12 @@ function custom(mapping) {
     leaves: never,
     session: (input) => mapping.session?.length ? firstOf(input, mapping.session) : knownSession(input),
     workspace: (input) => mapping.workspace?.length ? firstOf(input, mapping.workspace) : knownWorkspace(input),
-    answer(event, text3) {
+    answer(event, text4) {
       const daemonEvent = Object.hasOwn(events, event) ? events[event] : event;
       const shape = Object.hasOwn(answers, event) ? answers[event] : Object.hasOwn(answers, daemonEvent) ? answers[daemonEvent] : void 0;
-      if (!shape || typeof shape.field !== "string") return text3;
+      if (!shape || typeof shape.field !== "string") return text4;
       const answer = shape.wrap && typeof shape.wrap === "object" ? fill2(shape.wrap, event) : {};
-      setPath(answer, shape.field, text3);
+      setPath(answer, shape.field, text4);
       return answer;
     }
   };
@@ -58888,10 +60921,10 @@ function remoteStatusText(remotes, cloud, presetProblem) {
   ];
   if (!remotes.length) return ["No remotes. Add one: open-artifact remote add <name> <https://host>", ...tail].join("\n\n");
   const blocks = remotes.map((remote2) => {
-    const who = remote2.signedIn ? `signed in as ${remote2.user?.email || remote2.user?.name || remote2.user?.id || "you"}` : "not signed in";
+    const who2 = remote2.signedIn ? `signed in as ${remote2.user?.email || remote2.user?.name || remote2.user?.id || "you"}` : "not signed in";
     const link = !remote2.signedIn ? "" : !remote2.reachable ? ", not reachable" : remote2.connected ? ", connected" : ", connecting";
     const mark = remote2.default && remotes.length > 1 ? " [default]" : "";
-    const lines = [`${remote2.name} (${remote2.host})${mark}: ${who}${link}`];
+    const lines = [`${remote2.name} (${remote2.host})${mark}: ${who2}${link}`];
     if (remote2.insecure) lines.push("  plain http: not encrypted, only for a network you trust");
     if (remote2.approval) lines.push(`  to sign this computer in, open ${remote2.approval.verification_uri_complete} and approve the code ${remote2.approval.user_code} (until ${remote2.approval.expires_at})`);
     if (remote2.lastError && remote2.code !== "signed_out") lines.push(`  last error (${remote2.code ?? "error"}): ${remote2.lastError}`);
@@ -58974,27 +61007,27 @@ function installSkillFile(options) {
   const folder = join22(resolve17(options.dir), skill.name);
   const file = join22(folder, "SKILL.md");
   if (existsSync12(file)) {
-    const text3 = readFileSync11(file, "utf8");
-    if (!options.force && !skillFileKey(text3, SKILL_GENERATED_BY)) {
+    const text4 = readFileSync11(file, "utf8");
+    if (!options.force && !skillFileKey(text4, SKILL_GENERATED_BY)) {
       throw new OpenArtifactError("conflict", `${file} was not written by Open Artifact: it stays.`, { fix: "Pass --force to replace it, or choose another --dir or --command." });
     }
-    if (skillFileKey(text3, "etag") === skill.etag) return { file, written: false, etag: skill.etag, reason: "unchanged" };
+    if (skillFileKey(text4, "etag") === skill.etag) return { file, written: false, etag: skill.etag, reason: "unchanged" };
   }
   mkdirSync5(folder, { recursive: true });
   writeFileSync6(file, renderedSkillFile(skill));
   return { file, written: true, etag: skill.etag };
 }
-function skillCommand(sub, flag2, has3) {
+function skillCommand(sub, flag2, has4) {
   const options = { command: flag2("command"), harness: flag2("harness"), form: flag2("form"), workspace: flag2("workspace") };
   switch (sub) {
     case "render": {
       const skill = renderSkillFor(options);
-      return has3("json") ? JSON.stringify(skill, null, 2) : renderedSkillFile(skill).replace(/\n$/, "");
+      return has4("json") ? JSON.stringify(skill, null, 2) : renderedSkillFile(skill).replace(/\n$/, "");
     }
     case "install": {
       const dir = flag2("dir");
       if (!dir) throw new OpenArtifactError("invalid_argument", "skill install --command <name> --dir <skills folder>");
-      const done = installSkillFile({ ...options, dir, force: has3("force") });
+      const done = installSkillFile({ ...options, dir, force: has4("force") });
       return done.written ? `Wrote ${done.file} (etag ${done.etag}).` : `${done.file} is up to date (etag ${done.etag}).`;
     }
     default:
@@ -59070,6 +61103,208 @@ async function runtimeCommand(sub, io) {
     default:
       throw new OpenArtifactError("invalid_argument", "runtime status [--json] [--check] | update [--version <x.y.z>] | pin <range> | --clear | policy [auto|prompt|bundled|default]");
   }
+}
+
+// packages/daemon/src/cli-share.ts
+init_src();
+var has3 = (args, name) => {
+  const i = args.indexOf(`--${name}`);
+  if (i >= 0) args.splice(i, 1);
+  return i >= 0;
+};
+var valueOf2 = (args, name) => {
+  const i = args.indexOf(`--${name}`);
+  if (i < 0) return void 0;
+  const [, value] = args.splice(i, 2);
+  return value;
+};
+var usage2 = (text4) => new OpenArtifactError("invalid_argument", text4);
+function bytesText(n) {
+  if (n < 1e3) return `${n} B`;
+  const units = ["kB", "MB", "GB"];
+  let v = n;
+  let unit = "B";
+  for (const u of units) {
+    if (v < 1e3) break;
+    v /= 1e3;
+    unit = u;
+  }
+  return `${v < 10 ? v.toFixed(1) : Math.round(v)} ${unit}`;
+}
+var count3 = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+var who = (user) => user?.name || user?.id || "you";
+function accountText(view2) {
+  const lines = [`Share service: ${view2.endpoint}${view2.enabled ? "" : " (sharing is turned off: open-artifact config set share.enabled true)"}`];
+  if (!view2.signedIn) lines.push(view2.signIn ? `Signing in: open ${view2.signIn.verification_uri_complete} and check the code ${view2.signIn.user_code}.` : "Not signed in: open-artifact account login");
+  else {
+    lines.push(`Signed in as ${who(view2.user)}${view2.device ? ` (this computer: ${view2.device.name})` : ""}.`);
+    if (view2.usage && view2.limits) lines.push(`Shares: ${view2.usage.shares} of ${view2.limits.shares}; ${bytesText(view2.usage.bytes)} of ${bytesText(view2.limits.total_bytes)}.`);
+  }
+  return lines.join("\n");
+}
+function shareStatusText(view2) {
+  if (!view2.share) {
+    const failed = view2.progress?.phase === "failed" ? `
+The last try failed: ${view2.progress.error}` : "";
+    const ended = view2.ended ? view2.ended.status === "removed" ? `
+Its link ${view2.ended.url} was taken down by the share service${view2.ended.reason ? `: ${view2.ended.reason}` : ""}${/[.!?]$/.test(view2.ended.reason ?? "") ? "" : "."}${view2.remote?.status === "pending" ? `
+The share service has restored it: share it again (open-artifact share ${view2.id}) to make the same link live.` : ""}` : `
+Its link ${view2.ended.url} was stopped at the share service.` : "";
+    return `${view2.id} is not shared to the web.${ended}${failed}`;
+  }
+  const s = view2.share;
+  const lines = [
+    `${view2.id} is shared: ${s.url}`,
+    `Anyone with the link can see it (read-only)${s.allow_copy ? " and copy it into their own Open Artifact" : ""}.`,
+    `Last updated ${s.updated_at}; ${s.auto ? "updates by itself 30 s after you stop changing it" : "updated only when you update it (open-artifact share <id> --update)"}.`
+  ];
+  if (view2.behind) lines.push("It changed since: the link shows the last update (open-artifact share <id> --update).");
+  if (view2.auto.last_error) lines.push(`The last automatic update failed: ${view2.auto.last_error}`);
+  if (view2.progress && view2.progress.phase !== "done" && view2.progress.phase !== "failed") lines.push(`Uploading: ${bytesText(view2.progress.bytes_done)} of ${bytesText(view2.progress.bytes_total)} (${view2.progress.files_done} of ${count3(view2.progress.files_total, "file")}).`);
+  if (view2.remote === null) lines.push("It is no longer shared at the service.");
+  return lines.join("\n");
+}
+function factsText(facts) {
+  const left = [];
+  if (facts.left_out.history) left.push(`its version history (${count3(facts.left_out.history, "file")})`);
+  if (facts.left_out.comments) left.push("its comments");
+  if (facts.left_out.agent) left.push("the agent's working files (_agent/)");
+  if (facts.left_out.hidden) left.push(count3(facts.left_out.hidden, "hidden or temporary file"));
+  if (facts.left_out.unservable.length) left.push(`${count3(facts.left_out.unservable.length, "file")} whose names the web cannot serve (${facts.left_out.unservable.slice(0, 3).join(", ")}${facts.left_out.unservable.length > 3 ? ", …" : ""})`);
+  return [
+    `Share "${facts.title}" (${facts.type}) to the web, read-only, for anyone with the link?`,
+    `  ${count3(facts.files, "file")}, ${bytesText(facts.bytes)}, to ${facts.endpoint}${facts.user ? ` as ${who(facts.user)}` : ""}.`,
+    ...left.length ? [`  Left out: ${left.join("; ")}.`] : [],
+    ...facts.terms_url ? [`  Terms: ${facts.terms_url}`] : []
+  ].join("\n");
+}
+async function withProgress(io, id, run2) {
+  let last = "";
+  const timer = setInterval(() => {
+    io.call(WEB_SHARE_ROUTES.status, void 0, { id }).then((view2) => {
+      const p = view2.progress;
+      if (!p || p.phase === "done" || p.phase === "failed") return;
+      const line = p.phase === "uploading" ? `Uploading ${bytesText(p.bytes_done)} of ${bytesText(p.bytes_total)} (${p.files_done} of ${count3(p.files_total, "file")})…` : `${p.phase === "listing" ? "Reading the folder" : "Making it live"}…`;
+      if (line !== last) io.say(last = line);
+    }).catch(() => void 0);
+  }, 1e3);
+  timer.unref?.();
+  try {
+    return await run2;
+  } finally {
+    clearInterval(timer);
+  }
+}
+async function accountCommand(sub, io) {
+  const { args, out: out2 } = io;
+  const json = has3(args, "json");
+  const endpoint = valueOf2(args, "endpoint");
+  const at = endpoint ? ` --endpoint ${endpoint}` : "";
+  switch (sub ?? "status") {
+    case "login": {
+      const noBrowser = has3(args, "no-browser");
+      io.personOnly("share-login", `open-artifact account login${at}${noBrowser ? " --no-browser" : ""}`);
+      const started = await io.call(WEB_SHARE_ROUTES.signIn, { ...endpoint ? { endpoint } : {}, app: "cli", ...noBrowser ? { browse: false } : {} });
+      io.say(
+        started.opened ? `Opened ${started.verification_uri_complete} in your browser: check that it shows the code ${started.user_code}, then approve.
+Waiting for the approval...` : `Open ${started.verification_uri_complete} in a browser, check that it shows the code ${started.user_code}, then approve.
+Waiting for the approval...`
+      );
+      for (; ; ) {
+        const result2 = await io.call(WEB_SHARE_ROUTES.signInWait, { ...endpoint ? { endpoint } : {}, ms: 25e3 });
+        if (result2.status === "done") return out2(json ? { endpoint: started.endpoint, signedIn: true, user: result2.user ?? null } : `Signed in to ${started.endpoint} as ${who(result2.user)}.`);
+      }
+    }
+    case "logout": {
+      const done = await io.call(WEB_SHARE_ROUTES.signOut, { ...endpoint ? { endpoint } : {} });
+      if (json) return out2(done);
+      if (!done.signedOut) return out2(`This computer was not signed in to ${done.endpoint}.`);
+      return out2(`Signed out of ${done.endpoint}.${done.revoked ? "" : " The service could not be reached: the sign-in was forgotten here, and you can remove this computer on the service’s account page."}`);
+    }
+    case "status": {
+      let view2;
+      try {
+        view2 = await io.call(WEB_SHARE_ROUTES.account, void 0, { endpoint, fresh: "1" });
+      } catch {
+        view2 = await io.call(WEB_SHARE_ROUTES.account, void 0, { endpoint });
+      }
+      return out2(json ? view2 : accountText(view2));
+    }
+    default:
+      throw usage2("account login | logout | status [--endpoint <url>] [--json]");
+  }
+}
+async function shareCommand(target, io) {
+  const { args, out: out2 } = io;
+  const json = has3(args, "json");
+  if (target === "list") {
+    const all = has3(args, "all");
+    const endpoint = valueOf2(args, "endpoint");
+    const { endpoint: at, shares } = await io.call(WEB_SHARE_ROUTES.list, void 0, { all: all ? "1" : void 0, endpoint });
+    if (json) return out2({ endpoint: at, shares });
+    if (!shares.length) return out2(`No shares at ${at}.`);
+    return out2(shares.map((s) => `${s.url}	${s.status}	${s.title}	${s.artifact ?? "(not on this computer)"}`).join("\n"));
+  }
+  const usageLine = "share <artifact id | url> [--update | --stop | --refresh | --status] [--auto on|off] [--copy | --no-copy] [--yes] [--json] | share list [--all]";
+  if (!target || target.startsWith("--")) throw usage2(usageLine);
+  const update = has3(args, "update");
+  const stop = has3(args, "stop");
+  const refresh = has3(args, "refresh");
+  const statusOnly = has3(args, "status");
+  const yes2 = has3(args, "yes");
+  const auto = valueOf2(args, "auto");
+  const copy = has3(args, "copy");
+  const noCopy = has3(args, "no-copy");
+  if (auto !== void 0 && auto !== "on" && auto !== "off") throw usage2("--auto on|off");
+  if (copy && noCopy) throw usage2("--copy or --no-copy, not both");
+  if ([update, stop, refresh, statusOnly].filter(Boolean).length > 1) throw usage2(usageLine);
+  if (args.length) throw usage2(`What is ${args.join(" ")}? ${usageLine}`);
+  const allowCopy = copy ? true : noCopy ? false : void 0;
+  const show = (view3, said) => out2(json ? view3 : `${said ? `${said}
+` : ""}${shareStatusText(view3)}`);
+  if (statusOnly) {
+    const local = await io.call(WEB_SHARE_ROUTES.status, void 0, { id: target });
+    if (!local.share && local.ended?.status !== "removed") return show(local);
+    return show(await io.call(WEB_SHARE_ROUTES.refresh, { id: target }).catch(() => local));
+  }
+  if (refresh) return show(await io.call(WEB_SHARE_ROUTES.refresh, { id: target }));
+  if (stop) {
+    io.personOnly("share-stop", `open-artifact share ${target} --stop`);
+    const view3 = await io.call(WEB_SHARE_ROUTES.stop, { id: target });
+    return out2(json ? view3 : `Stopped sharing ${view3.id}: its link no longer opens.`);
+  }
+  const current = await io.call(WEB_SHARE_ROUTES.status, void 0, { id: target });
+  const settings2 = async (view3) => {
+    if (auto === void 0 && (allowCopy === void 0 || !view3.share)) return view3;
+    if (auto !== void 0) io.personOnly("share-auto", `open-artifact share ${target} --auto ${auto}`);
+    if (allowCopy !== void 0) io.personOnly("share-settings", `open-artifact share ${target} --${allowCopy ? "copy" : "no-copy"}`);
+    return io.call(WEB_SHARE_ROUTES.settings, { id: target, ...auto !== void 0 ? { auto: auto === "on" } : {}, ...allowCopy !== void 0 ? { allow_copy: allowCopy } : {} });
+  };
+  if (update) {
+    io.personOnly("share-update", `open-artifact share ${target} --update`);
+    if (!current.share) throw new OpenArtifactError("not_found", `${current.id} is not shared to the web.`, { fix: `Share it: open-artifact share ${target}.` });
+    const view3 = await settings2(await withProgress(io, current.id, io.call(WEB_SHARE_ROUTES.update, { id: target })));
+    return show(view3, json ? void 0 : "Updated.");
+  }
+  if (current.share) {
+    if (auto === void 0 && allowCopy === void 0) return show(current);
+    return show(await settings2(current));
+  }
+  if (!current.enabled) throw new OpenArtifactError("share_disabled", "Sharing to the web is turned off on this computer.", { fix: "Turn it on: open-artifact config set share.enabled true." });
+  io.personOnly("share-start", `open-artifact share ${target}${noCopy ? " --no-copy" : ""}${auto ? ` --auto ${auto}` : ""}`);
+  const facts = await io.call(WEB_SHARE_ROUTES.facts, void 0, { id: target });
+  if (!facts.signedIn) throw new OpenArtifactError("unauthorized", `This computer is not signed in to the share service (${facts.endpoint}).`, { fix: "Sign in first: open-artifact account login." });
+  if (!facts.can_share && facts.refusal) throw new OpenArtifactError(facts.refusal.code, facts.refusal.message);
+  if (!yes2) {
+    if (!io.interactive) throw new OpenArtifactError("invalid_argument", `Nothing was shared: there is no terminal to ask at.
+${factsText(facts)}`, { fix: `Read the above, then run open-artifact share ${target} --yes.` });
+    io.say(factsText(facts));
+    const answer = (await io.ask("Share it? [y/N] ")).trim().toLowerCase();
+    if (answer !== "y" && answer !== "yes") return out2("Nothing was shared.");
+  }
+  const started = await withProgress(io, current.id, io.call(WEB_SHARE_ROUTES.start, { id: target, ...allowCopy !== void 0 ? { allow_copy: allowCopy } : {} }));
+  const view2 = auto === "on" ? await settings2(started) : started;
+  return show(view2, json ? void 0 : "Shared.");
 }
 
 // packages/daemon/src/doctor.ts
@@ -59471,10 +61706,10 @@ var registrationStep = {
     if (run2.blocked || !run2.artifact) return blocked("registration", run2);
     const id = run2.artifact.id;
     const seen = () => run2.events.filter((e) => e.type === "artifacts/changed" && e.id === id).length;
-    const wait = async (count3) => {
+    const wait = async (count4) => {
       const deadline2 = Date.now() + EVENT_MS;
-      while (seen() < count3 && Date.now() < deadline2) await new Promise((done) => setTimeout(done, 25));
-      return seen() >= count3;
+      while (seen() < count4 && Date.now() < deadline2) await new Promise((done) => setTimeout(done, 25));
+      return seen() >= count4;
     };
     const found2 = [];
     const onCreate = await wait(1);
@@ -59561,10 +61796,10 @@ var WRITABLE = {
       const own = join25(env.CLAUDE_CONFIG_DIR || join25(homedir8(), ".claude"), "settings.json");
       const candidates = [own, ...workspace ? [join25(workspace, ".claude", "settings.json"), join25(workspace, ".claude", "settings.local.json")] : []];
       for (const file of candidates) {
-        const text3 = readText(file);
-        if (!text3) continue;
+        const text4 = readText(file);
+        if (!text4) continue;
         try {
-          const listed3 = JSON.parse(text3)?.permissions?.additionalDirectories;
+          const listed3 = JSON.parse(text4)?.permissions?.additionalDirectories;
           if (!Array.isArray(listed3)) continue;
           if (listed3.some((entry2) => typeof entry2 === "string" && isAbsolute9(expand(entry2)) && within3(dir, expand(entry2)))) return file;
         } catch {
@@ -59577,9 +61812,9 @@ var WRITABLE = {
     fix: (dir) => `Let Codex write there: codex --add-dir ${dir}, or sandbox_workspace_write.writable_roots = ["${dir}"] in ~/.codex/config.toml.`,
     allowedIn: (dir, _workspace, env) => {
       const file = join25(env.CODEX_HOME || join25(homedir8(), ".codex"), "config.toml");
-      const text3 = readText(file);
-      if (!text3) return null;
-      for (const [, list] of text3.matchAll(/^\s*writable_roots\s*=\s*\[([^\]]*)\]/gm)) {
+      const text4 = readText(file);
+      if (!text4) return null;
+      for (const [, list] of text4.matchAll(/^\s*writable_roots\s*=\s*\[([^\]]*)\]/gm)) {
         for (const [, double, single] of list.matchAll(/"([^"]*)"|'([^']*)'/g)) {
           const entry2 = expand(double ?? single ?? "");
           if (isAbsolute9(entry2) && within3(dir, entry2)) return file;
@@ -59631,12 +61866,12 @@ var location = {
     if (where2 === "workspace") {
       return { status: "ok", message: `${whose} keeps new artifacts in the workspace, ${folder ?? `<workspace>/${settings2.artifactsDir || "artifacts"}`}/<slug> (${why})` };
     }
-    const message4 = `${whose} keeps new artifacts under your Open Artifact folder, ${join25(home2, "<project>", "<slug>")} (${why})`;
+    const message5 = `${whose} keeps new artifacts under your Open Artifact folder, ${join25(home2, "<project>", "<slug>")} (${why})`;
     const limit2 = harness && profile?.policy?.artifacts === "workspace" ? WRITABLE[harness] : void 0;
-    if (!limit2) return { status: "ok", message: message4 };
+    if (!limit2) return { status: "ok", message: message5 };
     const allowed = limit2.allowedIn?.(home2, workspace, env);
-    if (allowed) return { status: "ok", message: `${message4}; ${app} may write there (${allowed})` };
-    return { status: "warn", message: `${message4}, which is outside the folder ${app} lets its agent write`, fix: limit2.fix(home2) };
+    if (allowed) return { status: "ok", message: `${message5}; ${app} may write there (${allowed})` };
+    return { status: "warn", message: `${message5}, which is outside the folder ${app} lets its agent write`, fix: limit2.fix(home2) };
   }
 };
 var describe = (settings2) => {
@@ -59738,10 +61973,10 @@ var PROBE_MS = 5e3;
 async function probe(url) {
   try {
     const response = await fetch(url, { method: "GET", redirect: "manual", signal: AbortSignal.timeout(PROBE_MS), headers: { Accept: "application/json" } });
-    const text3 = await response.text().catch(() => "");
+    const text4 = await response.text().catch(() => "");
     let json = null;
     try {
-      json = text3 ? JSON.parse(text3.slice(0, 1 << 20)) : null;
+      json = text4 ? JSON.parse(text4.slice(0, 1 << 20)) : null;
     } catch {
     }
     return { status: response.status, json };
@@ -60006,7 +62241,7 @@ var DAEMON_CALLS = ["wake.deliver", "host.open", "shell.event", "sample.create",
 async function runStdioBridge(options) {
   const { harness, output, log } = options;
   if (!HARNESS_NAME.test(harness)) throw new OpenArtifactError("invalid_argument", `--harness ${harness}: a harness name is lowercase letters, digits, . _ -.`);
-  const write = (message4) => void output.write(`${JSON.stringify({ jsonrpc: "2.0", ...message4 })}
+  const write = (message5) => void output.write(`${JSON.stringify({ jsonrpc: "2.0", ...message5 })}
 `);
   const fail3 = (id, error) => {
     const body = errorBody(error);
@@ -60123,37 +62358,37 @@ ${params2.id ?? ""}`)?.();
     }
   };
   const onLine = (line) => {
-    const text3 = line.endsWith("\r") ? line.slice(0, -1) : line;
-    if (!text3.trim()) return;
-    let message4;
+    const text4 = line.endsWith("\r") ? line.slice(0, -1) : line;
+    if (!text4.trim()) return;
+    let message5;
     try {
-      message4 = JSON.parse(text3);
+      message5 = JSON.parse(text4);
     } catch {
       return fail3(null, new OpenArtifactError("parse_error", "Not a JSON line."));
     }
-    if (!message4 || typeof message4 !== "object" || Array.isArray(message4)) return fail3(null, new OpenArtifactError("invalid_argument", "One JSON-RPC object per line; batches are not accepted."));
-    if (message4.method === void 0 && message4.id !== void 0 && message4.id !== null) {
-      const pending = waiting.get(String(message4.id));
-      if (!pending) return log(`stdio: an answer to ${String(message4.id)}, which was not asked`);
-      waiting.delete(String(message4.id));
-      if (message4.error) pending.reject(new OpenArtifactError(message4.error.data?.code ?? "error", message4.error.message ?? "The host failed.", message4.error.data?.fix ? { fix: message4.error.data.fix } : {}));
-      else pending.resolve(message4.result ?? null);
+    if (!message5 || typeof message5 !== "object" || Array.isArray(message5)) return fail3(null, new OpenArtifactError("invalid_argument", "One JSON-RPC object per line; batches are not accepted."));
+    if (message5.method === void 0 && message5.id !== void 0 && message5.id !== null) {
+      const pending = waiting.get(String(message5.id));
+      if (!pending) return log(`stdio: an answer to ${String(message5.id)}, which was not asked`);
+      waiting.delete(String(message5.id));
+      if (message5.error) pending.reject(new OpenArtifactError(message5.error.data?.code ?? "error", message5.error.message ?? "The host failed.", message5.error.data?.fix ? { fix: message5.error.data.fix } : {}));
+      else pending.resolve(message5.result ?? null);
       return;
     }
-    if (typeof message4.method !== "string") return fail3(message4.id ?? null, new OpenArtifactError("invalid_argument", "A request needs a method."));
-    const params = message4.params && typeof message4.params === "object" && !Array.isArray(message4.params) ? message4.params : {};
-    const id = message4.id;
-    if (message4.method === "sample.delta" && (id === void 0 || id === null)) {
+    if (typeof message5.method !== "string") return fail3(message5.id ?? null, new OpenArtifactError("invalid_argument", "A request needs a method."));
+    const params = message5.params && typeof message5.params === "object" && !Array.isArray(message5.params) ? message5.params : {};
+    const id = message5.id;
+    if (message5.method === "sample.delta" && (id === void 0 || id === null)) {
       if (client && typeof params.id === "string" && typeof params.text === "string") client.notify("sample.delta", { id: params.id, text: params.text });
       return;
     }
-    void handle(message4.method, params).then(
+    void handle(message5.method, params).then(
       (result2) => {
         if (id !== void 0 && id !== null) write({ id, result: result2 ?? null });
       },
       (error) => {
         if (id !== void 0 && id !== null) fail3(id, error);
-        else log(`stdio: notification ${String(message4.method)} failed: ${error?.message ?? error}`);
+        else log(`stdio: notification ${String(message5.method)} failed: ${error?.message ?? error}`);
       }
     );
   };
@@ -60193,9 +62428,9 @@ function holders(chain, limit2 = 4) {
   }
   return pids;
 }
-function processTable(text3) {
+function processTable(text4) {
   const table = /* @__PURE__ */ new Map();
-  for (const line of text3.split(/\r?\n/)) {
+  for (const line of text4.split(/\r?\n/)) {
     const match = /^\s*(\d+)\s+(\d+)\s+(.*?)\s*$/.exec(line);
     if (match) table.set(Number(match[1]), [Number(match[2]), match[3]]);
   }
@@ -60220,17 +62455,17 @@ function startedBy(start = process.ppid, depth = 4) {
   try {
     if (process.platform === "win32") {
       const script = `$p=${start}; for($i=0;$i -lt ${depth} -and $p -gt 0;$i++){ $x=Get-CimInstance Win32_Process -Filter "ProcessId=$p" -ErrorAction SilentlyContinue; if(-not $x){break}; "$($x.ProcessId) $($x.ParentProcessId) $($x.Name)"; $p=$x.ParentProcessId }`;
-      const text3 = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
+      const text4 = execFileSync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", script], {
         encoding: "utf8",
         windowsHide: true,
         timeout: 15e3,
         stdio: ["ignore", "pipe", "ignore"]
       });
-      const chain = chainFrom(processTable(text3), start, depth);
+      const chain = chainFrom(processTable(text4), start, depth);
       if (chain.length) return chain;
     } else {
-      const text3 = execFileSync("ps", ["-A", "-o", "pid=,ppid=,comm="], { encoding: "utf8", timeout: 15e3, stdio: ["ignore", "pipe", "ignore"] });
-      const chain = chainFrom(processTable(text3), start, depth);
+      const text4 = execFileSync("ps", ["-A", "-o", "pid=,ppid=,comm="], { encoding: "utf8", timeout: 15e3, stdio: ["ignore", "pipe", "ignore"] });
+      const chain = chainFrom(processTable(text4), start, depth);
       if (chain.length) return chain;
     }
   } catch {
@@ -60297,7 +62532,9 @@ open-artifact config [list] [--workspace <dir>] [--harness <name>]   the setting
                                                      and what of the project's settings file is not used
 open-artifact config get <key> [--workspace <dir>]   one value in effect
 open-artifact config set <key> <value> [--project | --local]   set artifactsLocation (home | workspace), artifactsDir,
-                                                     homeWorkspace or serverPort in your settings.json; --project: in
+                                                     homeWorkspace, serverPort, share.endpoint (the share service's
+                                                     https address) or share.enabled (true | false: sharing to the web
+                                                     at all) in your settings.json; --project: in
                                                      this project's .agents/open-artifact/settings.json (for everyone
                                                      who uses the repository); --local: for you, in this project only
 open-artifact config unset <key> [--project | --local]   remove it there, so the next source decides
@@ -60331,10 +62568,20 @@ open-artifact publish <id|folder> [--remote <name>] [--with-type]   publish an a
                                                      keeps syncing; a folder not added yet is added first; --with-type
                                                      publishes its type to the site first)
 open-artifact unpublish <id>                         take it off the host; it is local only again
+open-artifact account login [--endpoint <url>] [--no-browser] | logout | status [--json]   sign this computer in to the
+                                                     share service (approve in the browser), sign it out, or see who
+open-artifact share <id|url> [--yes] [--no-copy] [--auto on|off]   share an artifact to the web, read-only, for anyone
+                                                     with the link (says what goes and what is left out, then asks)
+open-artifact share <id|url> --update | --stop | --refresh | --status | --auto on|off | --copy | --no-copy
+                                                     a new revision now (only what changed is sent), stop sharing (the
+                                                     link stops working), read it again, show it, update by itself 30 s
+                                                     after you stop changing it, let viewers copy it or not
+open-artifact share list [--all] [--json]            your shares at the share service
 open-artifact --version | -v                         print this runtime's version
 publish, unpublish and remote add / remove / default / auto are the person's decisions: run inside an agent's session,
-they are refused, and the agent asks the person instead (so are harness add / remove, runtime update / pin / policy and
-types enable / disable / trust / untrust / install / update / uninstall).`;
+they are refused, and the agent asks the person instead (so are harness add / remove, runtime update / pin / policy,
+types enable / disable / trust / untrust / install / update / uninstall, account login, and share, except --status,
+--refresh and share list).`;
 function flag(name, fallback) {
   const i = argv.indexOf(`--${name}`);
   if (i < 0) return fallback;
@@ -60351,8 +62598,8 @@ var CommandEnded = class extends Error {
     this.code = code;
   }
 };
-function die(message4, code = 1) {
-  process.stderr.write(`open-artifact: ${message4}
+function die(message5, code = 1) {
+  process.stderr.write(`open-artifact: ${message5}
 `);
   throw new CommandEnded(code);
 }
@@ -60402,9 +62649,9 @@ async function tool(name, json) {
   } catch {
     die(`${name}: the argument is JSON, like '{"action": "list", "scope": "types"}'`);
   }
-  const who = caller();
+  const who2 = caller();
   const state = await ensureDaemon2();
-  const result2 = await api(state, "tools.call", { name, arguments: args, caller: who });
+  const result2 = await api(state, "tools.call", { name, arguments: args, caller: who2 });
   out(result2);
   if (result2?.error) process.exitCode = 1;
 }
@@ -60436,8 +62683,8 @@ function watchWakes(options) {
         await resolveMine(state);
         const response = await fetch(new URL("/api/open-artifact.events", state.url), { headers: { Authorization: `Bearer ${state.token}` } });
         if (!response.ok || !response.body) throw new Error(`events: ${response.status}`);
-        for await (const message4 of readSse(response.body)) {
-          const data = message4.data.split("\n").map((line) => line.trim()).join("\n");
+        for await (const message5 of readSse(response.body)) {
+          const data = message5.data.split("\n").map((line) => line.trim()).join("\n");
           if (!data) continue;
           let event;
           try {
@@ -60466,7 +62713,7 @@ function watchWakes(options) {
 function wakeNotice(url, title) {
   return `The person sent comments or requests from the artifact "${title}". Call ArtifactComments {action: "read", url: "${url}"} to receive them, then handle them.`;
 }
-async function watch4() {
+async function watch5() {
   process.stdout.on("error", () => process.exit(0));
   exitWithHolders();
   const harness = flag("harness", process.env.OPEN_ARTIFACT_HARNESS ?? "mcp");
@@ -60505,17 +62752,17 @@ async function mcpBridge() {
 `);
   let watching = false;
   const send = async (line) => {
-    let message4;
+    let message5;
     try {
-      message4 = JSON.parse(line);
+      message5 = JSON.parse(line);
     } catch {
       return;
     }
-    if (message4.method === "initialize") {
-      apps = clientShowsApps(message4.params?.capabilities);
-      if (samplingOf(message4.params?.capabilities).sampling) initialize = JSON.stringify(message4);
+    if (message5.method === "initialize") {
+      apps = clientShowsApps(message5.params?.capabilities);
+      if (samplingOf(message5.params?.capabilities).sampling) initialize = JSON.stringify(message5);
     }
-    if (channel && message4.method === "notifications/initialized" && !watching) {
+    if (channel && message5.method === "notifications/initialized" && !watching) {
       watching = true;
       watchWakes({
         harness,
@@ -60532,17 +62779,17 @@ async function mcpBridge() {
     }
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const response = await fetch(`${state.url}/mcp`, { method: "POST", headers: headers(), body: JSON.stringify(message4) });
+        const response = await fetch(`${state.url}/mcp`, { method: "POST", headers: headers(), body: JSON.stringify(message5) });
         if (response.status === 401 && attempt === 0) {
           state = await ensureDaemon2();
           continue;
         }
         if (response.status === 202) return;
-        if (message4.method === "initialize" && initialize) startSampling(response.headers.get("mcp-session-id"));
-        let text3 = await response.text();
-        if (channel && message4.method === "initialize" && text3) {
+        if (message5.method === "initialize" && initialize) startSampling(response.headers.get("mcp-session-id"));
+        let text4 = await response.text();
+        if (channel && message5.method === "initialize" && text4) {
           try {
-            const reply = JSON.parse(text3);
+            const reply = JSON.parse(text4);
             if (reply.result) {
               const capabilities = reply.result.capabilities ?? {};
               capabilities.experimental = { ...capabilities.experimental ?? {}, "claude/channel": {} };
@@ -60550,19 +62797,19 @@ async function mcpBridge() {
               reply.result.instructions = `${reply.result.instructions ?? ""}
 
 ${CHANNEL_NOTE}`.trim();
-              text3 = JSON.stringify(reply);
+              text4 = JSON.stringify(reply);
             }
           } catch {
           }
         }
-        if (text3) write(text3.replace(/\n/g, " "));
+        if (text4) write(text4.replace(/\n/g, " "));
         return;
       } catch {
         state = await ensureDaemon2();
       }
     }
-    if (message4.id !== void 0) {
-      process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: message4.id, error: { code: -32002, message: "The open-artifact daemon is not reachable." } })}
+    if (message5.id !== void 0) {
+      process.stdout.write(`${JSON.stringify({ jsonrpc: "2.0", id: message5.id, error: { code: -32002, message: "The open-artifact daemon is not reachable." } })}
 `);
     }
   };
@@ -60611,8 +62858,8 @@ async function hook(event) {
   if (!event) die("hook <event>");
   let input = {};
   try {
-    const text3 = readFileSync25(0, "utf8");
-    input = text3.trim() ? JSON.parse(text3) : {};
+    const text4 = readFileSync26(0, "utf8");
+    input = text4.trim() ? JSON.parse(text4) : {};
   } catch {
     input = {};
   }
@@ -60672,11 +62919,11 @@ async function daemon2(sub) {
       const { startDaemon: startDaemon2 } = await Promise.resolve().then(() => (init_daemon2(), daemon_exports));
       const port = flag("port");
       let running2;
-      let asked;
+      let asked2;
       const exit = () => void running2?.drained().finally(() => process.exit(0));
       const stop = (signal) => {
         if (!running2) {
-          asked ??= signal;
+          asked2 ??= signal;
           return;
         }
         running2.close(signal);
@@ -60689,7 +62936,7 @@ async function daemon2(sub) {
       });
       running2 = started;
       started.on("exit", exit);
-      if (asked) return stop(asked);
+      if (asked2) return stop(asked2);
       process.on("uncaughtException", (error) => started.log(`uncaught: ${error?.stack ?? error}`));
       process.on("unhandledRejection", (error) => started.log(`unhandled: ${error?.stack ?? error}`));
       process.stderr.write(`open-artifact daemon at ${started.origin}
@@ -60764,7 +63011,7 @@ async function importCommand(file) {
   let bytes;
   const path4 = resolvePath2(file);
   try {
-    bytes = readFileSync25(path4);
+    bytes = readFileSync26(path4);
   } catch (error) {
     die(`import: cannot read ${path4} (${error.message})`);
   }
@@ -60779,6 +63026,29 @@ async function daemonCall(name, body) {
   ${answer.fix}` : ""}`);
   }
   return answer;
+}
+function shareIo() {
+  return {
+    args: argv,
+    out,
+    say: (line) => void process.stderr.write(`${line}
+`),
+    personOnly: (act, command) => personOnly(act, command),
+    call: async (name, body, query) => {
+      const state = await ensureDaemon2();
+      const answer = await api(state, name, body, { headers: whoHeaders(), ...query ? { query } : {} });
+      if (answer && typeof answer === "object" && typeof answer.code === "string" && typeof answer.message === "string") {
+        throw Object.assign(new Error(answer.message), { code: answer.code, ...typeof answer.fix === "string" ? { fix: answer.fix } : {} });
+      }
+      return answer;
+    },
+    interactive: !!process.stdin.isTTY && !!process.stdout.isTTY,
+    ask
+  };
+}
+function shareFailed(error) {
+  if (error instanceof CommandEnded) throw error;
+  die(errorText2(error));
 }
 async function remote(sub) {
   switch (sub) {
@@ -60806,8 +63076,8 @@ Waiting for the approval...
       for (; ; ) {
         const result2 = await daemonCall("remotes.add.wait", { name, ms: 25e3 });
         if (result2.status === "done") {
-          const who = result2.user?.email || result2.user?.name || result2.user?.id || "you";
-          return out(`Linked ${name} (${started.host}) as ${who}.`);
+          const who2 = result2.user?.email || result2.user?.name || result2.user?.id || "you";
+          return out(`Linked ${name} (${started.host}) as ${who2}.`);
         }
       }
     }
@@ -60966,7 +63236,7 @@ async function types2(sub) {
       const [target] = argv;
       if (!target || !id) die("types from <page artifact url|id | saved page folder|.html> --id <id> [--scope user|project] [--name <name>]");
       const cwd = process.cwd();
-      const saved = !/^(art_|open-artifact:\/\/)/.test(target) && existsSync21(resolvePath2(target));
+      const saved = !/^(art_|open-artifact:\/\/)/.test(target) && existsSync22(resolvePath2(target));
       const from = saved ? { path: resolvePath2(target) } : { artifact: target };
       return out(await daemonCall(LIBRARY_ROUTES.typesFrom, { ...from, id, scope, name, project: cwd, workspace: cwd }));
     }
@@ -61070,7 +63340,7 @@ function harnessCommand(sub) {
       personOnly("harness-add", `open-artifact harness add ${resolvePath2(file)}`);
       let raw;
       try {
-        raw = JSON.parse(readFileSync25(resolvePath2(file), "utf8"));
+        raw = JSON.parse(readFileSync26(resolvePath2(file), "utf8"));
       } catch (error) {
         die(`harness add: cannot read ${file} as JSON (${error.message})`);
       }
@@ -61168,7 +63438,7 @@ async function main() {
       return hook(sub);
     case "watch":
       if (sub) argv.unshift(sub);
-      return watch4();
+      return watch5();
     case "chatgpt":
       if (sub) argv.unshift(sub);
       return chatgpt();
@@ -61201,8 +63471,8 @@ async function main() {
     case "runtime":
       return runtimeCommand(sub, { args: argv, out, personOnly: (act, command2) => personOnly(act, command2) }).catch((error) => {
         if (error instanceof CommandEnded) throw error;
-        const { message: message4, fix } = error;
-        die(`${message4 ?? String(error)}${fix ? `
+        const { message: message5, fix } = error;
+        die(`${message5 ?? String(error)}${fix ? `
   ${fix}` : ""}`);
       });
     case "doctor": {
@@ -61215,6 +63485,10 @@ async function main() {
     }
     case "remote":
       return remote(sub);
+    case "account":
+      return accountCommand(sub, shareIo()).catch(shareFailed);
+    case "share":
+      return shareCommand(sub, shareIo()).catch(shareFailed);
     case "publish":
       return publish(sub);
     case "import":
@@ -61222,8 +63496,8 @@ async function main() {
     case "unpublish": {
       if (!sub) die("unpublish <artifact id>");
       if (AGENT) {
-        const record = await api(await ensureDaemon2(), "artifact", void 0, { query: { id: sub } }).catch(() => null);
-        personOnly("unpublish", `open-artifact unpublish ${sub}`, record?.remote?.name ?? null);
+        const record2 = await api(await ensureDaemon2(), "artifact", void 0, { query: { id: sub } }).catch(() => null);
+        personOnly("unpublish", `open-artifact unpublish ${sub}`, record2?.remote?.name ?? null);
       }
       const answer = await daemonCall("artifacts.unpublish", { id: sub });
       return out(`Unpublished ${answer.url}; it opens at ${answer.view_url} again.`);

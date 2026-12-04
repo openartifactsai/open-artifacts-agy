@@ -613,6 +613,79 @@ var init_link = __esm({
   }
 });
 
+// packages/protocol/src/share.ts
+var WEB_SHARE_PREVIEW_MAX_BYTES;
+var init_share = __esm({
+  "packages/protocol/src/share.ts"() {
+    "use strict";
+    WEB_SHARE_PREVIEW_MAX_BYTES = 1 << 20;
+  }
+});
+
+// packages/protocol/src/media-types.ts
+function mediaTypeOf(path20) {
+  const ext = path20.slice(path20.lastIndexOf(".") + 1).toLowerCase();
+  return MEDIA_TYPES[ext] ?? "application/octet-stream";
+}
+function blobFileNames(names) {
+  const all2 = new Set(names);
+  const files = /* @__PURE__ */ new Map();
+  for (const name of all2) {
+    const match = /^([a-f0-9]{32})\.([a-z0-9]+)$/.exec(name);
+    if (!match) continue;
+    const id = match[1];
+    files.set(id, all2.has(id) && all2.has(id + ".json") ? id : name);
+  }
+  return files;
+}
+var MEDIA_TYPES, BLOB_RECORD_MEDIA_TYPES;
+var init_media_types = __esm({
+  "packages/protocol/src/media-types.ts"() {
+    "use strict";
+    MEDIA_TYPES = {
+      html: "text/html; charset=utf-8",
+      htm: "text/html; charset=utf-8",
+      js: "text/javascript; charset=utf-8",
+      mjs: "text/javascript; charset=utf-8",
+      css: "text/css; charset=utf-8",
+      json: "application/json; charset=utf-8",
+      md: "text/markdown; charset=utf-8",
+      mdx: "text/markdown; charset=utf-8",
+      txt: "text/plain; charset=utf-8",
+      csv: "text/csv; charset=utf-8",
+      tsv: "text/tab-separated-values; charset=utf-8",
+      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      xls: "application/vnd.ms-excel",
+      ts: "text/plain; charset=utf-8",
+      svg: "image/svg+xml",
+      png: "image/png",
+      jpg: "image/jpeg",
+      jpeg: "image/jpeg",
+      gif: "image/gif",
+      webp: "image/webp",
+      avif: "image/avif",
+      ico: "image/x-icon",
+      mp4: "video/mp4",
+      webm: "video/webm",
+      mp3: "audio/mpeg",
+      wav: "audio/wav",
+      pdf: "application/pdf",
+      woff2: "font/woff2",
+      woff: "font/woff",
+      ttf: "font/ttf",
+      otf: "font/otf",
+      ttc: "font/collection",
+      wasm: "application/wasm",
+      glb: "model/gltf-binary",
+      fbx: "model/x-fbx",
+      stl: "model/stl",
+      usdz: "model/vnd.usdz+zip",
+      "3mf": "model/3mf"
+    };
+    BLOB_RECORD_MEDIA_TYPES = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"]);
+  }
+});
+
 // packages/protocol/src/shell.ts
 function shellPath(id) {
   return `/a/${encodeURIComponent(id)}`;
@@ -1351,6 +1424,8 @@ var init_src = __esm({
     init_type_server();
     init_wake();
     init_link();
+    init_share();
+    init_media_types();
     init_archive_paths();
     init_shell();
     init_tools();
@@ -2490,8 +2565,7 @@ var init_daemon2 = __esm({
 
 // packages/type-server/src/http.ts
 function mimeOf(path20) {
-  const ext = path20.slice(path20.lastIndexOf(".") + 1).toLowerCase();
-  return MIME[ext] ?? "application/octet-stream";
+  return mediaTypeOf(path20);
 }
 function extensionOf(contentType) {
   const base = contentType.split(";")[0].trim().toLowerCase();
@@ -2586,46 +2660,8 @@ var MIME, HttpError, BASE_HEADERS, IMMUTABLE, escHtml;
 var init_http = __esm({
   "packages/type-server/src/http.ts"() {
     "use strict";
-    MIME = {
-      html: "text/html; charset=utf-8",
-      htm: "text/html; charset=utf-8",
-      js: "text/javascript; charset=utf-8",
-      mjs: "text/javascript; charset=utf-8",
-      css: "text/css; charset=utf-8",
-      json: "application/json; charset=utf-8",
-      md: "text/markdown; charset=utf-8",
-      mdx: "text/markdown; charset=utf-8",
-      txt: "text/plain; charset=utf-8",
-      csv: "text/csv; charset=utf-8",
-      tsv: "text/tab-separated-values; charset=utf-8",
-      xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-      xls: "application/vnd.ms-excel",
-      ts: "text/plain; charset=utf-8",
-      svg: "image/svg+xml",
-      png: "image/png",
-      jpg: "image/jpeg",
-      jpeg: "image/jpeg",
-      gif: "image/gif",
-      webp: "image/webp",
-      avif: "image/avif",
-      ico: "image/x-icon",
-      mp4: "video/mp4",
-      webm: "video/webm",
-      mp3: "audio/mpeg",
-      wav: "audio/wav",
-      pdf: "application/pdf",
-      woff2: "font/woff2",
-      woff: "font/woff",
-      ttf: "font/ttf",
-      otf: "font/otf",
-      ttc: "font/collection",
-      wasm: "application/wasm",
-      glb: "model/gltf-binary",
-      fbx: "model/x-fbx",
-      stl: "model/stl",
-      usdz: "model/vnd.usdz+zip",
-      "3mf": "model/3mf"
-    };
+    init_src();
+    MIME = MEDIA_TYPES;
     HttpError = class extends Error {
       status;
       code;
@@ -2669,15 +2705,7 @@ function pagePathProblem(path20) {
   return null;
 }
 function blobFilenames(entries) {
-  const files = /* @__PURE__ */ new Map();
-  const names = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
-  for (const name of names) {
-    const match = /^([a-f0-9]{32})\.([a-z0-9]+)$/.exec(name);
-    if (!match) continue;
-    const id = match[1];
-    files.set(id, names.has(id) && names.has(id + ".json") ? id : name);
-  }
-  return files;
+  return blobFileNames(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
 }
 async function boardMediaType(sidecar) {
   try {
@@ -2706,13 +2734,14 @@ var init_store = __esm({
   "packages/type-server/src/store.ts"() {
     "use strict";
     init_workspace_files();
+    init_src();
     init_http();
     PROJECT_DIR = "project";
     MAX_FILE_BYTES = 16 * 1024 * 1024;
     MAX_BATCH_FILES = 500;
     SKIPPED = /* @__PURE__ */ new Set([".DS_Store", "node_modules", ".git"]);
     TEMP_FILE = /\.[0-9a-f]{8}\.tmp$/;
-    BOARD_MEDIA = /* @__PURE__ */ new Set(["image/png", "image/jpeg", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"]);
+    BOARD_MEDIA = BLOB_RECORD_MEDIA_TYPES;
     ArtifactStore = class {
       /** Cache of file hashes, by artifact-relative path. */
       hashes = /* @__PURE__ */ new Map();
@@ -55314,7 +55343,7 @@ function checkSampleRequest(body, images) {
     for (let i = 0; i < list.length; i++) {
       const image = list[i];
       if (!isObject4(image) || typeof image.data !== "string" || typeof image.mediaType !== "string") return sampleError("invalid_request", `options.images[${i}]: {mediaType, data}.`);
-      if (!MEDIA_TYPES.has(image.mediaType)) return sampleError("image_rejected", `options.images[${i}]: ${image.mediaType} is not one of ${SAMPLE_IMAGE_MEDIA_TYPES.join(", ")}.`);
+      if (!MEDIA_TYPES2.has(image.mediaType)) return sampleError("image_rejected", `options.images[${i}]: ${image.mediaType} is not one of ${SAMPLE_IMAGE_MEDIA_TYPES.join(", ")}.`);
       const bytes = base64Bytes(image.data);
       if (bytes <= 0) return sampleError("image_rejected", `options.images[${i}]: the bytes are not base64.`);
       if (bytes > SAMPLE_IMAGE_MAX_BYTES) return sampleError("image_rejected", `options.images[${i}]: over ${SAMPLE_IMAGE_MAX_BYTES} bytes as sent (the page downsizes images first).`);
@@ -55387,7 +55416,7 @@ async function* relaySample(service, request, signal, log) {
   }
   if (!signal.aborted) yield sampleLine({ t: "error", code: "upstream_error", message: "The model call ended without an answer." });
 }
-var SAMPLE_BODY_MAX, SAMPLE_STREAM_HEADERS, TIERS, MEDIA_TYPES, EVENTS, WIRE_OPTIONS, isObject4, utf84;
+var SAMPLE_BODY_MAX, SAMPLE_STREAM_HEADERS, TIERS, MEDIA_TYPES2, EVENTS, WIRE_OPTIONS, isObject4, utf84;
 var init_sample_relay = __esm({
   "packages/server-sdk/src/frame/sample-relay.ts"() {
     "use strict";
@@ -55400,7 +55429,7 @@ var init_sample_relay = __esm({
       "Referrer-Policy": "no-referrer"
     });
     TIERS = /* @__PURE__ */ new Set([...MODEL_TIERS, "inherit"]);
-    MEDIA_TYPES = new Set(SAMPLE_IMAGE_MEDIA_TYPES);
+    MEDIA_TYPES2 = new Set(SAMPLE_IMAGE_MEDIA_TYPES);
     EVENTS = /* @__PURE__ */ new Set(["start", "wait", "ask", "delta", "tool", "done", "error"]);
     WIRE_OPTIONS = ["images", "cache", "format", "tools", "model", "effort", "fast"];
     isObject4 = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
