@@ -29,6 +29,9 @@
     const ACKED = /* @__PURE__ */ new Set(["assets.upload", "comments.sendToAgent", "room.sendToAgentSession", "artifact.publish"]);
     const SNAPSHOT_READY_S = 8;
     const SNAPSHOT_HOLD_MS = 5e3;
+    const RELOAD_CAPTURE_MS = 250;
+    const BLOCKED_NOTICE_MS = 5e3;
+    const COMMENT_SHORTCUT = { id: "toggle_comment_mode", key: "KeyC", alt: true, skipInEditable: true };
     let session = null;
     let frame = null;
     let pageWin = null;
@@ -44,6 +47,18 @@
     const subs = /* @__PURE__ */ new Map();
     const rerun = /* @__PURE__ */ new Set();
     let rerunTimer = null;
+    const pageTab = (() => {
+      const key = "open-artifacts:tab";
+      try {
+        const have = sessionStorage.getItem(key);
+        if (have && /^[0-9a-z]{1,32}$/.test(have)) return have;
+        const made = randomId(10).toLowerCase();
+        sessionStorage.setItem(key, made);
+        return made;
+      } catch {
+        return randomId(10).toLowerCase();
+      }
+    })();
     function randomId(n) {
       const a = new Uint8Array(n);
       crypto.getRandomValues(a);
@@ -182,9 +197,10 @@
       const f = document.createElement("iframe");
       frame = f;
       f.title = session?.title || "Artifact";
-      f.allow = "clipboard-read *; clipboard-write *; fullscreen *; autoplay *";
+      f.allow = "clipboard-read *; clipboard-write *; fullscreen *; autoplay *; translator *; language-detector *";
       f.referrerPolicy = "origin";
       if (session?.sandbox) f.setAttribute("sandbox", session.sandbox);
+      f.name = JSON.stringify({ tab: pageTab });
       f.src = pageUrl(ver);
       f.addEventListener("load", () => {
         dropSamples();
@@ -192,13 +208,32 @@
         chrome.answered = 0;
         chrome.sent = 0;
         if (activity.known) toPage({ __frame_agent_activity: true, working: activity.working });
+        toOuter({ openArtifacts: "translate_status", status: { state: "idle", lang: null, usable: false }, fresh: true });
       });
       $("stage").append(f);
       armReadyTimer();
     }
+    let reloads = 0;
+    const captures = /* @__PURE__ */ new Map();
     function reloadPage(nextVer) {
       if (!frame) return;
       ver = nextVer;
+      const n = ++reloads;
+      if (!ready || !pageWin) return loadPageAgain(n);
+      let went = false;
+      const go = () => {
+        if (went) return;
+        went = true;
+        captures.delete(n);
+        loadPageAgain(n);
+      };
+      captures.set(n, go);
+      toPage({ __frame_hot_capture: true, gen: n });
+      setTimeout(go, RELOAD_CAPTURE_MS);
+    }
+    function loadPageAgain(n) {
+      if (!frame || n !== reloads) return;
+      const nextVer = ver;
       ready = false;
       revealed = false;
       revealHeld = false;
@@ -214,6 +249,7 @@
       views?.setMovable(false);
       chrome.snapshot = null;
       lastSnapshotText = "";
+      endPrint(false, "failed");
       chrome.pendingExport = null;
       frame.src = pageUrl(nextVer);
       armReadyTimer();
@@ -254,8 +290,8 @@
           hostVisible: hostVisible(),
           hostOverlays: [],
           hostSides: {},
-          // Here: no host keys (the outer Shell takes its own shortcuts in its own frame).
-          hostKeys: [],
+          // Alt+C for comment mode, also while the page has focus.
+          hostKeys: s.comments?.available ? [COMMENT_SHORTCUT] : [],
           hot: { gen: 0, phase: "final", from: null },
           capBudgets: DEFAULT_CAP_BUDGETS,
           capWants: true,
@@ -297,6 +333,10 @@
       }
       if (m.__frame_cap === true && typeof m.id === "string") return answerCap(m);
       if (m.__frame_cap_want === true) return answerWant(m);
+      if (m.__frame_hot_state === true) {
+        if (typeof m.gen === "number") captures.get(m.gen)?.();
+        return;
+      }
       if (m.__frame_ready === true) {
         if (!ready) {
           ready = true;
@@ -327,7 +367,15 @@
       }
       if (m.__frame_chrome_hello === true) return chromeHello();
       if (m.__frame_chrome_report === true) return chromeReport(m.snapshot);
-      if (m.__frame_chrome_decline === true) return exportEnded(m.request, "declined");
+      if (m.__frame_chrome_decline === true) return printing?.request === m.request ? endPrint(false, "declined") : exportEnded(m.request, "declined");
+      if (m.__frame_print_ready === true) return printReady(m);
+      if (isObj(m.__fr)) return reviewHeard(m.__fr);
+      if (isObj(m.__ft_status)) return toOuter({ openArtifacts: "translate_status", status: m.__ft_status });
+      if (isObj(m.__ft_xl)) {
+        const { id, texts } = m.__ft_xl;
+        if (typeof id === "number" && Array.isArray(texts)) toOuter({ openArtifacts: "translate_text", id, texts });
+        return;
+      }
       if (m.__open_artifacts_export_done === true) return exportEnded(m.request, "done");
       if (m.__frame_title_from_content === true && typeof m.title === "string") {
         const out = await post("title", { title: m.title, ifUnnamed: m.ifUnnamed !== false }).catch(() => null);
@@ -361,6 +409,77 @@
         return;
       }
       if (m.__open_artifacts_comments_moved === true) return void onMoved(m);
+      if (m.__frame_nav === true && typeof m.url === "string") return openFromPage(m);
+      if (m.__frame_blocked === true) return tellBlocked(m.kind);
+      if (m.__frame_host_key === true) return hostKey(m.id);
+      if (typeof m.__frame_page_ring === "boolean") {
+        frame?.toggleAttribute("data-page-ring", m.__frame_page_ring);
+        return;
+      }
+    }
+    const BLOCKED_TEXT = {
+      link: "This link can’t be opened here.",
+      form: "This form can’t be sent from here.",
+      file: "This file can’t be opened here."
+    };
+    let lastBlockedNotice = 0;
+    function tellBlocked(kind) {
+      const text = typeof kind === "string" ? BLOCKED_TEXT[kind] : void 0;
+      const now = Date.now();
+      if (!text || now - lastBlockedNotice < BLOCKED_NOTICE_MS) return;
+      lastBlockedNotice = now;
+      toast(text);
+    }
+    let lastHostKey = 0;
+    function hostKey(id) {
+      if (id !== COMMENT_SHORTCUT.id || !frame || document.activeElement !== frame || !document.hasFocus() || document.fullscreenElement) return;
+      const now = performance.now();
+      if (now - lastHostKey < 50) return;
+      lastHostKey = now;
+      toggleCommentsByKey(true);
+    }
+    function toggleCommentsByKey(fromPage2) {
+      if (!session?.comments?.available) return;
+      const on = !comments.on;
+      setMode(on);
+      if (on && fromPage2) toPage({ __frame_leave_field: true });
+    }
+    function isCommentShortcut(ev) {
+      if (!ev.altKey || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.isComposing || ev.keyCode === 229) return false;
+      const letter = /^[ -~]$/.test(ev.key) ? ev.key.toUpperCase() : ev.keyCode >= 65 && ev.keyCode <= 90 ? String.fromCharCode(ev.keyCode) : ev.code.slice(3);
+      if (letter !== "C") return false;
+      const at = ev.target instanceof Element ? ev.target : null;
+      return !at?.closest("input,textarea,select,[contenteditable]:not([contenteditable=false]),[role=dialog],[role=alertdialog],[role=menu],[role=listbox],[role=combobox]");
+    }
+    let lastOpened = 0;
+    function openFromPage(m) {
+      const activation = navigator.userActivation;
+      if (comments.on || activation?.isActive === false) return;
+      let url;
+      try {
+        url = new URL(m.url);
+      } catch {
+        return;
+      }
+      const inApp = /^(mailto|tel|sms):$/.test(url.protocol);
+      if (!inApp && url.protocol !== "http:" && url.protocol !== "https:") return;
+      if (typeof m.rawHref === "string" && m.rawHref[0] === "#" && url.origin === contentOrigin) {
+        if (m.newTab === true) followLink(`${location.origin}${location.pathname}${location.search}${url.hash}`, true);
+        return;
+      }
+      const now = performance.now();
+      if (now - lastOpened < 50) return;
+      lastOpened = now;
+      url.username = "";
+      url.password = "";
+      followLink(url.href, !inApp);
+    }
+    function followLink(href, newTab) {
+      const a = document.createElement("a");
+      a.href = href;
+      if (newTab) a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      a.click();
     }
     async function answerCap(m) {
       const reply = (body) => toPage({ __frame_cap_r: true, id: m.id, ...body });
@@ -944,6 +1063,7 @@
     }
     const REQUEST = /^[A-Za-z0-9_-]{16,64}$/;
     function startExport(format, variant, request, fromOuter2) {
+      if (format === SHELL_PRINT && variant === void 0 && shellPrints()) return startPrint(request, fromOuter2);
       const x = chrome.snapshot?.exports?.find((e) => e.format === format);
       if (!x || x.disabled) return "unsupported";
       if (variant !== void 0 && !(x.variants ?? []).some((v) => v.id === variant && !v.disabled)) return "unsupported";
@@ -972,6 +1092,80 @@
       chrome.pendingExport = null;
       if (pending.outer) toOuter({ openArtifacts: "chrome_export", request: pending.request, state });
     }
+    const SHELL_PRINT = "print";
+    const PRINT_READY_MS = 6e4;
+    const PRINT_MAX_HEIGHT = 5e5;
+    const shellPrints = () => !!frame && !chrome.snapshot?.exports?.length;
+    let printing = null;
+    function startPrint(request, fromOuter2) {
+      const now = Date.now();
+      if (now - chrome.lastExportAt < 250) return "busy";
+      if (printing?.sheet) endPrint(false, "done");
+      if (printing || chrome.pendingExport && now - chrome.pendingExport.at < 5e3) return "busy";
+      chrome.lastExportAt = now;
+      chrome.pendingExport = { request, at: now, outer: fromOuter2 };
+      printing = { request, timer: setTimeout(() => endPrint(false, "failed"), PRINT_READY_MS), sheet: null };
+      toPageCmd({ cmd: "export", format: SHELL_PRINT, request, sender: "viewer" });
+      return "started";
+    }
+    const printNumber = (v) => typeof v === "number" && Number.isFinite(v) ? v : 0;
+    function printReady(m) {
+      const job = printing;
+      if (!job || job.sheet || m.request !== job.request || !frame) return;
+      if (job.timer) clearTimeout(job.timer);
+      job.timer = null;
+      const height = Math.min(Math.ceil(printNumber(m.h)), PRINT_MAX_HEIGHT);
+      const sheet = Math.min(Math.max(printNumber(m.page), height / 500), height);
+      const width = Math.ceil(frame.getBoundingClientRect().width);
+      if (!(width > 0) || !(sheet > 0)) return endPrint(false, "failed");
+      frame.dataset.printing = "";
+      const style = document.createElement("style");
+      style.textContent = `@page{size:${width + 64}px ${Math.ceil(sheet) + 64}px;margin:32px}@media print{html,body{height:auto;overflow:visible;background:none}body>:not(#stage){display:none!important}#stage{position:static}#stage iframe:not([data-printing]){display:none}#stage iframe[data-printing]{position:static;display:block;outline:none;height:${height - 1}px!important}}`;
+      document.head.append(style);
+      job.sheet = style;
+      addEventListener("afterprint", () => endPrint(true, "done"), { once: true });
+      window.print();
+    }
+    function endPrint(printed, state) {
+      const job = printing;
+      if (!job) return;
+      printing = null;
+      if (job.timer) clearTimeout(job.timer);
+      job.sheet?.remove();
+      if (frame) delete frame.dataset.printing;
+      toPage({ __frame_print_done: true, printed });
+      exportEnded(job.request, state);
+    }
+    const REVIEW_ANSWER_MS = 5e3;
+    let reviewSeq = 0;
+    const reviewWaiting = /* @__PURE__ */ new Map();
+    function askPage(op, fields = {}) {
+      const n = ++reviewSeq;
+      return new Promise((resolve) => {
+        const timer = setTimeout(() => {
+          reviewWaiting.delete(n);
+          resolve(void 0);
+        }, REVIEW_ANSWER_MS);
+        reviewWaiting.set(n, (value) => {
+          clearTimeout(timer);
+          reviewWaiting.delete(n);
+          resolve(value);
+        });
+        toPage({ __fr_cmd: { ...fields, op, n } });
+      });
+    }
+    function reviewHeard(m) {
+      if (m.op === "answer" && typeof m.n === "number") reviewWaiting.get(m.n)?.(m.value);
+    }
+    async function lookAtPage() {
+      const [view, problems] = await Promise.all([askPage("view"), askPage("problems")]);
+      if (!isObj(view)) return null;
+      return {
+        outline: typeof view.outline === "string" ? view.outline : "",
+        problems: Array.isArray(problems) ? problems.filter((p) => typeof p === "string").slice(0, 40) : []
+      };
+    }
+    Object.defineProperty(window, "__openArtifactsLook", { value: () => session?.snapshot ? lookAtPage() : Promise.resolve(null) });
     function runAction(id) {
       if (typeof id !== "string") return;
       const action = chrome.snapshot?.actions?.find((a) => a.id === id);
@@ -1025,6 +1219,7 @@
         exports: exportItems().length > 0,
         ...snapshotChrome(snap)
       };
+      if (shellPrints()) report.formats = [{ format: SHELL_PRINT }];
       toOuter({ openArtifacts: "chrome_report", protocol: CHROME_PROTOCOL, report });
     }
     function fromOuter(m) {
@@ -1044,6 +1239,8 @@
         return permissionAsks.get(String(m.id))?.(state);
       }
       if (m.openArtifacts === "sample_ev") return shellAnswers.get(String(m.id))?.(m.ev);
+      if (m.openArtifacts === "translate") return toPage({ __ft_cmd: { action: m.action, target: m.target, engineHost: m.engineHost === true } });
+      if (m.openArtifacts === "translate_text_r") return toPage({ __ft_xlr: { id: m.id, texts: m.texts, error: m.error } });
       if (m.openArtifacts !== "chrome_cmd") return;
       const c = m;
       if (c.cmd === "comments_mode") setMode(c.on ?? !comments.on);
@@ -1312,8 +1509,7 @@
       const r = await asked;
       const reply = boundedCommentText(r?.reply, 500);
       if (r?.handled === true) return { status: "handled", ...reply && { reply } };
-      const handoffNote = boundedCommentText(r?.handoffNote, 2e3);
-      const out = await cap("comments", "sendToAgent", { ...a, handoffNote }, own);
+      const out = await cap("comments", "sendToAgent", a, own);
       void refreshThreads();
       return reply ? { ...out, reply } : out;
     }
@@ -1375,6 +1571,10 @@
     };
     document.addEventListener("keydown", (ev) => {
       if (ev.key === "Escape") onEscape();
+      else if (session?.comments?.available && !document.fullscreenElement && isCommentShortcut(ev)) {
+        ev.preventDefault();
+        if (!ev.repeat) toggleCommentsByKey(false);
+      }
     });
     document.addEventListener("visibilitychange", () => toPage({ __frame_host_visible: { visible: hostVisible() } }));
     matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => toPage({ __frame_theme: { theme: theme() } }));

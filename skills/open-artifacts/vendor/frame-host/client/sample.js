@@ -535,7 +535,7 @@
       return bytes > SAMPLE_MAX_TOOL_RESULT_BYTES ? tooLarge(bytes) : { content: text };
     }
     function thrownResult(name, error) {
-      console.warn(`openArtifacts.sample: tool ${name} threw:`, error);
+      console.warn(`openArtifacts: page tool ${name} threw:`, error);
       const message = isRecord2(error) && typeof error.message === "string" ? error.message : String(error);
       let content = `Error: ${message}`;
       while (bytesOf(content) > SAMPLE_MAX_TOOL_RESULT_BYTES) content = content.slice(0, Math.floor(content.length * 0.9));

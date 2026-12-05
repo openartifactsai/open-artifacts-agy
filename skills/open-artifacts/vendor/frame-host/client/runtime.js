@@ -13,6 +13,7 @@
     const parentWin = window.parent;
     const framed = !!SHELL && !!parentWin && parentWin !== window;
     const INIT_TIMEOUT_MS = 1e4;
+    const INIT_PARSING_LIMIT_MS = 35e3;
     const WANT_TIMEOUT_MS = 1e4;
     const ACKED_MS = 9e5;
     const BUDGET_MAX_MS = 6e5;
@@ -74,6 +75,7 @@
       initDone = true;
       if (packet) {
         if (typeof packet.brokerGen === "number") brokerGen = packet.brokerGen;
+        w.__openArtifactsShellInit = { hostKeys: packet.hostKeys, hostVisible: packet.hostVisible };
         const grants2 = /* @__PURE__ */ new Set();
         if (isRecord(packet.capabilities)) {
           for (const [name, grant] of Object.entries(packet.capabilities)) {
@@ -137,9 +139,10 @@
         if (cap === "assets") msg.holds = true;
         const activation = cap === "comments" || ACTIVATED[`${cap}.${method}`] === true;
         try {
-          if (transfer && transfer.length) parentWin.postMessage(msg, { targetOrigin: SHELL, transfer });
-          else if (activation) parentWin.postMessage(msg, { targetOrigin: SHELL, includeUserActivation: true });
-          else parentWin.postMessage(msg, SHELL);
+          const options = { targetOrigin: SHELL };
+          if (transfer && transfer.length) options.transfer = transfer;
+          if (activation) options.includeUserActivation = true;
+          parentWin.postMessage(msg, options);
         } catch (e) {
           pending.delete(id);
           p.reject({ code: "invalid_argument", message: String(e?.message || e) });
@@ -229,6 +232,7 @@
       const tick = () => {
         if (initDone) return;
         post({ __frame_connect: true, contract: boot.contract, key: boot.key });
+        if (document.readyState === "loading" && !initWaiters.length && performance.now() < INIT_PARSING_LIMIT_MS) tries = 0;
         if (++tries * 400 < INIT_TIMEOUT_MS) setTimeout(tick, 400);
         else finishInit(null);
       };
@@ -790,7 +794,6 @@
     }
     async function answerCommentSend(ticket, payload) {
       let reply;
-      let handoffNote;
       for (const listener of [...sendListeners]) {
         if (!sendListeners.has(listener)) continue;
         try {
@@ -800,11 +803,10 @@
             return;
           }
           reply ??= commentResponseText(result?.reply, 500);
-          handoffNote ??= commentResponseText(result?.handoffNote, 2e3);
         } catch {
         }
       }
-      post({ __open_artifacts_comments_sent: true, ticket, handled: false, reply, handoffNote });
+      post({ __open_artifacts_comments_sent: true, ticket, handled: false, reply });
     }
     let fallbackOn = false;
     const COMMENT_CURSOR = 'url("data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2728%27%20height=%2728%27%20viewBox=%270%200%2028%2028%27%3E%3Cpath%20d=%27M%202%2026%20L%202%2014%20A%2012%2012%200%201%201%2014%2026%20Z%27%20fill=%27%23000%27%20stroke=%27%23fff%27%20stroke-width=%272%27/%3E%3C/svg%3E") 2 26, crosshair';
